@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.0",
-    "released":  "2026-11-22",
-    "notes":  "v2.4.0 - Full build release. SuperAgent: OBSCURE/HOLD unified send logic + manual bot; auto-reject holds; rate limit fix.",
-    "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/code-update.zip",
-                 "sha256":  "79051C13088B9C4C60EE8FD3AD18E190AB373A839FAF669B39166095AE36F609"
-             },
-    "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/superagentv2-full.zip",
-                 "sha256":  "BBCAADF5D52B3824C2E1B532367438F8CEA0B485C9016CBBE00057E7E23E408F"
-             }
+  "version": "2.4.1",
+  "released": "2026-12-04",
+  "notes": "v2.4.1 - Checker: added 'Interbank Flow For' targets so DANA (and other configured targets) is verified via the BCA/BNI Interbank flow instead of E-Wallet.",
+  "code": {
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.1/code-update.zip",
+    "sha256": "30785B097E65AA6C231A819025C6499E7F4957B0D361F3B5B466B8A8632F3096"
+  },
+  "full": {
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.1/superagentv2-full.zip",
+    "sha256": "86287DDE9B8DD3BF9709594AD69D1F5CBAC60B254558B1EBFEB6148138D5780A"
+  }
 }
