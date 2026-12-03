@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.1",
+    "version":  "2.4.2",
     "released":  "2026-12-04",
-    "notes":  "v2.4.1 - Checker: added 'Interbank Flow For' targets so DANA (and other configured targets) is verified via the BCA/BNI Interbank flow instead of E-Wallet.",
+    "notes":  "v2.4.2 - Updater: Update Now installs the full package and restarts, so HTML/UI files always refresh. Checker: 'Interbank Flow For' targets (DANA via BCA/BNI Interbank).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.1/code-update.zip",
-                 "sha256":  "30785B097E65AA6C231A819025C6499E7F4957B0D361F3B5B466B8A8632F3096"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.2/code-update.zip",
+                 "sha256":  "283F260C9E0A328B045E76F7C5CD9C096F1337CA073DD02E9D63F5328C3044A1"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.1/superagentv2-full.zip",
-                 "sha256":  "86287DDE9B8DD3BF9709594AD69D1F5CBAC60B254558B1EBFEB6148138D5780A"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.2/superagentv2-full.zip",
+                 "sha256":  "14AE9C3AC5266F24D5A6BE6D58A1C1E6EAFC9CC442665955AE51C9B95CDB445F"
              }
 }
