@@ -1,13 +1,13 @@
 {
-  "version": "2.4.2",
+  "version": "2.4.3",
   "released": "2026-12-04",
-  "notes": "v2.4.2 - Updater: Update Now installs the full package and restarts, so HTML/UI files always refresh. Checker: 'Interbank Flow For' targets (DANA via BCA/BNI Interbank).",
+  "notes": "v2.4.3 - Checker: auto-adds missing interbank targets with default dana to checker config. Updater: Update Now installs the full package and restarts, so HTML/UI files always refresh.",
   "code": {
-    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.2/code-update.zip",
-    "sha256": "283F260C9E0A328B045E76F7C5CD9C096F1337CA073DD02E9D63F5328C3044A1"
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.3/code-update.zip",
+    "sha256": "472DCA4DAF745F95B8A7B2E3AB5947931D0E9D5EEF048D5521C256572F490776"
   },
   "full": {
-    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.2/superagentv2-full.zip",
-    "sha256": "14AE9C3AC5266F24D5A6BE6D58A1C1E6EAFC9CC442665955AE51C9B95CDB445F"
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.3/superagentv2-full.zip",
+    "sha256": "769ED3146464F85725068CDFA5703509E898CB51497561116DC760BFD1355E5A"
   }
 }
