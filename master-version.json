@@ -1,0 +1,13 @@
+{
+    "version":  "2.4.0",
+    "released":  "2026-11-22",
+    "notes":  "v2.4.0 - Full build release. Master: rate limiting removed.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/MPOMasterv2-code.zip",
+                 "sha256":  "6E3ED2C45C619AFEBCED19A6CE17D344F8F67C11FDD93BE3B44A6ECEF5ECE92D"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/MPOMasterv2-full.zip",
+                 "sha256":  "0B6CA2CFD0655AE8CD132736787FE5FF88093E4ACACFD281DC692A75F8696B05"
+             }
+}
