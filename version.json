@@ -1,13 +1,13 @@
 {
-  "version": "2.4.3",
-  "released": "2026-12-04",
-  "notes": "v2.4.3 - Checker: auto-adds missing interbank targets with default dana to checker config. Updater: Update Now installs the full package and restarts, so HTML/UI files always refresh.",
-  "code": {
-    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.3/code-update.zip",
-    "sha256": "472DCA4DAF745F95B8A7B2E3AB5947931D0E9D5EEF048D5521C256572F490776"
-  },
-  "full": {
-    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.3/superagentv2-full.zip",
-    "sha256": "769ED3146464F85725068CDFA5703509E898CB51497561116DC760BFD1355E5A"
-  }
+    "version":  "2.4.4",
+    "released":  "2026-12-04",
+    "notes":  "v2.4.4 - Checker: DANA checked through the interbank flow now selects the bank with 3x TAB + ENTER. Full package rebuilt with the latest HTML/UI files included.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/code-update.zip",
+                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/superagentv2-full.zip",
+                 "sha256":  "DB2F16872876D181206C6C67A72F4C1689FBD97C621BCA3FE3AEF6A87A3F9F84"
+             }
 }
