@@ -1,0 +1,13 @@
+{
+    "check_interval_hours":  6,
+    "branch":  "main",
+    "auto_apply_code":  false,
+    "enabled":  true,
+    "app_name":  "superagentv1",
+    "manifest_url":  "",
+    "auto_download":  false,
+    "check_on_start":  false,
+    "channel":  "stable",
+    "github_repo":  "Russ00028/superagent-updates",
+    "auto_apply_full":  false
+}

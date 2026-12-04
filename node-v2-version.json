@@ -1,0 +1,13 @@
+{
+    "version":  "2.4.4",
+    "released":  "2026-12-04",
+    "notes":  "v2.4.4 - Checker: DANA checked through the interbank flow now selects the bank with 3x TAB + ENTER. Full package rebuilt with the latest HTML/UI files included.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/code-update.zip",
+                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/superagentv2-full.zip",
+                 "sha256":  "DB2F16872876D181206C6C67A72F4C1689FBD97C621BCA3FE3AEF6A87A3F9F84"
+             }
+}

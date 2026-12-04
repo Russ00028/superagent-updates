@@ -1,0 +1,18 @@
+{
+  "master_url": "http://192.168.10.64:9091",
+  "sync_token": "mpo-4adf812b79274f268dc80222d03334185400085a",
+  "bind_to_hostname": true,
+  "enabled": true,
+  "sync_interval_sec": 300,
+  "node_id": "node-3c69efab36ef",
+  "registered_at": "2026-11-23 00:14:22",
+  "hostname": "DESKTOP-L7N62S8",
+  "friendly_name": "DESKTOP-L7N62S8",
+  "port": 9090,
+  "module": "MPOBot",
+  "module_version": "2.4.0",
+  "module_entry": "Mpobot.py",
+  "module_exe": "",
+  "version": "2.4.0",
+  "last_started_at": "2026-11-23 00:14:22"
+}

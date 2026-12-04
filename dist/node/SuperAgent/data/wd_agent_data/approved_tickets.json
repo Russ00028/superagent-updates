@@ -1,0 +1,152 @@
+{
+  "mystic:1795364082735633146": {
+    "ticket_id": "mystic:1795364082735633146",
+    "username": "maanbta",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "maanbta can Withdraw ? #3146 ( NEW )",
+    "reply_text": "Manually approved via UI",
+    "replied_by": "UI",
+    "timestamp": "2026-11-23T00:16:28.607251",
+    "reason": "manual_ui"
+  },
+  "mystic:1795364162995373899": {
+    "ticket_id": "mystic:1795364162995373899",
+    "username": "siracing87",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "siracing87 can Withdraw ? #3899 ( OPT )",
+    "reply_text": "siracing87 can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:16:35.700300",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364220380079247": {
+    "ticket_id": "mystic:1795364220380079247",
+    "username": "japung88",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "japung88 can Withdraw ? #9247 ( NEW )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:18:25.393897",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364428628278693": {
+    "ticket_id": "mystic:1795364428628278693",
+    "username": "seyang123",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "seyang123 can Withdraw ? #8693 ( OPT )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:20:54.809424",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364506511240714": {
+    "ticket_id": "mystic:1795364506511240714",
+    "username": "binjai10",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "binjai10 can Withdraw ? #0714 ( NEW )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:22:13.152079",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364561109385869": {
+    "ticket_id": "mystic:1795364561109385869",
+    "username": "anisaaurora",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "anisaaurora can Withdraw ? #5869 ( OPT )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:23:13.434797",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364563237169598": {
+    "ticket_id": "mystic:1795364563237169598",
+    "username": "fauzi14",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "fauzi14 can Withdraw ? 2,950,000 #9598 ( BIG-A )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:23:18.038476",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364586058539505": {
+    "ticket_id": "mystic:1795364586058539505",
+    "username": "dhea88",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "dhea88 can Withdraw ? #9505 ( OPT )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:23:43.596086",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364712250940102": {
+    "ticket_id": "mystic:1795364712250940102",
+    "username": "crisdon12",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "crisdon12 can Withdraw ? 6,400,000 #0102 ( BIG-A )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:25:48.281310",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795364903062096288": {
+    "ticket_id": "mystic:1795364903062096288",
+    "username": "wildan23",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "wildan23 can Withdraw ? #6288 ( OPT )",
+    "reply_text": "can",
+    "replied_by": "Ryan Berlian -SL",
+    "timestamp": "2026-11-23T00:29:03.666186",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795365003093895997": {
+    "ticket_id": "mystic:1795365003093895997",
+    "username": "rantang08",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "rantang08 can Withdraw ? #5997 ( NEW )",
+    "reply_text": "rantang08 can",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-23T00:30:50.563096",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795365486756088764": {
+    "ticket_id": "mystic:1795365486756088764",
+    "username": "bgbull",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "bgbull can Withdraw ? #8764 ( OPT )",
+    "reply_text": "bgbull can",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-23T00:38:52.873606",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795365690742206817": {
+    "ticket_id": "mystic:1795365690742206817",
+    "username": "ruweterz",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "ruweterz can Withdraw ? #6817 ( NEW )",
+    "reply_text": "ruweterz can",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-23T00:44:24.032040",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795365894415681884": {
+    "ticket_id": "mystic:1795365894415681884",
+    "username": "arung088",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "arung088 can Withdraw ? 2,085,000 #1884 ( BIG-A )",
+    "reply_text": "arung088 can",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-23T00:46:13.627103",
+    "reason": "dual_gate_auto_approve"
+  },
+  "mystic:1795365714462548049": {
+    "ticket_id": "mystic:1795365714462548049",
+    "username": "saded123",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "saded123 can Withdraw ? #8049 ( NEW )",
+    "reply_text": "saded123 can by saded123 can",
+    "replied_by": "ARI_Shadow \u2b50",
+    "timestamp": "2026-11-23T00:46:29.178813",
+    "reason": "dual_gate_auto_approve"
+  }
+}

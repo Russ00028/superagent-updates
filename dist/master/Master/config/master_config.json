@@ -1,0 +1,13 @@
+{
+    "master_name":  "MPOPLAY MASTER",
+    "port":  9091,
+    "sync_token":  "mpo-4adf812b79274f268dc80222d03334185400085a",
+    "poll_interval_sec":  5,
+    "request_timeout_sec":  4,
+    "auto_register":  true,
+    "auto_discover":  true,
+    "discover_interval_sec":  120,
+    "nodes":  [
+
+              ]
+}

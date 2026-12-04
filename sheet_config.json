@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "web_app_url": "https://script.google.com/macros/s/AKfycbzLh8hRtEqxSwZn-Rsy6F_PxLDzRCR3bWsJD94YPMgi6_kn4Ar1Uoc_6vpx7hz_e1-d/exec",
+  "token": "gAAAAABrAa8VcU5xSINtli2Vk25Hsu_2WhgezNqWxAfOrIDDuBKjpZgjeB7rc1r1gwbcyW__vRV1nR3nvWSQ2s5Nm1w4jYZmvA==",
+  "sheet_name": "5",
+  "start_row": 25,
+  "default_staff": "BOT",
+  "success_negative": true,
+  "failed_note": "-{amount}-",
+  "column_map": {},
+  "fee_interbank": 2500,
+  "fee_device1": 6500,
+  "fee_ewallet": 1000,
+  "fee_normal": 0,
+  "write_total": false,
+  "success_note": "WITHDRAW {k}"
+}

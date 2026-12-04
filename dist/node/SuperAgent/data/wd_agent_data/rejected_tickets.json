@@ -1,0 +1,77 @@
+{
+  "mystic:1795364801706175308": {
+    "ticket_id": "mystic:1795364801706175308",
+    "username": "robmaton",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "robmaton can Withdraw ? 1,000,000 #5308 ( OPT | BIG-A )",
+    "reply_text": "robmaton reject",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-23T00:34:40.747335",
+    "reason": "py_reject_reply",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1795365206920540883": {
+    "ticket_id": "mystic:1795365206920540883",
+    "username": "robmaton",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "robmaton can Withdraw ? 1,000,000 #0883 ( OPT | BIG-A )",
+    "reply_text": "robmaton reject no match",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-23T00:36:01.356107",
+    "reason": "py_reject_reply",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1795365450138149707": {
+    "ticket_id": "mystic:1795365450138149707",
+    "username": "robmaton",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "robmaton can Withdraw ? 1,000,000 #9707 ( OPT | BIG-A )",
+    "reply_text": "robmaton reject no match",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-23T00:38:38.645834",
+    "reason": "py_reject_reply",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1795365641825104609": {
+    "ticket_id": "mystic:1795365641825104609",
+    "username": "robmaton",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "robmaton can Withdraw ? #4609 ( OPT )",
+    "reply_text": "robmaton rej",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-23T00:41:46.707385",
+    "reason": "py_reject_reply",
+    "tags": [
+      "OPTIONAL BANK"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795365744557084117": {
+    "ticket_id": "mystic:1795365744557084117",
+    "username": "robmaton",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "robmaton can Withdraw ? 1,000,000 #4117 ( OPT | BIG-A )",
+    "reply_text": "robmaton REJECT",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-23T00:43:20.704064",
+    "reason": "py_reject_reply",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT"
+    ],
+    "amount": 1000000
+  }
+}

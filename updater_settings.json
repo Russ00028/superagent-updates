@@ -1,0 +1,11 @@
+{
+    "check_interval_hours":  6,
+    "enabled":  true,
+    "app_name":  "SuperAgent",
+    "manifest_url":  "",
+    "auto_download":  false,
+    "check_on_start":  false,
+    "channel":  "stable",
+    "auto_apply_code":  false,
+    "auto_apply_full":  false
+}

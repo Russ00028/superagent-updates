@@ -1,0 +1,2205 @@
+{
+  "mystic:1793722173030103705": {
+    "ticket_id": "mystic:1793722173030103705",
+    "username": "obid26",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "obid26 can Withdraw ? 14,001,000 #3705 ( BIG-A )",
+    "reply_text": "obid26 WAIT",
+    "replied_by": "Benny H",
+    "timestamp": "2026-11-04T00:11:15.157856",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 14001000
+  },
+  "mystic:1793722274890629613": {
+    "ticket_id": "mystic:1793722274890629613",
+    "username": "xoila2610",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "xoila2610 can Withdraw ? 2,200,000 #9613 ( NEW | BIG-A )",
+    "reply_text": "xoila2610 WAIT",
+    "replied_by": "Benny H",
+    "timestamp": "2026-11-04T00:12:21.002319",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "BIG AMOUNT"
+    ],
+    "amount": 2200000
+  },
+  "mystic:1793722681988202999": {
+    "ticket_id": "mystic:1793722681988202999",
+    "username": "rundut",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "rundut can Withdraw ? #2999 ( NEW )",
+    "reply_text": "rundut rej",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-04T00:18:55.540892",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 50000
+  },
+  "mystic:1793724095744738628": {
+    "ticket_id": "mystic:1793724095744738628",
+    "username": "gacorrrr37",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "gacorrrr37 can Withdraw ? #8628 ( NEW )",
+    "reply_text": "gacorrrr37 rej no name",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-04T00:42:41.759670",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 125000
+  },
+  "mystic:1793724269172355019": {
+    "ticket_id": "mystic:1793724269172355019",
+    "username": "ayadahlan",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "ayadahlan can Withdraw ? #5019 ( NEW )",
+    "reply_text": "by CHAT BOT 11/4/2026 12:45 AM \u26a0\ufe0f ayadahlan NOT SAME NAME \ud83d\udcf7 rej",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-04T00:46:10.421864",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 600000
+  },
+  "mystic:1793724214915700282": {
+    "ticket_id": "mystic:1793724214915700282",
+    "username": "dadap8",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "dadap8 can Withdraw ? 15,000,000 #0282 ( BIG-A )",
+    "reply_text": "rej",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-04T00:47:45.379536",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 15000000
+  },
+  "mystic:1793724659044183159": {
+    "ticket_id": "mystic:1793724659044183159",
+    "username": "gacorrrr37",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "gacorrrr37 can Withdraw ? #3159 ( NEW )",
+    "reply_text": "gacorrrr37 rej no name",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T00:52:09.160398",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 100000
+  },
+  "mystic:1793724774347833652": {
+    "ticket_id": "mystic:1793724774347833652",
+    "username": "gacorrrr37",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "gacorrrr37 can Withdraw ? #3652 ( NEW )",
+    "reply_text": "gacorrrr37 rej no name",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T00:53:37.916602",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 100000
+  },
+  "mystic:1793725006836862522": {
+    "ticket_id": "mystic:1793725006836862522",
+    "username": "nomi67",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "nomi67 can Withdraw ? #2522 ( NEW )",
+    "reply_text": "nomi67 reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T00:58:01.710763",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793725008383338223": {
+    "ticket_id": "mystic:1793725008383338223",
+    "username": "dhirazka1620",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "dhirazka1620 can Withdraw ? #8223 ( NEW | OPT )",
+    "reply_text": "dhirazka1620 reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T00:58:21.797019",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "OPTIONAL BANK"
+    ],
+    "amount": 125000
+  },
+  "mystic:1793725014776069952": {
+    "ticket_id": "mystic:1793725014776069952",
+    "username": "gacorrrr37",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "gacorrrr37 can Withdraw ? #9952 ( NEW | OPT )",
+    "reply_text": "gacorrrr37 reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T00:58:27.569861",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "OPTIONAL BANK"
+    ],
+    "amount": 100000
+  },
+  "mystic:1793725231266419053": {
+    "ticket_id": "mystic:1793725231266419053",
+    "username": "anuu13",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "anuu13 can Withdraw ? 20,000,000 #9053 ( BIG-A )",
+    "reply_text": "anuu13 wait",
+    "replied_by": "Benny H",
+    "timestamp": "2026-11-04T01:02:49.836533",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 20000000
+  },
+  "mystic:1793725439747951404": {
+    "ticket_id": "mystic:1793725439747951404",
+    "username": "ayadahlan",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "ayadahlan can Withdraw ? #1404 ( NEW )",
+    "reply_text": "ayadahlan reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:05:03.365233",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "MANUAL PROCESS"
+    ],
+    "amount": 600000
+  },
+  "mystic:1793725641596518117": {
+    "ticket_id": "mystic:1793725641596518117",
+    "username": "diojajan1",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "diojajan1 can Withdraw ? #8117 ( NEW )",
+    "reply_text": "diojajan1 reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:08:21.985414",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793725798474893663": {
+    "ticket_id": "mystic:1793725798474893663",
+    "username": "gacorrrr37",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "gacorrrr37 can Withdraw ? #3663 ( NEW )",
+    "reply_text": "gacorrrr37 REJECT",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:10:50.631976",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1793726919665679279": {
+    "ticket_id": "mystic:1793726919665679279",
+    "username": "zenalramdan",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "zenalramdan can Withdraw ? #9279 ( NEW )",
+    "reply_text": "zenalramdan Reject",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-04T01:30:41.782818",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 90000
+  },
+  "mystic:1793727241385371022": {
+    "ticket_id": "mystic:1793727241385371022",
+    "username": "arismaula",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "arismaula can Withdraw ? #1022 ( NEW )",
+    "reply_text": "arismaula reject",
+    "replied_by": "Benny H",
+    "timestamp": "2026-11-04T01:35:32.379826",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "MANUAL PROCESS"
+    ],
+    "amount": 170000
+  },
+  "mystic:1793727517014731724": {
+    "ticket_id": "mystic:1793727517014731724",
+    "username": "anekatehnik",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "anekatehnik can Withdraw ? #1724 ( NEW )",
+    "reply_text": "by d i p r o 11/4/2026 1:38 AM bca bni bri danamon pindah noted po wait",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T01:38:54.841732",
+    "reason": "py_single_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 700000
+  },
+  "mystic:1793727757939359108": {
+    "ticket_id": "mystic:1793727757939359108",
+    "username": "megwin",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "megwin can Withdraw ? 42,500,478 #9108 ( OPT | BIG-A )",
+    "reply_text": "megwin later",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:44:51.587081",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT"
+    ],
+    "amount": 42500478
+  },
+  "mystic:1793727751125585893": {
+    "ticket_id": "mystic:1793727751125585893",
+    "username": "aliando66",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "aliando66 can Withdraw ? #5893 ( NEW )",
+    "reply_text": "aliando66 reject",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:45:04.967742",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 602000
+  },
+  "mystic:1793728317860521225": {
+    "ticket_id": "mystic:1793728317860521225",
+    "username": "signature06",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "signature06 can Withdraw ? 1,000,000 #1225 ( NEW | BIG-A )",
+    "reply_text": "signature06 REJECT FIRST",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-04T01:53:42.076772",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "BIG AMOUNT"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1793729819505239689": {
+    "ticket_id": "mystic:1793729819505239689",
+    "username": "ayadahlan",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "ayadahlan can Withdraw ? #9689 ( NEW | OPT )",
+    "reply_text": "ayadahlan REJ INVALID",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T02:18:31.826004",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 600000
+  },
+  "mystic:1793730746158322784": {
+    "ticket_id": "mystic:1793730746158322784",
+    "username": "ayadahlan",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "ayadahlan can Withdraw ? #2784 ( NEW | OPT )",
+    "reply_text": "by CHAT BOT 11/4/2026 2:33 AM \u26a0\ufe0f ayadahlan NOT SAME NAME \ud83d\udcf7 reject",
+    "replied_by": "noviar SL",
+    "timestamp": "2026-11-04T02:33:34.152453",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "OPTIONAL BANK"
+    ],
+    "amount": 300000
+  },
+  "mystic:1793730779543014345": {
+    "ticket_id": "mystic:1793730779543014345",
+    "username": "signature06",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "signature06 can Withdraw ? 1,000,000 #4345 ( NEW | BIG-A )",
+    "reply_text": "signature06 rej",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T02:34:40.430207",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1793731711274542079": {
+    "ticket_id": "mystic:1793731711274542079",
+    "username": "paristroya",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "paristroya can Withdraw ? #2079 ( NEW )",
+    "reply_text": "paristroya reject to x 1",
+    "replied_by": "Benny H",
+    "timestamp": "2026-11-04T02:49:31.784363",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 64000
+  },
+  "mystic:1793732180140041235": {
+    "ticket_id": "mystic:1793732180140041235",
+    "username": "signature06",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "signature06 can Withdraw ? 1,000,000 #1235 ( NEW | BIG-A )",
+    "reply_text": "signature06 rej",
+    "replied_by": "CATHERINE JOY ALCANTARA",
+    "timestamp": "2026-11-04T02:57:40.114018",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW",
+      "BIG AMOUNT"
+    ],
+    "amount": 1000000
+  },
+  "mystic:1793734525601408545": {
+    "ticket_id": "mystic:1793734525601408545",
+    "username": "fadli2006",
+    "gc_name": "OP MPOSPORT",
+    "sent_message": "fadli2006 can Withdraw ? #8545 ( NEW )",
+    "reply_text": "by CHAT BOT 11/4/2026 3:36 AM \u26a0\ufe0f fadli2006 NOT SAME NAME \ud83d\udcf7 rej.",
+    "replied_by": "ZUNDRY ZS",
+    "timestamp": "2026-11-04T03:36:19.088720",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 500000
+  },
+  "mystic:1793800127120994779": {
+    "ticket_id": "mystic:1793800127120994779",
+    "username": "jalilobang",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "jalilobang can Withdraw ? #4779 ( OPT )",
+    "reply_text": "by CHAT BOT 11/4/2026 9:49 PM \u26a0\ufe0f jalilobang NOT SAME NAME \ud83d\udcf7 rej",
+    "replied_by": "ardiansyah tgl",
+    "timestamp": "2026-11-04T21:49:54.008962",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK"
+    ],
+    "amount": 50000
+  },
+  "mystic:1793800521326789397": {
+    "ticket_id": "mystic:1793800521326789397",
+    "username": "sendyana",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "sendyana can Withdraw ? #9397 ( NEW )",
+    "reply_text": "by CHAT BOT 11/4/2026 9:55 PM \u26a0\ufe0f sendyana NOT SAME NAME \ud83d\udcf7 rej",
+    "replied_by": "Fery Agustony \u2629",
+    "timestamp": "2026-11-04T21:56:21.429069",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 51000
+  },
+  "mystic:1793801905061894422": {
+    "ticket_id": "mystic:1793801905061894422",
+    "username": "andilau44",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "andilau44 can Withdraw ? #4422 ( NEW )",
+    "reply_text": "andilau44 reject",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-04T22:19:56.937014",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793802291057565385": {
+    "ticket_id": "mystic:1793802291057565385",
+    "username": "andilau44",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "andilau44 can Withdraw ? #5385 ( NEW )",
+    "reply_text": "andilau44 reject",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-04T22:25:29.280066",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 150000
+  },
+  "mystic:1793802420799110459": {
+    "ticket_id": "mystic:1793802420799110459",
+    "username": "andilau44",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "andilau44 can Withdraw ? #0459 ( NEW )",
+    "reply_text": "andilau44 reject invalid",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-04T22:28:08.931501",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 150000
+  },
+  "mystic:1793802509310796827": {
+    "ticket_id": "mystic:1793802509310796827",
+    "username": "andilau44",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "andilau44 can Withdraw ? #6827 ( NEW )",
+    "reply_text": "andilau44 reject invalid",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-04T22:28:54.471049",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793806392723199134": {
+    "ticket_id": "mystic:1793806392723199134",
+    "username": "mmm1234",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "mmm1234 can Withdraw ? #9134 ( NEW )",
+    "reply_text": "mmm1234 reject",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-04T23:35:23.533046",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 100000
+  },
+  "mystic:1793809601235698608": {
+    "ticket_id": "mystic:1793809601235698608",
+    "username": "trifaldo",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "trifaldo can Withdraw ? #8608 ( NEW )",
+    "reply_text": "trifaldo reject 1xto",
+    "replied_by": "ardiansyah tgl",
+    "timestamp": "2026-11-05T00:27:30.072999",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 50000
+  },
+  "mystic:1793810376595098975": {
+    "ticket_id": "mystic:1793810376595098975",
+    "username": "wdlahbosku",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "wdlahbosku can Withdraw ? #8975 ( NEW )",
+    "reply_text": "wdlahbosku reject invalid",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-05T00:45:02.776368",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 100000
+  },
+  "mystic:1793810633389022881": {
+    "ticket_id": "mystic:1793810633389022881",
+    "username": "mmp00217",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "mmp00217 can Withdraw ? #2881 ( OPT )",
+    "reply_text": "mmp00217 rejeck 1 x to",
+    "replied_by": "Riyanto Yudistira",
+    "timestamp": "2026-11-05T00:47:44.623034",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK"
+    ],
+    "amount": 500000
+  },
+  "mystic:1793813255340866952": {
+    "ticket_id": "mystic:1793813255340866952",
+    "username": "ndendutt",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "ndendutt can Withdraw ? #6952 ( NEW )",
+    "reply_text": "ndendutt rej not play",
+    "replied_by": "HEN TRX",
+    "timestamp": "2026-11-05T01:29:28.016220",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 800000
+  },
+  "mystic:1793813476275413981": {
+    "ticket_id": "mystic:1793813476275413981",
+    "username": "ndendutt",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "ndendutt can Withdraw ? #3981 ( NEW )",
+    "reply_text": "ndendutt rej not play",
+    "replied_by": "HEN TRX",
+    "timestamp": "2026-11-05T01:31:52.305778",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 800000
+  },
+  "mystic:1793818554073156904": {
+    "ticket_id": "mystic:1793818554073156904",
+    "username": "lekyung12",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "lekyung12 can Withdraw ? #6904 ( NEW )",
+    "reply_text": "lekyung12 reject",
+    "replied_by": "Russel Arcilla TRX",
+    "timestamp": "2026-11-05T02:58:14.336225",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793818793069375105": {
+    "ticket_id": "mystic:1793818793069375105",
+    "username": "lekyung12",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "lekyung12 can Withdraw ? #5105 ( NEW )",
+    "reply_text": "lekyung12 rej",
+    "replied_by": "HEN TRX",
+    "timestamp": "2026-11-05T03:04:15.015175",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "mystic:1793819066627698942": {
+    "ticket_id": "mystic:1793819066627698942",
+    "username": "kamsin07",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "kamsin07 can Withdraw ? #8942 ( NEW )",
+    "reply_text": "kamsin07 reject by kamsin07 reject",
+    "replied_by": "Rom\u00e1rio TRX \ud83c\udf00",
+    "timestamp": "2026-11-05T03:05:34.279537",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 855000
+  },
+  "mystic:1793820258376931473": {
+    "ticket_id": "mystic:1793820258376931473",
+    "username": "aspan77",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "aspan77 can Withdraw ? #1473 ( NEW )",
+    "reply_text": "aspan77 reject by aspan77 reject",
+    "replied_by": "Rom\u00e1rio TRX \ud83c\udf00",
+    "timestamp": "2026-11-05T03:26:46.833269",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200008
+  },
+  "mystic:1793820449507388487": {
+    "ticket_id": "mystic:1793820449507388487",
+    "username": "aspan77",
+    "gc_name": "OP QQSLOT",
+    "sent_message": "aspan77 can Withdraw ? #8487 ( NEW )",
+    "reply_text": "aspan77 reject",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-05T03:30:18.041616",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "NEW"
+    ],
+    "amount": 200000
+  },
+  "longanwin:WZ687811794599476H": {
+    "ticket_id": "longanwin:WZ687811794599476H",
+    "username": "adminmarkisawin",
+    "gc_name": "OP MARKISAWIN",
+    "sent_message": "adminmarkisawin can Withdraw ? #476H ( NEW | ALWAYS SEND )",
+    "reply_text": "SS SS ERROR",
+    "replied_by": "SS CHECK",
+    "timestamp": "2026-11-14T04:03:50.705682",
+    "reason": "ss_ss_error",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 300316,
+    "ss_result": "SS ERROR",
+    "extracted_name": "",
+    "bank_holder_name": "AGNES RUTH MOKOSULI",
+    "screenshot_file": "",
+    "website_name": "longanwin"
+  },
+  "longanwin:WM174921794599567M": {
+    "ticket_id": "longanwin:WM174921794599567M",
+    "username": "mandiai",
+    "gc_name": "OP MARKISAWIN",
+    "sent_message": "mandiai can Withdraw ? #567M ( NEW | ALWAYS SEND )",
+    "reply_text": "SS SS ERROR",
+    "replied_by": "SS CHECK",
+    "timestamp": "2026-11-14T04:03:50.726344",
+    "reason": "ss_ss_error",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 400000,
+    "ss_result": "SS ERROR",
+    "extracted_name": "",
+    "bank_holder_name": "Kasfolanwar",
+    "screenshot_file": "",
+    "website_name": "longanwin"
+  },
+  "longanwin:WF741751794600121C": {
+    "ticket_id": "longanwin:WF741751794600121C",
+    "username": "didi1933",
+    "gc_name": "OP MARKISAWIN",
+    "sent_message": "didi1933 can Withdraw ? #121C ( NEW | ALWAYS SEND )",
+    "reply_text": "SS SS ERROR",
+    "replied_by": "SS CHECK",
+    "timestamp": "2026-11-16T20:40:13.250904",
+    "reason": "ss_ss_error",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 150000,
+    "ss_result": "SS ERROR",
+    "extracted_name": "",
+    "bank_holder_name": "DIDI FAISAL HIMAWAN",
+    "screenshot_file": "",
+    "website_name": "longanwin"
+  },
+  "longanwin:WS501891794600187J": {
+    "ticket_id": "longanwin:WS501891794600187J",
+    "username": "septian59",
+    "gc_name": "OP MARKISAWIN",
+    "sent_message": "septian59 can Withdraw ? 1600000 #187J ( NEW | BIG-A | ALWAYS SEND )",
+    "reply_text": "SS SS ERROR",
+    "replied_by": "SS CHECK",
+    "timestamp": "2026-11-16T20:40:13.269540",
+    "reason": "ss_ss_error",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "BIG AMOUNT",
+      "ALWAYS SEND"
+    ],
+    "amount": 1600000,
+    "ss_result": "SS ERROR",
+    "extracted_name": "",
+    "bank_holder_name": "ISEP SEPTIAN ZALALUDIN",
+    "screenshot_file": "",
+    "website_name": "longanwin"
+  },
+  "longanwin:WS687811794600183Q": {
+    "ticket_id": "longanwin:WS687811794600183Q",
+    "username": "adminmarkisawin",
+    "gc_name": "OP MARKISAWIN",
+    "sent_message": "adminmarkisawin can Withdraw ? #183Q ( NEW | ALWAYS SEND )",
+    "reply_text": "SS SS ERROR",
+    "replied_by": "SS CHECK",
+    "timestamp": "2026-11-16T20:40:13.281870",
+    "reason": "ss_ss_error",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 300316,
+    "ss_result": "SS ERROR",
+    "extracted_name": "",
+    "bank_holder_name": "AGNES RUTH MOKOSULI",
+    "screenshot_file": "",
+    "website_name": "longanwin"
+  },
+  "mystic:1795007950498316841": {
+    "ticket_id": "mystic:1795007950498316841",
+    "username": "barokah27",
+    "gc_name": "OP UFO777",
+    "sent_message": "barokah27 can Withdraw ? 1,200,000 #6841 ( NEW | BIG-A )",
+    "reply_text": "barokah27 rej by fit_ \u262e\ufe0e fit_ \u262e\ufe0e barokah27 rej",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T21:21:19.689109",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "BIG AMOUNT"
+    ],
+    "amount": 1200000
+  },
+  "mystic:1795008150754457902": {
+    "ticket_id": "mystic:1795008150754457902",
+    "username": "barokah27",
+    "gc_name": "OP UFO777",
+    "sent_message": "barokah27 can Withdraw ? 1,200,627 #7902 ( NEW | OPT | BIG-A )",
+    "reply_text": "barokah27 rej po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e barokah27 rej po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T21:23:21.561492",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 1200627
+  },
+  "mystic:1795008494025497118": {
+    "ticket_id": "mystic:1795008494025497118",
+    "username": "sult4n123",
+    "gc_name": "OP UFO777",
+    "sent_message": "sult4n123 can Withdraw ? #7118 ( NEW | OPT )",
+    "reply_text": "sult4n123 rej po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sult4n123 rej po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T21:29:50.084800",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 500000
+  },
+  "mystic:1795008692355808185": {
+    "ticket_id": "mystic:1795008692355808185",
+    "username": "sult4n123",
+    "gc_name": "OP UFO777",
+    "sent_message": "sult4n123 can Withdraw ? #8185 ( NEW | OPT )",
+    "reply_text": "sult4n123 rej po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sult4n123 rej po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T21:34:09.818074",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 200000
+  },
+  "mystic:1795008980343494040": {
+    "ticket_id": "mystic:1795008980343494040",
+    "username": "bismillah13",
+    "gc_name": "OP UFO777",
+    "sent_message": "bismillah13 can Withdraw ? #4040 ( NEW )",
+    "reply_text": "bismillah13 reject diff name",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-18T21:38:52.046011",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795009308703085929": {
+    "ticket_id": "mystic:1795009308703085929",
+    "username": "susilo112",
+    "gc_name": "OP UFO777",
+    "sent_message": "susilo112 can Withdraw ? #5929 ( NEW )",
+    "reply_text": "susilo112 rej to1x by fit_ \u262e\ufe0e fit_ \u262e\ufe0e susilo112 rej to1x",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T21:42:21.602250",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 225000
+  },
+  "mystic:1795009232112844089": {
+    "ticket_id": "mystic:1795009232112844089",
+    "username": "bismillah13",
+    "gc_name": "OP UFO777",
+    "sent_message": "bismillah13 can Withdraw ? #4089 ( NEW )",
+    "reply_text": "bismillah13 reject diff name",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-18T21:43:59.914866",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795011043767329013": {
+    "ticket_id": "mystic:1795011043767329013",
+    "username": "mubinjp",
+    "gc_name": "OP UFO777",
+    "sent_message": "mubinjp can Withdraw ? #9013 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T22:11:13.462895",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 114000
+  },
+  "mystic:1795011249140158022": {
+    "ticket_id": "mystic:1795011249140158022",
+    "username": "mubinjp",
+    "gc_name": "OP UFO777",
+    "sent_message": "mubinjp can Withdraw ? #8022 ( NEW )",
+    "reply_text": "mubinjp reject invalid",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-18T22:14:54.576389",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795011414105503512": {
+    "ticket_id": "mystic:1795011414105503512",
+    "username": "rematil",
+    "gc_name": "OP UFO777",
+    "sent_message": "rematil can Withdraw ? #3512 ( NEW )",
+    "reply_text": "rematil reject invalid",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-18T22:18:40.480473",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 145000
+  },
+  "mystic:1795011694533069132": {
+    "ticket_id": "mystic:1795011694533069132",
+    "username": "hokien22",
+    "gc_name": "OP UFO777",
+    "sent_message": "hokien22 can Withdraw ? #9132 ( NEW )",
+    "reply_text": "\ud83d\udcc4 reject",
+    "replied_by": "Justinn. TRX",
+    "timestamp": "2026-11-18T22:23:35.338357",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795011653931578394": {
+    "ticket_id": "mystic:1795011653931578394",
+    "username": "rematil",
+    "gc_name": "OP UFO777",
+    "sent_message": "rematil can Withdraw ? #8394 ( NEW )",
+    "reply_text": "rematil reject invalid",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-18T22:23:57.380133",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 145000
+  },
+  "mystic:1795012735991033990": {
+    "ticket_id": "mystic:1795012735991033990",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #3990 ( NEW )",
+    "reply_text": "nofermote reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T22:40:00.200346",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795014201597288484": {
+    "ticket_id": "mystic:1795014201597288484",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #8484 ( NEW )",
+    "reply_text": "nofermote reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:04:44.290567",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795014457032441634": {
+    "ticket_id": "mystic:1795014457032441634",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #1634 ( NEW )",
+    "reply_text": "nofermote rej po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e nofermote rej po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T23:08:14.718199",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 200000
+  },
+  "mystic:1795015207676364259": {
+    "ticket_id": "mystic:1795015207676364259",
+    "username": "sencou",
+    "gc_name": "OP UFO777",
+    "sent_message": "sencou can Withdraw ? #4259",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-18T23:21:09.179198",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795015314955059063": {
+    "ticket_id": "mystic:1795015314955059063",
+    "username": "sencou",
+    "gc_name": "OP UFO777",
+    "sent_message": "sencou can Withdraw ? #9063 ( OPT )",
+    "reply_text": "sencou rej to1x by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sencou rej to1x",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T23:23:07.023818",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795015375139777814": {
+    "ticket_id": "mystic:1795015375139777814",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #7814 ( NEW )",
+    "reply_text": "nofermote reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:25:28.101153",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 260000
+  },
+  "mystic:1795015868986204824": {
+    "ticket_id": "mystic:1795015868986204824",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #4824 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-18T23:31:42.012352",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 260463
+  },
+  "mystic:1795016027221892160": {
+    "ticket_id": "mystic:1795016027221892160",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #2160 ( NEW )",
+    "reply_text": "nofermote reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:34:26.770693",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 200000
+  },
+  "mystic:1795016233475352233": {
+    "ticket_id": "mystic:1795016233475352233",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #2233 ( NEW )",
+    "reply_text": "sakim12345 reject invalid",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:38:05.325485",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016387725872201": {
+    "ticket_id": "mystic:1795016387725872201",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #2201 ( NEW )",
+    "reply_text": "sakim12345 reject invalid",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:40:19.826647",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016454299079311": {
+    "ticket_id": "mystic:1795016454299079311",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #9311 ( NEW )",
+    "reply_text": "sakim12345 reject invalid",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:41:35.951690",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016390043246483": {
+    "ticket_id": "mystic:1795016390043246483",
+    "username": "ozanjp13",
+    "gc_name": "OP UFO777",
+    "sent_message": "ozanjp13 can Withdraw ? #6483 ( NEW )",
+    "reply_text": "ozanjp13 reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:41:45.728134",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795016545073422974": {
+    "ticket_id": "mystic:1795016545073422974",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #2974 ( NEW )",
+    "reply_text": "sakim12345 reject INVALID",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:43:20.579311",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016620073583443": {
+    "ticket_id": "mystic:1795016620073583443",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #3443 ( NEW )",
+    "reply_text": "sakim12345 reject INVALID",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:44:32.594793",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016693185011770": {
+    "ticket_id": "mystic:1795016693185011770",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #1770 ( NEW )",
+    "reply_text": "sakim12345 reject INVALID",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:45:14.373541",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016777399490648": {
+    "ticket_id": "mystic:1795016777399490648",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #0648 ( NEW )",
+    "reply_text": "sakim12345 reject INVALID",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:46:44.226830",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016851859358892": {
+    "ticket_id": "mystic:1795016851859358892",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #8892 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-18T23:48:10.466796",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795016980334030570": {
+    "ticket_id": "mystic:1795016980334030570",
+    "username": "nofermote",
+    "gc_name": "OP UFO777",
+    "sent_message": "nofermote can Withdraw ? #0570 ( NEW )",
+    "reply_text": "nofermote rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-18T23:50:15.776782",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 200000
+  },
+  "mystic:1795017111247332669": {
+    "ticket_id": "mystic:1795017111247332669",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #2669 ( NEW )",
+    "reply_text": "sakim12345 reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:52:20.352875",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795017150161241154": {
+    "ticket_id": "mystic:1795017150161241154",
+    "username": "gudel1234",
+    "gc_name": "OP UFO777",
+    "sent_message": "gudel1234 can Withdraw ? #1154 ( NEW )",
+    "reply_text": "gudel1234 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-18T23:53:24.933254",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 500000
+  },
+  "mystic:1795017185712859767": {
+    "ticket_id": "mystic:1795017185712859767",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #9767 ( NEW )",
+    "reply_text": "sakim12345 reject sakim12345 reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-18T23:53:41.316364",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795017260626634256": {
+    "ticket_id": "mystic:1795017260626634256",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #4256 ( NEW )",
+    "reply_text": "sakim12345 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sakim12345 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-18T23:54:54.634740",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795018098285104215": {
+    "ticket_id": "mystic:1795018098285104215",
+    "username": "sakim12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "sakim12345 can Withdraw ? #4215 ( NEW )",
+    "reply_text": "reject invalid",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-19T00:09:32.668116",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 70000
+  },
+  "mystic:1795018105543231701": {
+    "ticket_id": "mystic:1795018105543231701",
+    "username": "agya25",
+    "gc_name": "OP UFO777",
+    "sent_message": "agya25 can Withdraw ? 50,000,000 #1701 ( BIG-A )",
+    "reply_text": "wait",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-19T00:09:41.371450",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000000
+  },
+  "mystic:1795019019639399578": {
+    "ticket_id": "mystic:1795019019639399578",
+    "username": "indrwjya",
+    "gc_name": "OP UFO777",
+    "sent_message": "indrwjya can Withdraw ? 25,170,197 #9578 ( BIG-A )",
+    "reply_text": "reject by RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f reject",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-19T00:24:38.116385",
+    "reason": "py_single_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 25170197
+  },
+  "mystic:1795019686783794123": {
+    "ticket_id": "mystic:1795019686783794123",
+    "username": "kingnest",
+    "gc_name": "OP UFO777",
+    "sent_message": "kingnest can Withdraw ? 29,000,000 #4123 ( BIG-A )",
+    "reply_text": "wait",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-19T00:37:32.508064",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 29000000
+  },
+  "mystic:1795019880378753454": {
+    "ticket_id": "mystic:1795019880378753454",
+    "username": "indrwjya",
+    "gc_name": "OP UFO777",
+    "sent_message": "indrwjya can Withdraw ? 27,170,197 #3454 ( OPT | BIG-A )",
+    "reply_text": "wait",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-19T00:40:43.252196",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "OPTIONAL BANK",
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 27170197
+  },
+  "mystic:1795020407882228830": {
+    "ticket_id": "mystic:1795020407882228830",
+    "username": "bolobalap",
+    "gc_name": "OP UFO777",
+    "sent_message": "bolobalap can Withdraw ? #8830 ( NEW )",
+    "reply_text": "bolobalap reject INCOMPLETE NAME",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T00:47:25.230546",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 120000
+  },
+  "mystic:1795020572071354750": {
+    "ticket_id": "mystic:1795020572071354750",
+    "username": "bolobalap",
+    "gc_name": "OP UFO777",
+    "sent_message": "bolobalap can Withdraw ? #4750 ( NEW )",
+    "reply_text": "bolobalap reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T00:49:56.782296",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 120000
+  },
+  "mystic:1795020760969837596": {
+    "ticket_id": "mystic:1795020760969837596",
+    "username": "bolobalap",
+    "gc_name": "OP UFO777",
+    "sent_message": "bolobalap can Withdraw ? #7596 ( NEW )",
+    "reply_text": "bolobalap rej nama lengkap by fit_ \u262e\ufe0e fit_ \u262e\ufe0e bolobalap rej nama lengkap",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T00:53:34.584150",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 120000
+  },
+  "mystic:1795021363330116870": {
+    "ticket_id": "mystic:1795021363330116870",
+    "username": "ayjuhri",
+    "gc_name": "OP UFO777",
+    "sent_message": "ayjuhri can Withdraw ? #6870 ( NEW )",
+    "reply_text": "ayjuhri reject no name po",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-19T01:04:12.912568",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 160000
+  },
+  "mystic:1795021970542553272": {
+    "ticket_id": "mystic:1795021970542553272",
+    "username": "cavaleri",
+    "gc_name": "OP UFO777",
+    "sent_message": "cavaleri can Withdraw ? #3272 ( NEW | OPT )",
+    "reply_text": "cavaleri reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T01:13:32.852476",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 168250
+  },
+  "mystic:1795022305180110119": {
+    "ticket_id": "mystic:1795022305180110119",
+    "username": "cavaleri",
+    "gc_name": "OP UFO777",
+    "sent_message": "cavaleri can Withdraw ? #0119 ( NEW | OPT )",
+    "reply_text": "cavaleri reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T01:18:53.740683",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 168250
+  },
+  "mystic:1795022634926529590": {
+    "ticket_id": "mystic:1795022634926529590",
+    "username": "mantabs777",
+    "gc_name": "OP UFO777",
+    "sent_message": "mantabs777 can Withdraw ? #9590 ( NEW )",
+    "reply_text": "mantabs777 rej no name by fit_ \u262e\ufe0e fit_ \u262e\ufe0e mantabs777 rej no name",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T01:24:54.537074",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 68000
+  },
+  "mystic:1795024153491696923": {
+    "ticket_id": "mystic:1795024153491696923",
+    "username": "kopiireng0",
+    "gc_name": "OP UFO777",
+    "sent_message": "kopiireng0 can Withdraw ? #6923 ( NEW )",
+    "reply_text": "kopiireng0 rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e kopiireng0 rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T01:51:34.150157",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795024303339039520": {
+    "ticket_id": "mystic:1795024303339039520",
+    "username": "kopiireng0",
+    "gc_name": "OP UFO777",
+    "sent_message": "kopiireng0 can Withdraw ? #9520 ( NEW )",
+    "reply_text": "kopiireng0 rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e kopiireng0 rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T01:52:36.299312",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795024377409437179": {
+    "ticket_id": "mystic:1795024377409437179",
+    "username": "kopiireng0",
+    "gc_name": "OP UFO777",
+    "sent_message": "kopiireng0 can Withdraw ? #7179 ( NEW )",
+    "reply_text": "kopiireng0 rrej po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e kopiireng0 rrej po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T01:53:46.827066",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795024358104422299": {
+    "ticket_id": "mystic:1795024358104422299",
+    "username": "ozanjp13",
+    "gc_name": "OP UFO777",
+    "sent_message": "ozanjp13 can Withdraw ? #2299 ( NEW )",
+    "reply_text": "ozanjp13 rej dif name by fit_ \u262e\ufe0e fit_ \u262e\ufe0e ozanjp13 rej dif name",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T01:54:13.085890",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795024903925328002": {
+    "ticket_id": "mystic:1795024903925328002",
+    "username": "ozanjp13",
+    "gc_name": "OP UFO777",
+    "sent_message": "ozanjp13 can Withdraw ? #8002 ( NEW )",
+    "reply_text": "ozanjp13 reject diff name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T02:03:18.075689",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100347
+  },
+  "mystic:1795025606028214151": {
+    "ticket_id": "mystic:1795025606028214151",
+    "username": "kaje69",
+    "gc_name": "OP UFO777",
+    "sent_message": "kaje69 can Withdraw ? #4151 ( NEW )",
+    "reply_text": "kaje69 reject no name",
+    "replied_by": "Ron V. TRX",
+    "timestamp": "2026-11-19T02:14:30.603731",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 200000
+  },
+  "mystic:1795025767668850569": {
+    "ticket_id": "mystic:1795025767668850569",
+    "username": "mhapis",
+    "gc_name": "OP UFO777",
+    "sent_message": "mhapis can Withdraw ? #0569 ( NEW )",
+    "reply_text": "mhapis REJECT INVALID",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T02:17:58.163148",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795026059751979789": {
+    "ticket_id": "mystic:1795026059751979789",
+    "username": "deviraputri",
+    "gc_name": "OP UFO777",
+    "sent_message": "deviraputri can Withdraw ? #9789 ( NEW )",
+    "reply_text": "deviraputri reject incomplete name",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T02:26:48.727414",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795028878979466216": {
+    "ticket_id": "mystic:1795028878979466216",
+    "username": "gonds22",
+    "gc_name": "OP UFO777",
+    "sent_message": "gonds22 can Withdraw ? #6216",
+    "reply_text": "gonds22 reject 1xto",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T03:08:54.651821",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "ALWAYS SEND"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795028978371769072": {
+    "ticket_id": "mystic:1795028978371769072",
+    "username": "gonds22",
+    "gc_name": "OP UFO777",
+    "sent_message": "gonds22 can Withdraw ? #9072",
+    "reply_text": "gonds22 reject",
+    "replied_by": "Justinn. TRX",
+    "timestamp": "2026-11-19T03:10:28.551291",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "ALWAYS SEND"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795032804304874979": {
+    "ticket_id": "mystic:1795032804304874979",
+    "username": "gofur26",
+    "gc_name": "OP UFO777",
+    "sent_message": "gofur26 can Withdraw ? #4979 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T04:14:12.253936",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 118586
+  },
+  "mystic:1795032948051412168": {
+    "ticket_id": "mystic:1795032948051412168",
+    "username": "gofur26",
+    "gc_name": "OP UFO777",
+    "sent_message": "gofur26 can Withdraw ? #2168 ( NEW | OPT )",
+    "reply_text": "gofur26 reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T04:16:43.605969",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 118586
+  },
+  "mystic:1795033017880872523": {
+    "ticket_id": "mystic:1795033017880872523",
+    "username": "gofur26",
+    "gc_name": "OP UFO777",
+    "sent_message": "gofur26 can Withdraw ? #2523 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T04:17:15.107698",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 100000
+  },
+  "mystic:1795033183065355787": {
+    "ticket_id": "mystic:1795033183065355787",
+    "username": "gofur26",
+    "gc_name": "OP UFO777",
+    "sent_message": "gofur26 can Withdraw ? #5787 ( NEW | OPT )",
+    "reply_text": "gofur26 reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T04:20:18.407164",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 60000
+  },
+  "mystic:1795033253277817463": {
+    "ticket_id": "mystic:1795033253277817463",
+    "username": "gofur26",
+    "gc_name": "OP UFO777",
+    "sent_message": "gofur26 can Withdraw ? #7463 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-19T04:21:19.351103",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "ALWAYS SEND"
+    ],
+    "amount": 60000
+  },
+  "mystic:1795033463036974683": {
+    "ticket_id": "mystic:1795033463036974683",
+    "username": "bahariwan35",
+    "gc_name": "OP UFO777",
+    "sent_message": "bahariwan35 can Withdraw ? #4683 ( NEW )",
+    "reply_text": "bahariwan35 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e bahariwan35 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T04:25:19.224532",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 885000
+  },
+  "mystic:1795033562052483103": {
+    "ticket_id": "mystic:1795033562052483103",
+    "username": "bahariwan35",
+    "gc_name": "OP UFO777",
+    "sent_message": "bahariwan35 can Withdraw ? #3103 ( NEW )",
+    "reply_text": "bahariwan35 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e bahariwan35 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T04:26:29.310067",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 885000
+  },
+  "mystic:1795033649292885405": {
+    "ticket_id": "mystic:1795033649292885405",
+    "username": "bahariwan35",
+    "gc_name": "OP UFO777",
+    "sent_message": "bahariwan35 can Withdraw ? #5405 ( NEW )",
+    "reply_text": "bahariwan35 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e bahariwan35 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T04:27:54.499752",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 880000
+  },
+  "mystic:1795033842124398165": {
+    "ticket_id": "mystic:1795033842124398165",
+    "username": "halfangel",
+    "gc_name": "OP UFO777",
+    "sent_message": "halfangel can Withdraw ? #8165 ( NEW )",
+    "reply_text": "halfangel rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e halfangel rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T04:32:05.626387",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795033769213124604": {
+    "ticket_id": "mystic:1795033769213124604",
+    "username": "bahariwan35",
+    "gc_name": "OP UFO777",
+    "sent_message": "bahariwan35 can Withdraw ? #4604 ( NEW )",
+    "reply_text": "bahariwan35 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e bahariwan35 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-19T04:32:13.297586",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 885000
+  },
+  "mystic:1795192045311800519": {
+    "ticket_id": "mystic:1795192045311800519",
+    "username": "sipani",
+    "gc_name": "OP UFO777",
+    "sent_message": "sipani can Withdraw ? #0519 ( NEW )",
+    "reply_text": "sipani rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sipani rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T00:28:22.063505",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795192291560605594": {
+    "ticket_id": "mystic:1795192291560605594",
+    "username": "cobacoba09",
+    "gc_name": "OP UFO777",
+    "sent_message": "cobacoba09 can Withdraw ? #5594 ( NEW )",
+    "reply_text": "reject by Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T00:33:04.349086",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 600000
+  },
+  "mystic:1795192452248995375": {
+    "ticket_id": "mystic:1795192452248995375",
+    "username": "cobacoba09",
+    "gc_name": "OP UFO777",
+    "sent_message": "cobacoba09 can Withdraw ? #5375 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T00:35:52.676994",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 600000
+  },
+  "mystic:1795192762661397917": {
+    "ticket_id": "mystic:1795192762661397917",
+    "username": "cobacoba09",
+    "gc_name": "OP UFO777",
+    "sent_message": "cobacoba09 can Withdraw ? #7917 ( NEW )",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T00:40:20.899083",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 600000
+  },
+  "mystic:1795195219055879255": {
+    "ticket_id": "mystic:1795195219055879255",
+    "username": "buhari12345",
+    "gc_name": "OP UFO777",
+    "sent_message": "buhari12345 can Withdraw ? 10,850,000 #9255 ( NEW | BIG-A )",
+    "reply_text": "wait",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T01:21:25.786438",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 10850000
+  },
+  "mystic:1795195435454217232": {
+    "ticket_id": "mystic:1795195435454217232",
+    "username": "dedik123",
+    "gc_name": "OP UFO777",
+    "sent_message": "dedik123 can Withdraw ? #7232 ( NEW )",
+    "reply_text": "dedik123 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T01:25:02.658632",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 260000
+  },
+  "mystic:1795195541133817899": {
+    "ticket_id": "mystic:1795195541133817899",
+    "username": "pizal145",
+    "gc_name": "OP UFO777",
+    "sent_message": "pizal145 can Withdraw ? #7899 ( NEW )",
+    "reply_text": "pizal145 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T01:26:39.310023",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795195530507994637": {
+    "ticket_id": "mystic:1795195530507994637",
+    "username": "ertew08",
+    "gc_name": "OP UFO777",
+    "sent_message": "ertew08 can Withdraw ? #4637 ( NEW )",
+    "reply_text": "ertew08 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T01:26:39.336628",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 70000
+  },
+  "mystic:1795195585244375961": {
+    "ticket_id": "mystic:1795195585244375961",
+    "username": "dedik123",
+    "gc_name": "OP UFO777",
+    "sent_message": "dedik123 can Withdraw ? #5961 ( NEW )",
+    "reply_text": "dedik123 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T01:27:20.215305",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 260000
+  },
+  "mystic:1795196059375316119": {
+    "ticket_id": "mystic:1795196059375316119",
+    "username": "yuhuuu28",
+    "gc_name": "OP UFO777",
+    "sent_message": "yuhuuu28 can Withdraw ? #6119 ( NEW | OPT )",
+    "reply_text": "reject wd pertama",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-21T01:36:36.423296",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 452000
+  },
+  "mystic:1795196322303011532": {
+    "ticket_id": "mystic:1795196322303011532",
+    "username": "yuhuuu28",
+    "gc_name": "OP UFO777",
+    "sent_message": "yuhuuu28 can Withdraw ? #1532 ( NEW | OPT )",
+    "reply_text": "yuhuuu28 reject prowd",
+    "replied_by": "d i p r o",
+    "timestamp": "2026-11-21T01:39:08.556543",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 452000
+  },
+  "mystic:1795196411416872401": {
+    "ticket_id": "mystic:1795196411416872401",
+    "username": "yuhuuu28",
+    "gc_name": "OP UFO777",
+    "sent_message": "yuhuuu28 can Withdraw ? #2401 ( NEW | OPT )",
+    "reply_text": "reject wd pertama",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-21T01:40:46.584397",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK"
+    ],
+    "amount": 452000
+  },
+  "mystic:1795196649099859828": {
+    "ticket_id": "mystic:1795196649099859828",
+    "username": "yuhuuu28",
+    "gc_name": "OP UFO777",
+    "sent_message": "yuhuuu28 can Withdraw ? #9828 ( NEW | OPT )",
+    "reply_text": "reject wd pertama by RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f reject wd pertama",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-21T01:44:39.202697",
+    "reason": "py_single_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 450000
+  },
+  "mystic:1795197114732720835": {
+    "ticket_id": "mystic:1795197114732720835",
+    "username": "miyako78",
+    "gc_name": "OP UFO777",
+    "sent_message": "miyako78 can Withdraw ? #0835 ( OPT )",
+    "reply_text": "miyako78 rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e miyako78 rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T01:52:33.479446",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795197235012752158": {
+    "ticket_id": "mystic:1795197235012752158",
+    "username": "miyako78",
+    "gc_name": "OP UFO777",
+    "sent_message": "miyako78 can Withdraw ? #2158 ( OPT )",
+    "reply_text": "miyako78 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T01:54:42.424849",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 50000
+  },
+  "mystic:1795198046268990177": {
+    "ticket_id": "mystic:1795198046268990177",
+    "username": "sumijo123",
+    "gc_name": "OP UFO777",
+    "sent_message": "sumijo123 can Withdraw ? #0177 ( NEW )",
+    "reply_text": "sumijo123 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sumijo123 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:08:57.648474",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 300000
+  },
+  "mystic:1795198483277810576": {
+    "ticket_id": "mystic:1795198483277810576",
+    "username": "ertew08",
+    "gc_name": "OP UFO777",
+    "sent_message": "ertew08 can Withdraw ? #0576 ( NEW )",
+    "reply_text": "ertew08 rej",
+    "replied_by": "Agus Shelby",
+    "timestamp": "2026-11-21T02:15:39.878821",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 70000
+  },
+  "mystic:1795199107144739593": {
+    "ticket_id": "mystic:1795199107144739593",
+    "username": "sumijo123",
+    "gc_name": "OP UFO777",
+    "sent_message": "sumijo123 can Withdraw ? #9593 ( NEW )",
+    "reply_text": "sumijo123 rej invalid po by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sumijo123 rej invalid po",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:26:05.457740",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 300000
+  },
+  "mystic:1795199153341422831": {
+    "ticket_id": "mystic:1795199153341422831",
+    "username": "egipermanaputra",
+    "gc_name": "OP UFO777",
+    "sent_message": "egipermanaputra can Withdraw ? #2831 ( NEW )",
+    "reply_text": "egipermanaputra rej nama lengkap by fit_ \u262e\ufe0e fit_ \u262e\ufe0e Translate egipermanaputra rej nama lengkap",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:27:34.006225",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795199158304858972": {
+    "ticket_id": "mystic:1795199158304858972",
+    "username": "omen53",
+    "gc_name": "OP UFO777",
+    "sent_message": "omen53 can Withdraw ? #8972 ( NEW )",
+    "reply_text": "omen53 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e omen53 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:27:44.292250",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795199238350379323": {
+    "ticket_id": "mystic:1795199238350379323",
+    "username": "sumijo123",
+    "gc_name": "OP UFO777",
+    "sent_message": "sumijo123 can Withdraw ? #9323 ( NEW )",
+    "reply_text": "sumijo123 rej invalid by fit_ \u262e\ufe0e fit_ \u262e\ufe0e sumijo123 rej invalid",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:27:50.039621",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 300000
+  },
+  "mystic:1795199814197512162": {
+    "ticket_id": "mystic:1795199814197512162",
+    "username": "egipermanaputra",
+    "gc_name": "OP UFO777",
+    "sent_message": "egipermanaputra can Withdraw ? #2162 ( NEW )",
+    "reply_text": "egipermanaputra reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-21T02:37:43.223953",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795199965677861840": {
+    "ticket_id": "mystic:1795199965677861840",
+    "username": "egipermanaputra",
+    "gc_name": "OP UFO777",
+    "sent_message": "egipermanaputra can Withdraw ? #1840 ( NEW )",
+    "reply_text": "egipermanaputra reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-21T02:40:42.318268",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795200015389446464": {
+    "ticket_id": "mystic:1795200015389446464",
+    "username": "anjaskuy",
+    "gc_name": "OP UFO777",
+    "sent_message": "anjaskuy can Withdraw ? #6464 ( NEW )",
+    "reply_text": "anjaskuy rej tox1 by fit_ \u262e\ufe0e fit_ \u262e\ufe0e anjaskuy rej tox1",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:40:56.895087",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 157323
+  },
+  "mystic:1795200191286778126": {
+    "ticket_id": "mystic:1795200191286778126",
+    "username": "anjaskuy",
+    "gc_name": "OP UFO777",
+    "sent_message": "anjaskuy can Withdraw ? #8126 ( NEW )",
+    "reply_text": "anjaskuy reject",
+    "replied_by": "JORDAN SL",
+    "timestamp": "2026-11-21T02:43:59.084717",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 157000
+  },
+  "mystic:1795200569807253778": {
+    "ticket_id": "mystic:1795200569807253778",
+    "username": "egipermanaputra",
+    "gc_name": "OP UFO777",
+    "sent_message": "egipermanaputra can Withdraw ? #3778 ( NEW )",
+    "reply_text": "egipermanaputra rej nama lengkap by fit_ \u262e\ufe0e fit_ \u262e\ufe0e Translate egipermanaputra rej nama lengkap",
+    "replied_by": "fit_ \u262e\ufe0e",
+    "timestamp": "2026-11-21T02:50:58.811497",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "MANUAL PROCESS"
+    ],
+    "amount": 80000
+  },
+  "mystic:1795200840829732890": {
+    "ticket_id": "mystic:1795200840829732890",
+    "username": "sadewa4",
+    "gc_name": "OP UFO777",
+    "sent_message": "sadewa4 can Withdraw ? 25,151,408 #2890 ( BIG-A )",
+    "reply_text": "sadewa4 reject by RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f sadewa4 reject",
+    "replied_by": "RiFO \u9510\u4f5b \u2022KOMJEN \u2022CSRSS\u2022V2\u2611\ufe0f",
+    "timestamp": "2026-11-21T02:55:20.440888",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "BIG AMOUNT",
+      "MANUAL PROCESS"
+    ],
+    "amount": 25151408
+  },
+  "mystic:1795201909849532127": {
+    "ticket_id": "mystic:1795201909849532127",
+    "username": "angkasa168",
+    "gc_name": "OP UFO777",
+    "sent_message": "angkasa168 can Withdraw ? #2127 ( NEW | OPT )",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T03:13:51.205286",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 800000
+  },
+  "mystic:1795202048092847747": {
+    "ticket_id": "mystic:1795202048092847747",
+    "username": "angkasa168",
+    "gc_name": "OP UFO777",
+    "sent_message": "angkasa168 can Withdraw ? #7747 ( NEW | OPT )",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T03:14:31.425337",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 800000
+  },
+  "mystic:1795202534678345757": {
+    "ticket_id": "mystic:1795202534678345757",
+    "username": "angkasa168",
+    "gc_name": "OP UFO777",
+    "sent_message": "angkasa168 can Withdraw ? #5757 ( NEW | OPT )",
+    "reply_text": "reject",
+    "replied_by": "Indra M SL\ud83d\udd78\ufe0f\ud83d\udd77\ufe0f",
+    "timestamp": "2026-11-21T03:22:42.115356",
+    "reason": "py_reply_quoted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 800000
+  },
+  "mystic:1795203374527322405": {
+    "ticket_id": "mystic:1795203374527322405",
+    "username": "angkasa168",
+    "gc_name": "OP UFO777",
+    "sent_message": "angkasa168 can Withdraw ? #2405 ( NEW | OPT )",
+    "reply_text": "angkasa168 still rej? by angkasa168 still rej?",
+    "replied_by": "Angie TRX",
+    "timestamp": "2026-11-21T03:39:35.915639",
+    "reason": "py_targeted_rejection",
+    "tags": [
+      "FIRST WITHDRAWAL",
+      "OPTIONAL BANK",
+      "MANUAL PROCESS"
+    ],
+    "amount": 700000
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "mystic_url": "https://mystic-river.launchframer.com/transactions/withdraw/new",
+  "mystic_list_url": "https://mystic-river.launchframer.com/transactions/withdraw/list",
+  "teams_url": "https://teams.live.com/v2/",
+  "bank_credentials": {
+    "BCA": {
+      "password": "Bb789789",
+      "pin": "789789"
+    },
+    "BNI": {
+      "password": "Bb789789",
+      "pin": "789789"
+    },
+    "BRI": {
+      "password": "Bb789789",
+      "pin": "789789"
+    },
+    "MDR": {
+      "password": "Bb778899",
+      "pin": "789789"
+    }
+  }
+}
+

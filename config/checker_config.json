@@ -1,0 +1,9 @@
+{
+  "device_ip": "",
+  "devices": [],
+  "banks": {
+    "bca": false,
+    "bni": false
+  },
+  "enabled": false
+}

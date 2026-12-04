@@ -1,0 +1,23 @@
+# ============================================
+# BANK PAYMENT METHODS CONFIGURATION
+# ============================================
+# Just add bank names under the appropriate category
+# Lines starting with # are comments
+# ============================================
+
+[mpay]
+bca
+bni
+bri
+mandiri
+cimb
+dana
+ovo
+gopay
+shopeepay
+
+[manual]
+# Add banks that need manual processing here
+# Example:
+# seabank
+# jago

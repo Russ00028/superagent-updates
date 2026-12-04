@@ -1,0 +1,451 @@
+{
+  "running": false,
+  "auto_check_reply_enabled": true,
+  "auto_screenshot_enabled": true,
+  "auto_reject_enabled": true,
+  "sites": {
+    "mystic": {
+      "label": "Mystic",
+      "enabled": true,
+      "url": "https://mystic-river.launchframer.com/transactions/withdraw/new",
+      "list_url": "https://mystic-river.launchframer.com/transactions/withdraw/list",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 5000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "manual_banks": [
+        "linkaja"
+      ],
+      "bank_method_map": {
+        "bca": "mpay",
+        "bni": "mpay",
+        "bri": "mpay",
+        "bsi": "mpay",
+        "cimb": "mpay",
+        "dana": "mpay",
+        "gopay": "mpay",
+        "jago": "mpay",
+        "linkaja": "manual",
+        "mandiri": "mpay",
+        "ovo": "mpay",
+        "seabank": "mpay",
+        "bnc": "mpay"
+      },
+      "teams_gc_map": {
+        "mpo888": "OP MPO888 & 88PULSA",
+        "88pulsa": "OP MPO888 & 88PULSA",
+        "pkr": "REPORT PKR, QQ998 & MPOFAFA",
+        "qq998": "REPORT PKR, QQ998 & MPOFAFA",
+        "mpofafa": "REPORT PKR, QQ998 & MPOFAFA",
+        "mpo777": "OP MPO777",
+        "ufo777": "OP UFO777",
+        "mpo222": "OP MPO222",
+        "qqslot": "OP QQSLOT",
+        "mpofun": "OP MPOFUN",
+        "mposport": "OP MPOSPORT",
+        "indoslot88": "OP INDOSLOT88",
+        "brani888": "OP BRANI888",
+        "mpotwin": "OP MPOTWIN"
+      },
+      "allowed_websites": [],
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "macantogel": {
+      "label": "Macantogel",
+      "enabled": true,
+      "url": "https://macantogelkantor.com/mimin/adminarea",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000000,
+      "auto_approve_enabled": false,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "bank_method_map": {
+        "bca": "SCRIPT",
+        "bni": "SCRIPT",
+        "bri": "SCRIPT",
+        "mandiri": "SCRIPT",
+        "dana": "SCRIPT",
+        "gopay": "SCRIPT",
+        "ovo": "SCRIPT",
+        "seabank": "SCRIPT"
+      },
+      "channel_amount_ranges": {
+        "HSPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "LNPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "CSPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "SCRIPT": {
+          "min": 0,
+          "max": 1000000
+        }
+      },
+      "teams_gc_map": {
+        "macantogel": "OP MACANTOGEL"
+      },
+      "allowed_websites": [],
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "longanwin": {
+      "label": "Markisa",
+      "enabled": true,
+      "url": "https://longanwin.bo.m5web.vip/ID/withdrawalpending",
+      "min_amount": 1000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 3000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [
+        "bca",
+        "bri",
+        "bni",
+        "danamon",
+        "mandiri",
+        "bnc",
+        "allo",
+        "cimb niaga",
+        "permata",
+        "seabank",
+        "shopeepay",
+        "dana",
+        "gopay",
+        "ovo",
+        "bsi",
+        "jago",
+        "linkaja"
+      ],
+      "bank_method_map": {
+        "allo": "MPAY",
+        "bca": "MPAY",
+        "bni": "MPAY",
+        "bri": "MPAY",
+        "bsi": "MPAY",
+        "cimb": "MPAY",
+        "dana": "MPAY",
+        "danamon": "MPAY",
+        "gopay": "MPAY",
+        "jago": "MPAY",
+        "mandiri": "MPAY",
+        "ovo": "MPAY",
+        "permata": "MPAY",
+        "seabank": "MPAY",
+        "shopeepay": "MPAY",
+        "bnc": "MPAY",
+        "linkaja": "manual"
+      },
+      "teams_gc_map": {
+        "longanwin": "OP MARKISAWIN"
+      },
+      "allowed_websites": [],
+      "channel_amount_ranges": {},
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "nngaming": {
+      "label": "NNGaming",
+      "enabled": true,
+      "url": "https://backoffice.nngaming.com/WithdrawalVerfList",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000001,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [
+        "bca"
+      ],
+      "bank_method_map": {
+        "allo": "MPAY_CH03",
+        "bca": "MPAY_CH03",
+        "bni": "MPAY_CH03",
+        "bri": "MPAY_CH03",
+        "bsi": "MPAY_CH03",
+        "btn": "MPAY_CH11",
+        "cim": "MPAY_CH11",
+        "dana": "MPAY_CH10",
+        "danamon": "MPAY_CH03",
+        "gopay": "MPAY_CH10",
+        "jago": "MPAY_CH03",
+        "mandiri": "MPAY_CH03",
+        "ovo": "MPAY_CH10",
+        "seabank": "MPAY_CH03"
+      },
+      "teams_gc_map": {
+        "sepuh": "OP SEPUHPLAY",
+        "sepuhplay": "OP SEPUHPLAY"
+      },
+      "allowed_websites": [],
+      "channel_amount_ranges": {
+        "MPAY_CH03": {
+          "min": 0,
+          "max": 1000000
+        },
+        "MPAY_CH11": {
+          "min": 0,
+          "max": 1000000
+        },
+        "MPAY_CH10": {
+          "min": 0,
+          "max": 1000000
+        }
+      },
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "tongkang": {
+      "label": "Tongkang",
+      "enabled": false,
+      "url": "https://tongkangwin.bo.m5web.vip/ID/withdrawalpending",
+      "min_amount": 1000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "bank_method_map": {
+        "allo": "MPAY",
+        "bca": "MPAY",
+        "bni": "MPAY",
+        "bri": "MPAY",
+        "bsi": "MPAY",
+        "cimb niaga": "MPAY",
+        "dana": "MPAY",
+        "danamon": "MPAY",
+        "gopay": "MPAY",
+        "jago": "MPAY",
+        "mandiri": "MPAY",
+        "ovo": "MPAY",
+        "seabank": "MPAY",
+        "shopeepay": "MPAY"
+      },
+      "teams_gc_map": {
+        "tongkang": "OP TOMATWIN"
+      },
+      "allowed_websites": [],
+      "channel_amount_ranges": {},
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "nekatwin": {
+      "label": "Nekatwin",
+      "enabled": false,
+      "url": "https://nekatwinoffice.com/mimin/adminarea",
+      "min_amount": 1000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 3000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "bank_method_map": {
+        "bca": "ETPAY",
+        "bni": "ETPAY",
+        "bri": "ETPAY",
+        "bsi": "ETPAY",
+        "mandiri": "ETPAY",
+        "seabank": "ETPAY",
+        "dana": "ETPAY",
+        "gopay": "ETPAY",
+        "ovo": "ETPAY"
+      },
+      "channel_amount_ranges": {
+        "ETPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "HSPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "LNPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "CSPAY": {
+          "min": 0,
+          "max": 1000000
+        },
+        "SCRIPT": {
+          "min": 0,
+          "max": 1000000
+        }
+      },
+      "teams_gc_map": {
+        "nekatwin": "OP NEKATWIN"
+      },
+      "allowed_websites": [],
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "persikwin": {
+      "label": "Persikwin",
+      "enabled": false,
+      "url": "https://mystic-river.launchframer.com/transactions/withdraw/new",
+      "list_url": "https://mystic-river.launchframer.com/transactions/withdraw/list",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [
+        "shopeepay",
+        "linkaja"
+      ],
+      "bank_method_map": {
+        "bca": "mpay",
+        "bnc": "mpay",
+        "bni": "mpay",
+        "bri": "mpay",
+        "bsi": "mpay",
+        "cimb": "mpay",
+        "dana": "mpay",
+        "jago": "mpay",
+        "mandiri": "mpay",
+        "ovo": "mpay",
+        "seabank": "mpay"
+      },
+      "teams_gc_map": {
+        "persikwin": "OP PERSIKWIN",
+        "mpotwin": "OP PERSIKWIN"
+      },
+      "allowed_websites": [
+        "mpotwin",
+        "persikwin"
+      ],
+      "channel_amount_ranges": {},
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "sepuh": {
+      "label": "Sepuh",
+      "enabled": true,
+      "url": "https://backoffice.nngaming.com/WithdrawalVerfList",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "bank_method_map": {
+        "bca": "MPAY_CH03",
+        "bni": "MPAY_CH03",
+        "bri": "MPAY_CH03",
+        "mandiri": "MPAY_CH03",
+        "dana": "MPAY_CH10",
+        "gopay": "MPAY_CH10",
+        "ovo": "MPAY_CH10",
+        "seabank": "MPAY_CH03",
+        "allo": "MPAY_CH03",
+        "btn": "MPAY_CH11",
+        "cim": "MPAY_CH11",
+        "danamon": "MPAY_CH03",
+        "jago": "MPAY_CH03"
+      },
+      "teams_gc_map": {
+        "sepuh": "OP SEPUHPLAY",
+        "sepuhplay": "OP SEPUHPLAY"
+      },
+      "allowed_websites": [],
+      "channel_amount_ranges": {
+        "MPAY_CH03": {
+          "min": 0,
+          "max": 1000000
+        },
+        "MPAY_CH10": {
+          "min": 0,
+          "max": 1000000
+        },
+        "MPAY_CH11": {
+          "min": 0,
+          "max": 1000000
+        }
+      },
+      "agent_paused": true,
+      "team_paused": true
+    },
+    "qqdewa": {
+      "label": "QQDEWA",
+      "enabled": true,
+      "url": "https://bo.indo368cash.com/portal/wallet/withdraw/list",
+      "min_amount": 2000000,
+      "big_amount": 1000000,
+      "big_for_new": true,
+      "big_for_optional": true,
+      "big_for_manual": true,
+      "auto_approve_min_amount": 0,
+      "auto_approve_max_amount": 1000000,
+      "auto_approve_enabled": true,
+      "skip_non_new_auto_approve": false,
+      "auto_send_enabled": true,
+      "always_send_banks": [],
+      "manual_banks": [],
+      "bank_method_map": {
+        "bca": "manual",
+        "bni": "manual",
+        "bri": "manual",
+        "mandiri": "manual",
+        "dana": "manual",
+        "gopay": "manual",
+        "ovo": "manual",
+        "seabank": "manual"
+      },
+      "teams_gc_map": {
+        "qqdewa": "OP QQDEWA"
+      },
+      "allowed_websites": [],
+      "channel_amount_ranges": {},
+      "agent_paused": true,
+      "team_paused": true
+    }
+  }
+}

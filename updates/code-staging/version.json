@@ -1,0 +1,13 @@
+{
+    "version":  "2.2.2",
+    "released":  "2026-11-20",
+    "notes":  "v2.2.2 - Log cleanup: collection noise removed, agent quiet, agent activity in Activity Log, auto-remark prefix removed, sheet logger fix.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.2.2/code-update.zip",
+                 "sha256":  ""
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.2.2/superagentv2-full.zip",
+                 "sha256":  "188FD52D3A98D20CF72C760820C8504C2C6D3A0DF1309AAD8E1E59798530AB4D"
+             }
+}

@@ -1,0 +1,40 @@
+{
+  "backups": [
+    {
+      "timestamp": "2026-11-21T23:58:53.127865",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261121_235853.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261121_235853.backup",
+        "bot_config.json": "backup\\bot_config.json.20261121_235853.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261121_235853.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-22T00:53:25.057784",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261122_005325.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261122_005325.backup",
+        "bot_config.json": "backup\\bot_config.json.20261122_005325.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261122_005325.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-23T00:11:33.893276",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261123_001133.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261123_001133.backup",
+        "bot_config.json": "backup\\bot_config.json.20261123_001133.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261123_001133.backup"
+      },
+      "success": true,
+      "errors": []
+    }
+  ]
+}

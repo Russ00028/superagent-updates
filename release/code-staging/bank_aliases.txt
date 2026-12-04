@@ -1,0 +1,43 @@
+# ============================================
+# BANK NAME FIND-AND-REPLACE MAP
+# ============================================
+# format: find_text = replace_code
+# ORDER MATTERS — first match wins top to bottom,
+# put more specific names ABOVE shorter ones
+# (e.g. "bcadigi" must come before "bca").
+# ============================================
+
+bcadigi = digital
+danamon = danamon
+bca syariah = bca syariah
+bcasyariah = bca syariah
+bca = bca
+bni = bni
+bri = bri
+mandiri = mandiri
+cimb = cimb
+permata = permata
+maybank = maybank
+panin = panin
+ocbc = ocbc
+bsi = bsi
+seabank = seabank
+sumut = sumut
+btn = btn
+btpn = btpn
+jago = jago
+allo = allo
+superbank = spb
+spb = superbank
+line = keb hana
+bnc = NEO
+nobu = nobu
+jenius = SMBC
+uob = uob
+kaltimtara = kaltimtara
+dana = dana
+ovo = ovo
+gopay = gopay
+linkaja = linkaja
+shopeepay = shopeepay
+sakuku = sakuku

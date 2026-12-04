@@ -1,0 +1,107 @@
+Superagentv3 recovery staging
+=============================
+Source base: GitHub release v2.2.4 (code-update.zip + superagentv2-full.zip), published 2026-11-21 02:44 local.
+Built master: GitHub release v2.2.1 (MPOMasterv2-full.zip + MPOMasterv2-code.zip).
+Dev scripts/configs/docs: recovered from opencode session DB snapshots made before deletion.
+Legacy root panels/tools: VS Code local history.
+
+Files that were NOT available in releases and may still need undelete:
+- icon files: superagentv2.ico, MPO.ico, MPOMaster.ico, main.ico
+- runtime state of dist\node\SuperAgent (auth_data, data, logs, node_config, updater_settings, phone_ips, etc.)
+- any root files created/edited after 2026-11-21 02:44 that never entered a release
+
+Key recovered files:
+       699  .gitignore
+       537  agent_settings.json
+    115613  auth.py
+       900  bank_aliases.txt
+       432  bank_methods.txt
+      1223  bot_config.json
+      2819  build-all-v2.ps1
+     13065  build-master-v2.ps1
+     17914  build-v2.ps1
+      1536  build.ps1
+      1023  build_qqdewa.py
+      6705  BUILD_SUCCESS_v2.0.10.md
+       110  checker_config.json
+      2569  cleanup.ps1
+     11052  code.gs
+      6934  DEPLOY_V2.1.5.md
+      3735  device_hints.py
+      8289  FINAL_RELEASE_SUMMARY.md
+     48439  MasterDashboard.py
+       324  master_updater_settings.json
+    354834  Mpobot.py
+       510  node_config.json
+      8948  node_identity.py
+      5705  phone_ips.json
+      6345  PROJECT_LAYOUT.md
+     18527  publish-update.ps1
+     13499  README.md
+      1752  README.txt
+     11484  README_V2.md
+      7887  RELEASE_COMPLETE.md
+      7258  RELEASE_v2.0.10.md
+     10280  remote_config.py
+       476  sheet_config.json
+      9491  sheet_logger.py
+      1487  superagentv2.spec
+     23461  updater.py
+       325  updater_settings.json
+      6049  V2.1.6_AUTO_REMARK_FIX.md
+       605  version.json
+    450333  wd_agent.py
+        72  .vscode\settings.json
+     10860  assets\panel-footer.js
+    119546  assets\panel.css
+    235139  assets\panel.js
+     85119  banks\BCABank.py
+     68787  banks\BCABank2.py
+     72770  banks\BNIBank.py
+     67070  banks\BRIBank.py
+     73870  banks\checker.py
+     56013  banks\DNMbank.py
+     64261  banks\MandiriBank.py
+         0  banks\__init__.py
+       270  config\master_config.json
+       605  config\version.json
+      2948  core\agent_log.py
+      5317  core\bank_loader.py
+     12769  core\config.py
+     14901  core\database.py
+      3191  core\db_adapter.py
+      6458  core\device_manager.py
+      9874  core\device_registry.py
+     19189  core\name_matcher.py
+         0  core\__init__.py
+      1613  data\master_data\nodes.json
+    117353  flows\macan_server.py
+    284692  flows\markisa_server.py
+    149012  flows\qqdewa_server.py
+     26740  flows\sepuh_server.py
+         0  flows\__init__.py
+     17644  legacy\flow_selector_public.html
+    113363  legacy\index.html
+    195496  legacy\macan.html
+      8036  legacy\markisa.html
+    246179  legacy\qqdewa.html
+    115613  master_src_v2.2.1\auth.py
+     23461  master_src_v2.2.1\updater.py
+       555  master_src_v2.2.1\version.json
+    300212  master_src_v2.2.1\ui\master_dashboard.html
+   6641760  tools\adb\adb.exe
+   2000666  ui\flow.png
+     18373  ui\flow_selector_public.html
+    137343  ui\index.html
+    481925  ui\macan.html
+   2679234  ui\macan.png
+    139792  ui\markisa.html
+   2738196  ui\markisa.png
+    300212  ui\master_dashboard.html
+   1897182  ui\octopus_logo.png
+    246180  ui\qqdewa.html
+   2710258  ui\qqdewa.png
+    135899  ui\sepuh.html
+   3604125  ui\sepuh.png
+      1940  utils\file_ops.py
+         0  utils\__init__.py

@@ -1,0 +1,32 @@
+[
+  {
+    "node_id": "node-96602c822297",
+    "friendly_name": "DESKTOP-L7N62S8",
+    "hostname": "OPE-44",
+    "url": "http://192.168.10.54:9090",
+    "port": 9090,
+    "module": "MPOBot",
+    "module_version": "2.1.6",
+    "version": "2.1.6",
+    "master_configured": false,
+    "added_at": "2026-11-21 04:10:23",
+    "last_registered": "2026-11-21 04:10:23",
+    "last_discovered": "2026-11-21 04:10:23",
+    "source": "discovered"
+  },
+  {
+    "node_id": "node-8a2c0f4f517a",
+    "friendly_name": "DESKTOP-L7N62S8",
+    "hostname": "OPE-50",
+    "url": "http://192.168.10.60:9090",
+    "port": 9090,
+    "module": "MPOBot",
+    "module_version": "2.2.1",
+    "version": "2.2.1",
+    "master_configured": false,
+    "added_at": "2026-11-21 04:10:23",
+    "last_registered": "2026-11-21 04:10:23",
+    "last_discovered": "2026-11-21 04:10:23",
+    "source": "discovered"
+  }
+]

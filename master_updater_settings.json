@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "app_name": "MPOMaster",
+  "manifest_url": "https://raw.githubusercontent.com/Russ00028/superagent-updates/main/master-v2-version.json",
+  "github_repo": "Russ00028/superagent-updates",
+  "branch": "main",
+  "github_token": "",
+  "check_on_start": false,
+  "check_interval_hours": 6,
+  "auto_download": false,
+  "auto_apply_code": false,
+  "auto_apply_full": false,
+  "channel": "stable"
+}

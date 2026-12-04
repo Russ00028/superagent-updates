@@ -1,0 +1,19 @@
+# Master Dashboard Dependencies
+# For deployment to Render.com or other cloud platforms
+
+# Core Flask
+Flask==3.0.0
+Werkzeug==3.0.1
+
+# Production WSGI server
+gunicorn==21.2.0
+
+# GitHub API client
+PyGithub==2.1.1
+requests==2.31.0
+
+# Optional: Rate limiting (if used)
+Flask-Limiter==3.5.0
+
+# Utilities
+python-dateutil==2.8.2

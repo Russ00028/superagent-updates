@@ -1,0 +1,12 @@
+{
+  "mystic:1795364082735633146": {
+    "type": "direct_approve",
+    "ticket_id": "mystic:1795364082735633146",
+    "ticket_uuid": "71763619-a5b4-4a48-9606-a08e9ecbd67b",
+    "username": "maanbta",
+    "bank_str": "linkaja - 085268102392 - samaar",
+    "amount": 260000.0,
+    "skip_range": false,
+    "source_retry": 30
+  }
+}

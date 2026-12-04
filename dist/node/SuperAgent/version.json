@@ -1,0 +1,13 @@
+{
+    "version":  "2.4.5",
+    "released":  "2025-01-10",
+    "notes":  "v2.4.5 - Bug fixes: Fixed bulk withdrawal approval logic for consecutive 'can Withdraw?' questions. Screenshot alerts no longer break bulk approvals. UI files now properly update across all PCs.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/code-update.zip",
+                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/superagentv2-full.zip",
+                 "sha256":  "2D2BA846CA6B20D5DEAFBA3A0FE0EF6194835BE1530DDF41FFB24AB56313CE91"
+             }
+}

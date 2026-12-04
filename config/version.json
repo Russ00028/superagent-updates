@@ -1,0 +1,13 @@
+{
+    "version":  "2.4.0",
+    "released":  "2026-11-22",
+    "notes":  "v2.4.0 - Full build release: Master rate limiting removed; SuperAgent OBSCURE/HOLD unified send logic + manual bot; auto-reject holds; rate limit fix.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/code-update.zip",
+                 "sha256":  "7667D918EA3926277E46C5DFA5BB106C6563C944CCCEE6A03E8FAB96CD3E7340"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/superagentv2-full.zip",
+                 "sha256":  "BBCAADF5D52B3824C2E1B532367438F8CEA0B485C9016CBBE00057E7E23E408F"
+             }
+}

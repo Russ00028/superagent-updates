@@ -1,0 +1,30 @@
+# Render.com Blueprint for Master Dashboard
+# This file defines the deployment configuration
+
+services:
+  - type: web
+    name: superagent-master
+    env: python
+    region: singapore  # Choose: singapore, oregon, frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 MasterDashboard:app
+    healthCheckPath: /api/master/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.7
+      # These must be set manually in Render dashboard (secrets)
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_BRANCH
+        value: main
+      - key: MASTER_SYNC_TOKEN
+        generateValue: true  # Auto-generate secure token
+      - key: SECRET_KEY
+        generateValue: true  # Auto-generate Flask secret
+      - key: MASTER_NAME
+        value: MPOPLAY MASTER
