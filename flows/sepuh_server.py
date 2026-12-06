@@ -391,6 +391,8 @@ class SepuhWDServer:
                     cfg['device_ip'] = cfg['devices'][0] if cfg['devices'] else ''
                 if isinstance(data.get('banks'), dict):
                     cfg['banks'] = {str(k).lower().strip(): bool(v) for k, v in data['banks'].items()}
+                if 'interbank_targets' in data:
+                    cfg['interbank_targets'] = data.get('interbank_targets')
                 if 'enabled' in data:
                     cfg['enabled'] = bool(data['enabled'])
                 wd_agent.update_checker_config(cfg)

@@ -10,9 +10,9 @@
   "friendly_name": "DESKTOP-L7N62S8",
   "port": 9090,
   "module": "MPOBot",
-  "module_version": "2.4.0",
+  "module_version": "2.4.4",
   "module_entry": "Mpobot.py",
   "module_exe": "",
-  "version": "2.4.0",
-  "last_started_at": "2026-11-23 00:11:34"
+  "version": "2.4.4",
+  "last_started_at": "2026-12-06 01:18:31"
 }

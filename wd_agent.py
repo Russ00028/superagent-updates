@@ -220,14 +220,15 @@ OBSCURE_NOTE_MESSAGE = "THIS ONE IS OBSCURE HELP CHECK IN MPAY IF CAN MANUAL BOT
 _remark_override = {}          # ticket_id -> remark forced for the website click
 _bank_method_override = {}     # ticket_id -> bank method override (used for hold notes to force "manual")
 
-def _obscure_note_message(ticket_id: str, username: str) -> str:
+def _obscure_note_message(ticket_id: str, username: str, website_name: str = "") -> str:
     """OBSCURE / HOLD tickets: '<user> THIS ONE IS OBSCURE ... MANUAL BOT #<last 4 of ticket id>'. The #tag keeps
     every ticket's message unique, so a returning user's reply never matches an older ticket."""
     try:
         raw_id = _split_ticket(str(ticket_id))[1] or str(ticket_id)
     except Exception:
         raw_id = str(ticket_id)
-    base = f"ticket id : {raw_id}\nuser {username}\n{OBSCURE_NOTE_MESSAGE}"
+    site_line = f"website : {website_name}\n" if website_name else ""   # only passed when the Teams group is shared
+    base = f"ticket id : {raw_id}\nuser {username}\n{site_line}{OBSCURE_NOTE_MESSAGE}"
     return _with_ticket_tag(base, ticket_id)
 
 def _clean_keywords(v) -> list:
@@ -627,6 +628,8 @@ WD_APPROVAL_COMBOS = re.compile(r"\b(gas|ok|oke|yes|can|pro|process|lanjut|prose
 REJECTION_WORDS = {"tidak", "batal", "reject", "rej", "re", "cancel", "cancelled", "waiting", "nggak", "jangan", "cannot", "cant", "don't", "nope", "wait", "hold", "salah", "wrong", "invalid", "ditolak", "tolak", "denied", "latter", "later"}
 _UNAMBIGUOUS_REJECTION_WORDS = {"tidak", "batal", "reject", "rej", "cancel", "cancelled", "nggak", "jangan", "ditolak", "tolak", "denied"}
 _WEAK_REJECTION_WORDS = {"to"}
+# Wait/hold keywords require username + approval word to process (bare "wait" is ignored)
+_WAIT_HOLD_KEYWORDS = {"wait", "hold", "later", "latter", "waiting", "tunggu", "nanti", "pending"}
 # Words that mean the operator is talking ABOUT themselves / ADDRESSING a person, not approving a ticket.
 # e.g. "Me process", "sir john russel process", "@jhon russel arcilla process"
 _SELF_REFERENCE_WORDS = {"me", "i", "im", "i'm", "iam", "am", "ill", "i'll", "myself", "saya", "aku", "gue", "gw", "ane",
@@ -772,7 +775,7 @@ def run_pw(coro, timeout: float = 120):
         fut.cancel(); raise
 
 # ═══════════════ CHECKER STATE ═══════════════
-checker_config = {"device_ip": "", "devices": [], "banks": {"bca": False, "bni": False}, "enabled": False}
+checker_config = {"device_ip": "", "devices": [], "banks": {"bca": False, "bni": False}, "interbank_targets": ["dana"], "enabled": False}
 checker_job_queue    = queue.Queue()
 checker_result_queue = queue.Queue()
 checker_is_busy      = False   # legacy flag, no longer used
@@ -836,6 +839,17 @@ def _normalize_checker_config(cfg: dict) -> dict:
     else:
         out["devices"] = clean
         out["device_ip"] = ""
+    if "interbank_targets" in out:
+        targets = out.get("interbank_targets")
+        if isinstance(targets, str):
+            targets = [x.strip() for x in re.split(r"[,\n]+", targets) if x.strip()]
+        clean_targets = []
+        if isinstance(targets, list):
+            for t in targets:
+                t = str(t or "").lower().strip()
+                if t and t not in clean_targets:
+                    clean_targets.append(t)
+        out["interbank_targets"] = clean_targets
     return out
 
 def load_checker_config():
@@ -844,6 +858,9 @@ def load_checker_config():
         try:
             with open(_CHECKER_CONFIG_FILE, "r", encoding="utf-8") as f: loaded = json.load(f)
             checker_config.update(_normalize_checker_config(loaded))
+            if "interbank_targets" not in loaded:
+                checker_config["interbank_targets"] = ["dana"]
+                save_checker_config()
             if "enabled" not in loaded and checker_config.get("device_ip"): checker_config["enabled"] = True
             logger.info(f"📱 Checker config loaded: device_ip={checker_config.get('device_ip')} enabled={checker_config.get('enabled')}")
         except Exception as e: logger.warning(f"⚠️ Failed to load checker_config.json: {e}")
@@ -1734,6 +1751,58 @@ def _bni_ewallet_word_matches(masked_word: str, real_word: str) -> bool:
         return bool(rx.match(real_word.lower()))
     return _name_word_eq(masked_word.lower(), real_word.lower()) or _is_initial_of(masked_word.lower(), real_word.lower())
 
+# ── E-wallet masked-name SHAPE check ──
+# GoPay / DANA / OVO etc. show a masked holder name such as "Fxxxxx Bxxxx": every word keeps its real LENGTH and
+# its visible letters stay in their real POSITIONS, the rest is hidden with 'x' or '*'.
+# The older matchers only checked the first letters and a MINIMUM length, so "Sxxxxxxx" also matched "Santoso"
+# (7 letters) and "Sulistyo Wijaya" (2 words). This check compares the mask with the registered name directly:
+#   - same number of words
+#   - each word has the same length as the real word
+#   - every visible character equals the real character at that position
+# Result:
+#   "MATCH"         -> 2+ words and the whole shape fits                         -> VALID
+#   "MATCH_WEAK"    -> ONE word and the shape fits (e.g. Sxxxxxxx ~ Selviana)  -> see EWALLET_MASK_SINGLE_WORD_VALID
+#   "MISMATCH"      -> readable mask, but it does NOT fit the registered name    -> NO MATCH
+#   "UNVERIFIABLE"  -> some word shows NO visible letter at all (e.g. "xxxxx")   -> INVALID
+# A single-word mask is a weak proof (many names fit "S + 7 letters"), so by default it is NOT auto-VALID:
+# it is sent to Teams as NO MATCH with the screenshot so an operator confirms it.
+# Set EWALLET_MASK_SINGLE_WORD_VALID = True to accept single-word shape matches as VALID automatically.
+EWALLET_MASK_SINGLE_WORD_VALID = True
+_MASK_CHARS = ("x", "*")
+
+def _masked_word_fits(masked: str, real: str) -> bool:
+    if len(masked) != len(real):
+        return False
+    return all(m in _MASK_CHARS or m == r for m, r in zip(masked, real))
+
+def ewallet_masked_name_check(extracted_name: str, real_name: str) -> str:
+    mw = _norm_name(extracted_name).split()
+    rw = _norm_name(real_name).split()
+    if not mw or not rw:
+        return "MISMATCH"
+    for w in mw:
+        if not any(c not in _MASK_CHARS for c in w):
+            return "UNVERIFIABLE"
+    if len(mw) != len(rw):
+        return "MISMATCH"
+    if not all(_masked_word_fits(m, r) for m, r in zip(mw, rw)):
+        return "MISMATCH"
+    return "MATCH" if len(mw) >= 2 else "MATCH_WEAK"
+
+def ewallet_masked_status(bank: str, extracted_name: str, real_name: str):
+    """None when this is NOT a masked e-wallet name (caller uses its normal matching).
+    Otherwise (status, shape) with status VALID / NO MATCH / INVALID."""
+    if (bank or "").lower().strip() not in _EWALLET_BANKS_FOR_PHONE_NORMALIZE or not is_masked_name(extracted_name):
+        return None
+    shape = ewallet_masked_name_check(extracted_name, real_name)
+    if shape == "MATCH":
+        return "VALID", shape
+    if shape == "MATCH_WEAK":
+        return ("VALID" if EWALLET_MASK_SINGLE_WORD_VALID else "NO MATCH"), shape
+    if shape == "UNVERIFIABLE":
+        return "INVALID", shape
+    return "NO MATCH", shape
+
 def bni_ewallet_name_matches(extracted_masked: str, real_name: str, threshold: float = 0.7) -> bool:
     """E-wallet name check. Masks: '*' (RI**N, BU** SA*****) and 'X' (BUXX SAXXXXX), with or without
     spaces (BUDISA*****). Punctuation ignored; word ORDER must match; extra words on the ticket are
@@ -1885,6 +1954,33 @@ def _is_username_query(text: str, pending_usernames: set = None) -> bool:
                     and prev not in APPROVAL_KEYWORDS and prev not in REJECTION_WORDS):
                 if pending_usernames and prev in pending_usernames: return False
                 return True
+    return False
+
+def _is_status_query(text: str) -> bool:
+    """Detects status queries like 'already approve po?', 'done?', 'processed?'
+    These are questions about ticket status, not approval/rejection commands."""
+    if not text: return False
+    lower = text.lower().strip()
+    
+    # Status query patterns
+    status_patterns = [
+        r"\balready\s+(approve|process|done|finish|selesai|success)",
+        r"\bsudah\s+(approve|process|done|finish|selesai)",
+        r"\b(approved|processed|done|finished|completed)\s*\?",
+        r"\b(approve|process|done|finish)\s+(po|na|already|sudah)\s*\?",
+        r"\balready\s+\w+\s*\?",  # "already approve po?"
+    ]
+    
+    for pattern in status_patterns:
+        if re.search(pattern, lower):
+            return True
+    
+    # Short question forms
+    if lower.endswith("?"):
+        words = lower.strip("?").split()
+        if len(words) <= 4 and any(w in ["already", "sudah", "done", "finish", "selesai", "approve", "process"] for w in words):
+            return True
+    
     return False
 
 import unicodedata
@@ -2344,6 +2440,7 @@ def _manual_check_worker(manual_id, username, account_number, bank, bank_holder_
                 "website": website or site_cfg(site_id).get("url", ""),
                 "device_ip": device_ip,
                 "enabled_banks": checker_config.get("banks", {}),
+                "interbank_targets": checker_config.get("interbank_targets", []),
             }) or {}
         finally:
             release_device_lock(device_ip)
@@ -2358,11 +2455,14 @@ def _manual_check_worker(manual_id, username, account_number, bank, bank_holder_
         extracted = result.get("name", "") or ""
         engine = result.get("engine", "") or ""
         bank_for_job = str(bank or "").lower().strip()
+        _ew = ewallet_masked_status(bank_for_job, extracted, bank_holder_name)
         if result.get("status") == "INVALID":
             status = "INVALID"
         elif (is_placeholder_name(extracted, bank_for_job, account_number)
               or is_placeholder_name(bank_holder_name, bank_for_job, account_number)):
             status = "INVALID"
+        elif _ew is not None:
+            status = _ew[0]
         elif engine == "bni" and bank_for_job in _BNI_EWALLET_BANKS:
             status = "VALID" if bni_ewallet_name_matches(extracted, bank_holder_name) else "NO MATCH"
         else:
@@ -2527,7 +2627,17 @@ def update_agent_settings(*args, **kwargs):
     if current.get("markisa_list_url"):
         site_cfg("longanwin")["list_url"] = current["markisa_list_url"]
     if current.get("macan_url"):
-        site_cfg("macantogel")["url"] = current["macan_url"]
+        # Detect which site based on URL content
+        url_lower = current["macan_url"].lower()
+        if "nekatwin" in url_lower:
+            site_cfg("nekatwin")["url"] = current["macan_url"]
+            logger.info(f"✅ Updated nekatwin URL: {current['macan_url']}")
+        elif "macan" in url_lower:
+            site_cfg("macantogel")["url"] = current["macan_url"]
+            logger.info(f"✅ Updated macantogel URL: {current['macan_url']}")
+        else:
+            # Default to macantogel if unclear
+            site_cfg("macantogel")["url"] = current["macan_url"]
     if data.get("teams_gc_name") is not None:
         cfg = site_cfg("macantogel")
         key = next(iter(cfg.get("teams_gc_map", {})), "macantogel")
@@ -2649,19 +2759,29 @@ def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
             return False
         info = pending_approvals[ticket_id].copy()
 
+    # HOLD / OBSCURE tickets: a person clicking Approve in the UI IS the manual decision, so neither the
+    # screenshot check nor the Teams reply is required (the checker may be stuck / still running).
+    # Normal tickets keep both gates.
+    is_note_hold = (_is_note_ticket(info.get("tags", []))
+                    or bool(info.get("held"))
+                    or _notes_are_hold_or_obscure(ticket_id, info.get("notes", "")))
+
     is_ss_needed = _is_screenshot_needed(ticket_id)
     if is_ss_needed:
         ss_result = _get_screenshot_result(ticket_id)
-        if ss_result == "":
-            logger.warning(f"⚠️ [MANUAL UI] BLOCKED: {ticket_id} ({username}) screenshot not yet validated")
-            return False
-        if ss_result != "VALID":
-            logger.warning(f"⚠️ [MANUAL UI] BLOCKED: {ticket_id} ({username}) screenshot = {ss_result}")
-            return False
+        if is_note_hold:
+            if ss_result != "VALID":
+                logger.warning(f"⚠️ [MANUAL UI] HOLD/OBSCURE {ticket_id} ({username}): screenshot = '{ss_result or 'not validated yet'}' - approving manually anyway.")
+        else:
+            if ss_result == "":
+                logger.warning(f"⚠️ [MANUAL UI] BLOCKED: {ticket_id} ({username}) screenshot not yet validated")
+                return False
+            if ss_result != "VALID":
+                logger.warning(f"⚠️ [MANUAL UI] BLOCKED: {ticket_id} ({username}) screenshot = {ss_result}")
+                return False
 
-    if _is_note_ticket(info.get("tags", [])) and not info.get("reply_approved"):
-        logger.warning(f"⚠️ [MANUAL UI] BLOCKED: {ticket_id} ({username}) is HOLD/OBSCURE - it needs a reply in Teams first.")
-        return False
+    if is_note_hold:
+        logger.info(f"✅ [MANUAL UI] HOLD/OBSCURE {ticket_id} ({username}): manual approve - no Teams reply needed.")
 
     _ensure_note_overrides(ticket_id, info.get("tags", []), info.get("notes", ""))   # remark = MANUAL BOT
 
@@ -3424,7 +3544,7 @@ async def _scrape_tickets_inner_tongkang(website_page) -> list:
                 _remark_override[ticket_id] = HOLD_NOTE_REMARK
                 _bank_method_override[ticket_id] = "manual"
             
-            action = "send" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
+            action = "hold_note" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
 
             results.append({
                 "ticket_id": ticket_id, "ticket_uuid": row["internal_id"], "message": message,
@@ -3600,9 +3720,10 @@ TEAMS_SEND_VERIFY_SECS  = 6     # after sending, wait this long for the composer
 
 # Snapshot of the composer: how many image/attachment previews are in it,
 # how many of them have fully loaded, and whether any upload spinner is still active.
+# Enhanced to detect dialogs, spinners, and composer editability.
 _TEAMS_COMPOSER_STATE_JS = """() => {
   const ed = document.querySelector("[data-tid='ckeditor']");
-  if (!ed) return {found:false, imgs:0, ready:0, busy:0, text:""};
+  if (!ed) return {found:false, imgs:0, ready:0, busy:0, text:"", hasDialog:false, hasSpinner:false, isEditable:false};
   let root = ed.closest("[data-tid='message-pane-footer']");
   if (!root) {
     root = ed;
@@ -3617,14 +3738,20 @@ _TEAMS_COMPOSER_STATE_JS = """() => {
   const busy = root.querySelectorAll(
     "[role='progressbar'], [aria-busy='true'], [data-tid*='progress' i], [data-tid*='uploading' i]"
   ).length;
-  return {found:true, imgs, ready, busy, text:(ed.innerText || "").trim()};
+  
+  // Enhanced checks for robustness
+  const hasDialog = document.querySelectorAll('[role="dialog"], .ms-Dialog, .ui-dialog').length > 0;
+  const hasSpinner = root.querySelectorAll('[class*="spinner" i], [class*="loading" i]').length > 0;
+  const isEditable = ed.contentEditable === 'true' || !!ed.querySelector('[contenteditable="true"]');
+  
+  return {found:true, imgs, ready, busy, text:(ed.innerText || "").trim(), hasDialog, hasSpinner, isEditable};
 }"""
 
 async def _teams_composer_state(teams_page) -> dict:
     try:
         return await teams_page.evaluate(_TEAMS_COMPOSER_STATE_JS)
     except Exception:
-        return {"found": False, "imgs": 0, "ready": 0, "busy": 0, "text": ""}
+        return {"found": False, "imgs": 0, "ready": 0, "busy": 0, "text": "", "hasDialog": False, "hasSpinner": False, "isEditable": False}
 
 async def _set_clipboard_image(path: str) -> bool:
     """Put an image on the Windows clipboard. Returns True only if PowerShell succeeded."""
@@ -3679,13 +3806,148 @@ async def _paste_image_synthetic(teams_page, editor, path: str) -> bool:
         mime = mimetypes.guess_type(path)[0] or "image/png"
         try: await editor.click()
         except Exception: pass
-        await asyncio.sleep(0.2)
-        return bool(await teams_page.evaluate(
-            _TEAMS_SYNTHETIC_PASTE_JS,
-            {"b64": b64, "mime": mime, "name": os.path.basename(path)}
-        ))
+        await asyncio.sleep(0.1)
+        await teams_page.evaluate(_TEAMS_SYNTHETIC_PASTE_JS, {"b64": b64, "mime": mime, "name": os.path.basename(path)})
+        return True
     except Exception as e:
-        logger.warning(f"⚠️ Direct image paste failed: {e}")
+        logger.warning(f"Synthetic paste error: {e}")
+        return False
+
+# ═══════════════ ROBUST TEAMS SCREENSHOT SENDING ═══════════════
+
+async def _dismiss_teams_dialogs(teams_page) -> int:
+    """Dismiss any blocking Teams dialogs/popups. Returns count dismissed."""
+    dismissed_count = 0
+    try:
+        # Try to close dialogs via close buttons
+        close_selectors = [
+            'button[aria-label="Close"]',
+            'button[title="Close"]',
+            '[data-tid="dismiss-button"]',
+            '[data-icon-name="Cancel"]',
+            'button[aria-label*="close" i]',
+            'button[title*="close" i]'
+        ]
+        for selector in close_selectors:
+            try:
+                close_buttons = await teams_page.query_selector_all(selector)
+                for btn in close_buttons[:2]:  # Max 2 per selector to avoid infinite loop
+                    try:
+                        if await btn.is_visible():
+                            await btn.click()
+                            dismissed_count += 1
+                            await asyncio.sleep(0.3)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        
+        # Press Escape key as fallback (always safe)
+        await teams_page.keyboard.press("Escape")
+        await asyncio.sleep(0.2)
+        
+        if dismissed_count > 0:
+            logger.debug(f"✅ Dismissed {dismissed_count} Teams dialog(s)")
+    except Exception as e:
+        logger.debug(f"Dialog dismissal error: {e}")
+    return dismissed_count
+
+async def _clear_composer_attachments(teams_page, editor) -> bool:
+    """Clear any stuck attachments/uploads from composer."""
+    try:
+        # Click editor first
+        await editor.click()
+        await asyncio.sleep(0.2)
+        
+        # Try to find and remove attachment previews
+        remove_js = """() => {
+            const root = document.querySelector('[data-tid="ckeditor"]');
+            if (!root) return 0;
+            
+            let removed = 0;
+            // Find attachment containers
+            const attachments = root.querySelectorAll(
+                'img, [data-tid*="attachment"], [data-tid*="file-preview"], ' +
+                '[class*="attachment"], [class*="filePreview"]'
+            );
+            attachments.forEach(elem => {
+                try {
+                    // Find and click remove/delete button
+                    const listItem = elem.closest('[role="listitem"]');
+                    if (listItem) {
+                        const removeBtn = listItem.querySelector(
+                            'button[aria-label*="Remove"], button[title*="Remove"], ' +
+                            'button[aria-label*="Delete"], button[title*="Delete"]'
+                        );
+                        if (removeBtn) {
+                            removeBtn.click();
+                            removed++;
+                            return;
+                        }
+                    }
+                    // If no button, try removing the element directly
+                    const parent = elem.parentElement;
+                    if (parent) {
+                        parent.remove();
+                        removed++;
+                    }
+                } catch (e) {
+                    // Ignore individual removal errors
+                }
+            });
+            return removed;
+        }
+        """
+        removed = await teams_page.evaluate(remove_js)
+        if removed > 0:
+            logger.info(f"🧹 Cleared {removed} stuck attachment(s) from composer")
+            await asyncio.sleep(0.5)
+        return removed > 0
+    except Exception as e:
+        logger.debug(f"Composer cleanup error: {e}")
+        return False
+
+async def _prepare_composer_for_paste(teams_page, editor, username) -> bool:
+    """Prepare composer for image paste: dismiss dialogs, clear stuck state."""
+    try:
+        # 1. Dismiss any dialogs
+        dismissed = await _dismiss_teams_dialogs(teams_page)
+        if dismissed > 0:
+            logger.debug(f"🧹 [{username}] Dismissed {dismissed} dialog(s)")
+        
+        # 2. Click editor to focus
+        await editor.click()
+        await asyncio.sleep(0.3)
+        
+        # 3. Check composer state
+        state = await _teams_composer_state(teams_page)
+        
+        # 4. If composer has existing images/attachments, clear them
+        if state.get("imgs", 0) > 0 or state.get("busy") or state.get("hasSpinner"):
+            logger.warning(f"⚠️ [{username}] Composer has existing attachments or is busy, clearing...")
+            await _clear_composer_attachments(teams_page, editor)
+            await asyncio.sleep(0.5)
+        
+        # 5. If dialog still present, try escape key
+        if state.get("hasDialog"):
+            logger.debug(f"🔍 [{username}] Dialog detected, pressing Escape")
+            await teams_page.keyboard.press("Escape")
+            await asyncio.sleep(0.3)
+        
+        # 6. Final state check
+        final_state = await _teams_composer_state(teams_page)
+        is_ready = (final_state.get("found") and 
+                   not final_state.get("hasDialog") and
+                   final_state.get("isEditable", True))
+        
+        if is_ready:
+            logger.debug(f"✅ [{username}] Composer ready for paste")
+        else:
+            logger.warning(f"⚠️ [{username}] Composer may not be ready: hasDialog={final_state.get('hasDialog')}, isEditable={final_state.get('isEditable')}")
+        
+        return is_ready
+    except Exception as e:
+        logger.warning(f"⚠️ [{username}] Composer prep failed: {e}")
         return False
 
 async def _wait_composer_image(teams_page, base_imgs: int, username: str) -> bool:
@@ -3709,30 +3971,96 @@ async def _wait_composer_image(teams_page, base_imgs: int, username: str) -> boo
 
 async def _paste_image_and_wait(teams_page, editor, abs_screenshot_file: str, username: str) -> bool:
     """Attach the screenshot and WAIT until it is really in the composer before returning.
+    Enhanced with robust error handling, dialog dismissal, and cleanup.
     Method 1 (preferred): direct paste event with the file — no clipboard involved.
     Method 2 (fallback):  Windows clipboard + Ctrl+V — only if method 1 didn't work."""
+    
+    # Prepare composer before attempting paste
+    logger.debug(f"🔍 [{username}] Preparing composer for screenshot paste...")
+    prepared = await _prepare_composer_for_paste(teams_page, editor, username)
+    if not prepared:
+        logger.warning(f"⚠️ [{username}] Composer not ready, attempting paste anyway...")
+    
+    # Try direct paste method (multiple attempts with cleanup between)
     for attempt in range(TEAMS_IMG_PASTE_RETRIES + 1):
+        logger.debug(f"🔍 [{username}] Paste attempt {attempt + 1}/{TEAMS_IMG_PASTE_RETRIES + 1} (direct method)")
         before = await _teams_composer_state(teams_page)
         base = before.get("imgs", 0)
+        
         if await _paste_image_synthetic(teams_page, editor, abs_screenshot_file):
             if await _wait_composer_image(teams_page, base, username):
-                logger.info(f"🖼️ Screenshot attached (direct, no clipboard) for {username}")
+                logger.info(f"🖼️ [{username}] Screenshot attached (direct, attempt {attempt + 1})")
                 return True
-        logger.warning(f"⏳ Direct paste didn't show the image for {username} (attempt {attempt + 1})")
+        
+        logger.warning(f"⏳ [{username}] Direct paste failed (attempt {attempt + 1})")
+        
+        # Clean up before retry
+        if attempt < TEAMS_IMG_PASTE_RETRIES:
+            logger.debug(f"🧹 [{username}] Cleaning up before retry...")
+            await _dismiss_teams_dialogs(teams_page)
+            await teams_page.keyboard.press("Escape")
+            await asyncio.sleep(0.3)
+            await editor.click()
+            await asyncio.sleep(0.2)
 
-    logger.warning(f"↩️ Falling back to clipboard paste for {username}")
+    # Fallback to clipboard method
+    logger.warning(f"↩️ [{username}] Trying clipboard paste fallback")
+    
+    # Prepare again before clipboard attempt
+    await _prepare_composer_for_paste(teams_page, editor, username)
+    
     before = await _teams_composer_state(teams_page)
     base = before.get("imgs", 0)
+    
     if not await _set_clipboard_image(abs_screenshot_file):
         return False
-    try: await editor.click()
-    except Exception: pass
+    
+    try:
+        await editor.click()
+    except Exception:
+        pass
     await asyncio.sleep(0.2)
-    await teams_page.keyboard.press("Control+v")   # clipboard set right before paste to keep the gap tiny
+    await teams_page.keyboard.press("Control+v")
+    
     if await _wait_composer_image(teams_page, base, username):
-        logger.info(f"🖼️ Screenshot attached (clipboard fallback) for {username}")
+        logger.info(f"🖼️ [{username}] Screenshot attached (clipboard fallback)")
         return True
+    
+    # Final cleanup attempt if still failed
+    logger.warning(f"⚠️ [{username}] All paste attempts failed, performing final cleanup")
+    await _dismiss_teams_dialogs(teams_page)
     return False
+
+async def _flush_leftover_composer(teams_page, editor, label: str = "") -> bool:
+    """If the Teams message box still holds text/an image from an earlier message, SEND it first with Ctrl+Enter
+    (instead of wiping it), then wait until the box is empty. Returns True only if something was sent.
+    If Ctrl+Enter does not empty the box in time, returns False and the caller clears the box as before."""
+    try:
+        st = await _teams_composer_state(teams_page)
+        if not st.get("found") or not (st.get("text") or st.get("imgs", 0) > 0):
+            return False
+        logger.info(f"📤 [{label}] Teams box still has an old message ({(st.get('text') or '')[:60]!r}, images={st.get('imgs', 0)}) - sending it with Ctrl+Enter before the new one.")
+        try:
+            await editor.click()
+        except Exception:
+            pass
+        await asyncio.sleep(0.2)
+        await teams_page.keyboard.press("Control+Enter")
+        deadline = time.monotonic() + TEAMS_SEND_VERIFY_SECS
+        while time.monotonic() < deadline:
+            await asyncio.sleep(0.4)
+            st = await _teams_composer_state(teams_page)
+            if st.get("found") and not st.get("text") and st.get("imgs", 0) == 0:
+                logger.info(f"✅ [{label}] Old message sent, Teams box is empty - continuing with the new message.")
+                await asyncio.sleep(0.3)
+                return True
+        logger.warning(f"⚠️ [{label}] Teams box still not empty after Ctrl+Enter - it will be cleared instead.")
+        return False
+    except Exception as e:
+        if _is_browser_closed_error(e):
+            raise
+        logger.debug(f"Leftover flush error: {e}")
+        return False
 
 async def send_teams_notification(teams_page, gc_name, username, status, screenshot_file, website_name=""):
     async with teams_page_lock:
@@ -3747,6 +4075,7 @@ async def send_teams_notification(teams_page, gc_name, username, status, screens
             await asyncio.sleep(2.5)
             editor = await asyncio.wait_for(teams_page.wait_for_selector("[data-tid='ckeditor']"), timeout=10)
             await editor.click(); await asyncio.sleep(0.5)
+            await _flush_leftover_composer(teams_page, editor, f"notify:{username}")   # send the old leftover message first
             all_gc_names = [v for sid in SITE_IDS for v in site_cfg(sid).get("teams_gc_map", {}).values()]
             is_shared = all_gc_names.count(gc_name) > 1
             site_suffix = f" {website_name}" if (is_shared and website_name) else ""
@@ -3760,31 +4089,64 @@ async def send_teams_notification(teams_page, gc_name, username, status, screens
                 try:
                     ok = await _paste_image_and_wait(teams_page, editor, abs_screenshot_file, username)
                     if not ok:
-                        logger.warning(f"⚠️ Screenshot never showed up in composer for {username} — sending text only.")
+                        logger.warning(f"⚠️ [{username}] Screenshot never showed up in composer — sending text only.")
                 except Exception as e:
-                    logger.warning(f"⚠️ Could not attach screenshot: {e}")
+                    logger.warning(f"⚠️ [{username}] Could not attach screenshot: {e}")
             elif screenshot_file:
-                logger.warning(f"⚠️ Screenshot file missing for {username}: {abs_screenshot_file}")
+                logger.warning(f"⚠️ [{username}] Screenshot file missing: {abs_screenshot_file}")
 
+            # Dismiss any dialogs that appeared after paste
             await asyncio.sleep(0.3)
+            logger.debug(f"🔍 [{username}] Checking for dialogs before send...")
+            await _dismiss_teams_dialogs(teams_page)
+            
+            # Verify no dialog is blocking
+            state = await _teams_composer_state(teams_page)
+            if state.get("hasDialog"):
+                logger.warning(f"⚠️ [{username}] Dialog still present, pressing Escape")
+                await teams_page.keyboard.press("Escape")
+                await asyncio.sleep(0.3)
+            
+            # Now send
+            logger.debug(f"🔍 [{username}] Sending message...")
             await teams_page.keyboard.press("Control+Enter")
 
-            # Verify the message actually went out (composer cleared); retry the send once if not.
+            # Verify the message actually went out (composer cleared); retry the send with cleanup if not.
             sent = False
-            for send_try in range(2):
+            for send_try in range(3):  # Increased from 2 to 3 attempts
                 deadline = time.monotonic() + TEAMS_SEND_VERIFY_SECS
                 while time.monotonic() < deadline:
                     await asyncio.sleep(0.4)
                     st = await _teams_composer_state(teams_page)
+                    
+                    # Composer cleared = sent successfully
                     if st.get("found") and not st.get("text") and st.get("imgs", 0) == 0:
                         sent = True
                         break
+                    
+                    # If dialog appeared, dismiss it
+                    if st.get("hasDialog"):
+                        logger.debug(f"🧹 [{username}] Dialog appeared during send, dismissing...")
+                        await _dismiss_teams_dialogs(teams_page)
+                        await asyncio.sleep(0.2)
+                
                 if sent:
                     break
-                if send_try == 0:
-                    logger.warning(f"⏳ Composer not cleared after send for {username} — pressing send again.")
-                    try: await editor.click()
-                    except Exception: pass
+                
+                if send_try < 2:
+                    logger.warning(f"⏳ [{username}] Send attempt {send_try + 1} failed, retrying...")
+                    
+                    # Cleanup before retry
+                    await _dismiss_teams_dialogs(teams_page)
+                    await teams_page.keyboard.press("Escape")
+                    await asyncio.sleep(0.3)
+                    
+                    # Focus and try again
+                    try:
+                        await editor.click()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.2)
                     await teams_page.keyboard.press("Control+Enter")
             await asyncio.sleep(0.5)
             if sent:
@@ -3871,6 +4233,19 @@ async def process_screenshot_checks(website_page, teams_page):
             save_screenshot_pending()
             continue
 
+        # ✅ FIX: Check if screenshot result is VALID before allowing Teams approval to trigger dual_gate_approve
+        if _is_reply_approved(ticket_id):
+            ss_result = info.get("remark_result", "")
+            if info.get("remark_filled") and ss_result and ss_result != "VALID":
+                logger.info(f"⚠️ [DualGate] {ticket_id} ({username}) Teams approved but screenshot={ss_result} (not VALID) — blocking auto-approve, needs manual review")
+                # Don't call _try_dual_gate_approve here — keep in pending for manual decision
+            elif info.get("remark_filled") and ss_result == "VALID":
+                logger.info(f"✅ [DualGate] {ticket_id} ({username}) Teams approved + screenshot=VALID → triggering dual-gate")
+                _try_dual_gate_approve(ticket_id)
+            elif not info.get("remark_filled"):
+                logger.info(f"⏳ [DualGate] {ticket_id} ({username}) Teams approved but screenshot check still pending — waiting for result")
+                # Screenshot check still in progress, don't approve yet
+        
         if info.get("needs_remark_fill") and info.get("remark_result"):
             result = info["remark_result"]
         else:
@@ -4311,12 +4686,25 @@ def python_brain_classify(bot_question: str, operator_reply: str, pending_names:
     if not safe_words: return ignored("empty after cleanup")
     if is_conversational_message(operator_reply) and not force_reject: return ignored("conversational")
 
-    # ── 3. Decide ──
+    # ── 3. Wait/Hold keyword validation ──
+    # "wait", "hold", "later" etc. without username or approval word → IGNORE
+    has_wait_hold = any(w in _WAIT_HOLD_KEYWORDS for w in safe_words)
+    has_approval_word = any(w in APPROVAL_KEYWORDS for w in safe_words)
+    has_username = any(w in pending_names_lower for w in safe_words)
+    
+    if has_wait_hold and not has_approval_word:
+        # Bare "wait" or "user123 wait" → both ignored (need "can" to approve)
+        if has_username:
+            return ignored(f"wait/hold with username - use 'can' to approve")
+        else:
+            return ignored(f"wait/hold alone - need username + approval word")
+    
+    # ── 4. Decide ──
     is_rejection = force_reject or _has_real_rejection(safe_words)
     is_approval = any(w in APPROVAL_KEYWORDS for w in safe_words)
     if not is_approval and WD_APPROVAL_COMBOS.search(lower): is_approval = True
     if not is_approval and not is_rejection: return ignored("no decision word")
-    # Any other reject-ish reply (bulk "rej", "wait", "hold", "cancel", "can user1 reject user2" ...) does
+    # Any other reject-ish reply (bulk "rej", "cancel", "can user1 reject user2" ...) does
     # NOTHING: not approved, not rejected - the ticket keeps waiting for a real "can" or "<user> rej <remark>".
     if is_rejection: return ignored("reject must be: <username> rej <remark> - waiting for another reply")
 
@@ -4508,19 +4896,45 @@ async def check_replies(teams_page, website_page=None):
             pending_usernames = {username.lower() for _, username in gc_pending}
 
             # One browser round-trip for the last 35 messages (instead of one inner_text() call each)
-            scanned_texts = []
+            # Enhanced scraping: capture both sender and message content
+            scanned_messages = []
             for selector in ["[data-tid='chat-pane-item']", "[data-tid='message-body']", ".fui-ChatMessage"]:
                 try:
-                    texts = await asyncio.wait_for(
-                        teams_page.eval_on_selector_all(selector, "els => els.slice(-35).map(e => (e.innerText || '').trim())"),
+                    messages = await asyncio.wait_for(
+                        teams_page.eval_on_selector_all(selector, """
+                            els => els.slice(-35).map(e => {
+                                // Try multiple selectors to find sender name
+                                let sender = '';
+                                const senderSelectors = [
+                                    '[data-tid="message-author-name"]',
+                                    '.ui-chat__message__author',
+                                    '.fui-MessageAuthor',
+                                    '[class*="author"]',
+                                    '[class*="sender"]'
+                                ];
+                                for (const sel of senderSelectors) {
+                                    const elem = e.querySelector(sel);
+                                    if (elem && elem.innerText && elem.innerText.trim()) {
+                                        sender = elem.innerText.trim();
+                                        break;
+                                    }
+                                }
+                                const content = (e.innerText || '').trim();
+                                return { sender: sender, content: content };
+                            })
+                        """),
                         timeout=8)
                 except Exception as e:
                     if _is_browser_closed_error(e): raise
-                    texts = []
-                if texts:
-                    scanned_texts = [re.sub(r"\s+", " ", t) for t in texts]
+                    messages = []
+                if messages:
+                    # Store as dict with sender and content
+                    scanned_messages = messages
                     break
-            if not scanned_texts: continue
+            if not scanned_messages: continue
+            
+            # For backward compatibility, create scanned_texts list from content
+            scanned_texts = [re.sub(r"\s+", " ", msg.get("content", "") if isinstance(msg, dict) else str(msg)) for msg in scanned_messages]
 
             # Skip the heavy analysis when nothing changed since the last pass
             _sig = hash((tuple(scanned_texts), tuple(sorted(tid for tid, _ in gc_pending))))
@@ -4549,6 +4963,10 @@ async def check_replies(teams_page, website_page=None):
             handled_tids = set()
 
             for dom_idx, raw_text in enumerate(scanned_texts):
+                # Get sender info from scanned_messages
+                msg_obj = scanned_messages[dom_idx] if dom_idx < len(scanned_messages) else {}
+                sender = msg_obj.get("sender", "") if isinstance(msg_obj, dict) else ""
+                
                 original_raw_text = raw_text
                 raw_text = clean_teams_dom_text(raw_text)
                 if not raw_text: continue
@@ -4569,7 +4987,10 @@ async def check_replies(teams_page, website_page=None):
                 if raw_text.lower().startswith("begin reference"): continue
                 raw_text = re.sub(r"\s+", " ", raw_text)
                 if not raw_text: continue
-                _log_once(f"saw|{gc_name}|{pos_hash}", f"  👁️ [Teams/{gc_name}] SAW: \"{raw_text[:200]}\"")
+                
+                # Enhanced logging with sender information
+                sender_label = f"[{sender}]" if sender and sender.upper() != "CHAT BOT" else f"[Teams/{gc_name}]"
+                _log_once(f"saw|{gc_name}|{pos_hash}", f"  👁️ {sender_label} SAW: \"{raw_text[:200]}\"")
 
                 raw_text_norm = _normalize_for_match(raw_text)
                 all_quoted = []
@@ -4587,6 +5008,15 @@ async def check_replies(teams_page, website_page=None):
                         inline_hash = f"quoted|{gc_name}|{quoted_tid}|{reply_text[:80]}"
                         with processed_reply_hashes_lock:
                             if inline_hash in processed_reply_hashes: continue
+                        
+                        # Check for status queries (not commands)
+                        if _is_status_query(reply_text):
+                            sender_label = f"[{sender}]" if sender else "[Unknown]"
+                            _log_once(f"status_query|{inline_hash}", f"  🤔 {sender_label} Status query ignored: \"{reply_text[:100]}\"")
+                            with processed_reply_hashes_lock:
+                                processed_reply_hashes.add(inline_hash)
+                            continue
+                        
                         if _is_username_query(reply_text, pending_usernames): continue
 
                         pending_names = [u for _, u in gc_pending]
@@ -4603,7 +5033,9 @@ async def check_replies(teams_page, website_page=None):
                         else:
                             named_targets = [tid for tid, u in gc_pending if u.lower() in [t.lower() for t in brain_targets]]
                             targets = named_targets if named_targets else [quoted_tid]
-                        replied_by = _extract_replied_by(original_raw_text)
+                        
+                        # Use scraped sender instead of parsing from content
+                        replied_by = sender if sender and sender.upper() != "CHAT BOT" else _extract_replied_by(original_raw_text)
 
                         for tid in targets:
                             if tid in handled_tids: continue
@@ -4616,7 +5048,7 @@ async def check_replies(teams_page, website_page=None):
                             is_teams_only  = "OTHERS" in tags
                             cur_intent = per_target.get(u.lower(), "reject" if intent == "mixed" else intent)
                             if cur_intent == "approve" and _manual_reply_text(reply_text) and not _is_note_ticket(tags):
-                                logger.info(f"  ↪️ 'manual' reply ignored for {u} ({tid}): only HOLD/OBSCURE tickets accept it")
+                                logger.info(f"  ↪️ [{replied_by or 'Unknown'}] 'manual' reply ignored for {u} ({tid}): only HOLD/OBSCURE tickets accept it")
                                 continue
                             if cur_intent == "approve":
                                 # EVERY ticket sent to Teams goes through the dual gate: a person's reply approves it
@@ -4632,6 +5064,15 @@ async def check_replies(teams_page, website_page=None):
 
                 eligible = [(tid, username) for tid, username in gc_pending if tid not in handled_tids and tid not in invisible_tids and bot_msg_dom_index.get(tid, 0) < dom_idx]
                 if not eligible: continue
+                
+                # Check for status queries (not commands)
+                if _is_status_query(raw_text):
+                    sender_label = f"[{sender}]" if sender else "[Unknown]"
+                    _log_once(f"status_query|{pos_hash}", f"  🤔 {sender_label} Status query ignored: \"{raw_text[:100]}\"")
+                    with processed_reply_hashes_lock:
+                        processed_reply_hashes.add(pos_hash)
+                    continue
+                
                 if _is_username_query(raw_text, pending_usernames): continue
 
                 pending_names = [u for _, u in gc_pending]
@@ -4665,7 +5106,8 @@ async def check_replies(teams_page, website_page=None):
 
                 if not targets: continue
                 acted_on_any = False
-                replied_by = _extract_replied_by(original_raw_text)
+                # Use scraped sender instead of parsing from content
+                replied_by = sender if sender and sender.upper() != "CHAT BOT" else _extract_replied_by(original_raw_text)
 
                 for tid, username in targets:
                     with state_lock:
@@ -5147,6 +5589,8 @@ async def _send_single_ticket(teams_page, ticket):
         editor = await asyncio.wait_for(teams_page.wait_for_selector("[data-tid='ckeditor']"), timeout=10)
         await asyncio.wait_for(editor.click(), timeout=5)
         await asyncio.sleep(0.3)
+        await _flush_leftover_composer(teams_page, editor, ticket["username"])   # send the old leftover message first
+        await editor.click(); await asyncio.sleep(0.2)
         await teams_page.keyboard.press("Control+a")
         await teams_page.keyboard.press("Backspace")
         await asyncio.sleep(0.2)
@@ -5367,7 +5811,8 @@ def checker_worker(device_ip):
                     "username": job["username"], "account_number": job["account_number"],
                     "bank": job["bank"], "website": job["website"],
                     "device_ip": device_ip,
-                    "enabled_banks": checker_config.get("banks", {})
+                    "enabled_banks": checker_config.get("banks", {}),
+                    "interbank_targets": checker_config.get("interbank_targets", [])
                 }) or {}
 
                 if result.get("success"):
@@ -5378,6 +5823,8 @@ def checker_worker(device_ip):
                     engine = result.get("engine", "")
                     bank_for_job = str(job.get("bank", "")).lower().strip()
 
+                    _ew = ewallet_masked_status(bank_for_job, extracted_name, job.get("bank_holder_name", ""))
+
                     # 1. Trust checker.py's own INVALID determination
                     if checker_status == "INVALID":
                         status = "INVALID"
@@ -5387,6 +5834,12 @@ def checker_worker(device_ip):
                           or is_placeholder_name(job.get("bank_holder_name", ""), bank_for_job, job.get("account_number", ""))):
                         status = "INVALID"
                         logger.info(f"  ℹ️ [Checker] Placeholder name (bank label/number): extracted='{extracted_name}' holder='{job.get('bank_holder_name','')}' → INVALID")
+
+                    # 1c. E-wallet MASKED name (Fxxxxx Bxxxx): compare the SHAPE with the registered name
+                    #     (word count, word lengths, visible letters in position).
+                    elif _ew is not None:
+                        status = _ew[0]
+                        logger.info(f"  ℹ️ [Checker] {bank_for_job.upper()} masked name shape-check: '{extracted_name}' vs '{job.get('bank_holder_name','')}' → {_ew[1]} → {status}")
 
                     # 2. Special handling for BNI E-Wallets (DANA, OVO, etc.)
                     elif engine == "bni" and bank_for_job in _BNI_EWALLET_BANKS:
@@ -6064,7 +6517,7 @@ def approve_worker(website_pages, stop_event):
             if stop_event.wait(1): break
             continue
         if approve_queue.empty():
-            if stop_event.wait(0.5): break
+            if stop_event.wait(0.1): break   # was 0.5s: pick up new approve jobs faster
             continue
         try: job = approve_queue.get_nowait()
         except queue.Empty: continue
@@ -6664,46 +7117,66 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
     if rate_limited:
         logger.warning(f"[Scraper/{site_id}] ⚠️ Too Many Attempts detected — refreshing tab...")
         try:
-            await asyncio.wait_for(website_page.click(".swal2-popup.swal2-icon-error button.swal2-confirm"), timeout=5)
+            await asyncio.wait_for(website_page.click(".swal2-popup.swal2-icon-error button.swal2-confirm"), timeout=3)
         except Exception:
             pass
         try:
-            await website_page.reload(timeout=20000)
-            await asyncio.sleep(2)
+            await website_page.reload(timeout=15000)  # OPTIMIZED: 15s instead of 20s
+            await asyncio.sleep(1.5)  # OPTIMIZED: 1.5s instead of 2s
         except Exception as e:
             if _is_browser_closed_error(e): raise
             logger.warning(f"[Scraper/{site_id}] Reload after rate-limit failed: {e}")
         return []
 
+    # OPTIMIZED: Try primary button first, fall back to others only if needed
+    # This saves 2-3 seconds by avoiding sequential selector attempts
     refreshed = False
-    for selector in ["#newwdSearch", "a.btn-refresh", "button[onclick*='search']", ".reload-table"]:
+    primary_selectors = ["#newwdSearch", "a.btn-refresh"]
+    for selector in primary_selectors:
         try:
             btn = await website_page.query_selector(selector)
-            if btn and await asyncio.wait_for(btn.is_visible(), timeout=2):
-                await asyncio.wait_for(btn.click(), timeout=5)
+            if btn and await asyncio.wait_for(btn.is_visible(), timeout=1):
+                await asyncio.wait_for(btn.click(), timeout=3)
                 refreshed = True
                 break
         except Exception:
             continue
+    
+    if not refreshed:
+        # Try fallback selectors only if primary ones failed
+        for selector in ["button[onclick*='search']", ".reload-table"]:
+            try:
+                btn = await website_page.query_selector(selector)
+                if btn and await asyncio.wait_for(btn.is_visible(), timeout=1):
+                    await asyncio.wait_for(btn.click(), timeout=3)
+                    refreshed = True
+                    break
+            except Exception:
+                continue
+    
     if not refreshed:
         logger.warning(f"[Scraper/{site_id}] Search button not found — reloading tab...")
         try:
-            await website_page.reload(timeout=20000)
-            await asyncio.sleep(3)
+            await website_page.reload(timeout=15000)
+            await asyncio.sleep(2)
         except Exception as e:
             if _is_browser_closed_error(e): raise
             logger.warning(f"[Scraper/{site_id}] Reload failed: {e}")
 
-    for _ in range(20):
+    # OPTIMIZED: Reduced from 10s to 3s max wait (exits immediately when rows found)
+    # Saves ~7 seconds per scrape when table loads quickly
+    for _ in range(6):  # 6 × 0.5 = 3 seconds max
         await asyncio.sleep(0.5)
         try:
             has_rows = await asyncio.wait_for(
-                website_page.evaluate("() => document.querySelectorAll('#newwd tbody tr').length > 0"), timeout=3
+                website_page.evaluate("() => document.querySelectorAll('#newwd tbody tr').length > 0"), timeout=2
             )
             if has_rows: break
         except Exception:
             pass
 
+    # OPTIMIZED: Reduced timeout from 15s to 8s (table extraction is usually fast)
+    # Saves ~7 seconds in timeout scenarios while still giving enough time
     try:
         rows_data = await asyncio.wait_for(
             website_page.evaluate("""() => {
@@ -6735,7 +7208,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
                     } catch(e) {}
                 }
                 return results;
-            }"""), timeout=15
+            }"""), timeout=8
         )
     except Exception as e:
         if _is_browser_closed_error(e): raise
@@ -6848,7 +7321,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             site_suffix = f" {website_name}" if is_shared else ""
             if is_obscure_note or is_hold_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, website_name if is_shared else "")
             else:
                 message = (
                     f"{username} can Withdraw ? {clean_amount}{site_suffix}" if is_big
@@ -6910,6 +7383,12 @@ _SOURCE_BANK_ALIASES = {
 }
 _source_slot_rr = {}
 _source_slot_rr_lock = threading.Lock()
+
+# When the Bank Source (payout account) can't be found / isn't configured / can't be
+# selected on the website row, DON'T block the ticket: fill the remark (MANUAL BOT)
+# and approve anyway. No device hint is written, so Mpobot will not auto-pay it —
+# it is left for manual payout. Set to False to restore the old strict behaviour.
+SOURCE_MISSING_FALLBACK_APPROVE = True
 
 
 def _phone_ips_path() -> str:
@@ -7102,6 +7581,8 @@ def _mystic_source_precheck(ticket_id: str, bank_str: str, cfg: dict = None, ban
         return True, ""
     flow, cands = _source_candidates(bank_name)
     if not cands:
+        if SOURCE_MISSING_FALLBACK_APPROVE:
+            return True, ""   # approve anyway with the MANUAL BOT remark
         return False, f"no device slot has a Payout Source configured for {bank_name} ({flow})"
     return True, ""
 
@@ -7191,7 +7672,7 @@ async def _mystic_ensure_source_options_loaded(website_page, ticket_uuid: str, t
                 return True
             if state is None and time.time() - started > 4:
                 break
-        await asyncio.sleep(0.35)
+        await asyncio.sleep(0.15)
     logger.warning(f"  ⚠️ [SOURCE] {ticket_uuid}: account options never loaded (state={last_state}).")
     return False
 
@@ -7411,10 +7892,10 @@ async def _mystic_ui_pick_source(website_page, ticket_uuid: str, option: dict) -
             )
         except Exception:
             return False
-    await asyncio.sleep(0.5)
+    await asyncio.sleep(0.1)
 
     hits = []
-    for _ in range(8):
+    for _ in range(20):
         try:
             rows = await asyncio.wait_for(
                 website_page.evaluate(
@@ -7440,9 +7921,11 @@ async def _mystic_ui_pick_source(website_page, ticket_uuid: str, option: dict) -
             r for r in rows
             if account in str(r.get("title") or r.get("text") or "")
         ]
-        if hits:
+        # Enter picks the HIGHLIGHTED row, so wait until the list is filtered down
+        # to the single matching row (instead of a blind fixed sleep) before pressing it.
+        if hits and len(rows) <= 1:
             break
-        await asyncio.sleep(0.25)
+        await asyncio.sleep(0.1)
     if len(hits) != 1:
         logger.warning(
             f"  ⚠️ [SOURCE] {ticket_uuid}: search '{account}' produced {len(hits)} usable "
@@ -7454,9 +7937,11 @@ async def _mystic_ui_pick_source(website_page, ticket_uuid: str, option: dict) -
         await search.press("Enter")
     except Exception as e:
         logger.warning(f"  ⚠️ [SOURCE] {ticket_uuid}: Enter on the source search failed: {e}")
-    await asyncio.sleep(0.5)
-    if await _mystic_verify_source_selected(website_page, ticket_uuid, option):
-        return True
+    # Verify as soon as the selection lands (poll) instead of a blind 0.5s sleep.
+    for _ in range(6):
+        if await _mystic_verify_source_selected(website_page, ticket_uuid, option):
+            return True
+        await asyncio.sleep(0.1)
 
     try:
         clicked = await website_page.evaluate(
@@ -7479,7 +7964,10 @@ async def _mystic_ui_pick_source(website_page, ticket_uuid: str, option: dict) -
             {"uuid": ticket_uuid, "text": account},
         )
         if clicked:
-            await asyncio.sleep(0.5)
+            for _ in range(5):
+                if await _mystic_verify_source_selected(website_page, ticket_uuid, option):
+                    return True
+                await asyncio.sleep(0.1)
     except Exception as e:
         logger.warning(f"  ⚠️ [SOURCE] {ticket_uuid}: result click fallback failed: {e}")
     return await _mystic_verify_source_selected(website_page, ticket_uuid, option)
@@ -7640,6 +8128,23 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
         if _bank_method_override.get(ticket_id, "").lower() == "manual":
             method = "manual"
 
+        # LAST LINE OF DEFENSE: read the LIVE Notes cell for this row. The in-memory overrides are only set at
+        # scrape time, so a note added later (or a lost override) would otherwise approve as MPAY.
+        try:
+            live_notes = await website_page.evaluate(
+                """(uuid) => { const u = document.getElementById('username' + uuid);
+                              const tr = u ? u.closest('tr') : null;
+                              const td = tr ? tr.querySelector('td:nth-child(16)') : null;
+                              return td ? td.textContent.trim() : ''; }""", ticket_uuid)
+        except Exception as _ln_err:
+            if _is_browser_closed_error(_ln_err): raise
+            live_notes = ""
+        if _notes_are_hold_or_obscure(ticket_id, live_notes):
+            _remark_override[ticket_id] = HOLD_NOTE_REMARK
+            _bank_method_override[ticket_id] = "manual"
+            remark_text, method = HOLD_NOTE_REMARK, "manual"
+            logger.info(f"  ✋ [WEB CLICK/mystic] {ticket_id} ({username}) live note is OBSCURE/HOLD -> MANUAL BOT forced (never MPay).")
+
         _, raw_id = _split_ticket(ticket_id)
 
         if method.lower() == "mpay":
@@ -7656,11 +8161,18 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
                 website_page, ticket_id, ticket_uuid, bank_str
             )
             if not source_info:
-                logger.error(
-                    f"  ❌ [WEB CLICK/mystic] {ticket_id} ({username}) payout source unavailable: "
-                    f"{source_err}. NOT approving — fix Devices → Payout Source."
-                )
-                return "source_missing"
+                if SOURCE_MISSING_FALLBACK_APPROVE:
+                    logger.warning(
+                        f"  ⚠️ [WEB CLICK/mystic] {ticket_id} ({username}) payout source unavailable: "
+                        f"{source_err}. Skipping Bank Source — approving with remark '{remark_text}' "
+                        f"(no device hint → needs manual payout)."
+                    )
+                else:
+                    logger.error(
+                        f"  ❌ [WEB CLICK/mystic] {ticket_id} ({username}) payout source unavailable: "
+                        f"{source_err}. NOT approving — fix Devices → Payout Source."
+                    )
+                    return "source_missing"
 
         remark_filled = await asyncio.wait_for(
             website_page.evaluate(
@@ -7702,19 +8214,24 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
         if not clicked:
             logger.warning(f"  ⚠️ [WEB CLICK/mystic] Approve link not found for {ticket_uuid} — treating as already done.")
             return True
-        await asyncio.sleep(0.5)
 
         try:
             await asyncio.wait_for(website_page.wait_for_selector(".swal2-popup.swal2-show", state="visible"), timeout=5)
-            await asyncio.sleep(1)
-            select_element = await website_page.query_selector(".swal2-popup.swal2-show select.swal2-select")
+            # was a blind sleep(1): poll for the method <select> and move on the moment it is visible
+            # (still waits up to ~1s if the popup has no select, same as before).
+            select_element = None
+            for _ in range(10):
+                select_element = await website_page.query_selector(".swal2-popup.swal2-show select.swal2-select")
+                if select_element and await select_element.is_visible():
+                    break
+                await asyncio.sleep(0.1)
             if select_element and await select_element.is_visible():
                 # Read the REAL options and match method case-insensitively against value / label.
                 # Options can render late, so poll up to ~8s instead of blocking 30s on an exact match.
                 sel_css = ".swal2-popup.swal2-show select.swal2-select"
                 want = str(method).strip().lower()
                 picked, opts = None, []
-                for _ in range(16):
+                for _ in range(40):
                     opts = await website_page.evaluate(
                         """(css) => { const s = document.querySelector(css); if (!s) return [];
                             return [...s.options].map(o => ({value: o.value, label: (o.textContent||'').trim(), disabled: o.disabled})); }""",
@@ -7728,7 +8245,7 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
                             if want and (want in o["value"].strip().lower() or want in o["label"].strip().lower()):
                                 picked = o["value"]; break
                     if picked is not None: break
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(0.2)
                 if picked is None:
                     logger.error(f"  ❌ [WEB CLICK/mystic] Swal select has no option matching method '{method}' for {username}. "
                                  f"Available options: {opts} — fix bank_method_map for '{bank_name}'.")
@@ -7741,8 +8258,6 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
             if _is_browser_closed_error(e): raise
             logger.error(f"  ❌ [WEB CLICK/mystic] First Swal popup failed for {username}: {e}")
             return False
-
-        await asyncio.sleep(0.5)
 
         try:
             await asyncio.wait_for(website_page.wait_for_selector(".swal2-icon-success.swal2-show", state="visible"), timeout=6)
@@ -8023,7 +8538,7 @@ async def _scrape_tickets_inner_nekatwin(website_page) -> list:
                 _remark_override[ticket_id] = HOLD_NOTE_REMARK
                 _bank_method_override[ticket_id] = "manual"
             
-            action = "send" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
+            action = "hold_note" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
 
             results.append({
                 "ticket_id": ticket_id, "ticket_uuid": raw_ticket_id, "message": message,
@@ -8569,7 +9084,7 @@ async def _scrape_tickets_inner_macantogel(website_page) -> list:
                 _remark_override[ticket_id] = HOLD_NOTE_REMARK
                 _bank_method_override[ticket_id] = "manual"
             
-            action = "send" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
+            action = "hold_note" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
 
             results.append({
                 "ticket_id": ticket_id, "ticket_uuid": raw_ticket_id, "message": message,

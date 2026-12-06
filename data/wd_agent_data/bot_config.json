@@ -42,7 +42,8 @@
         "jago": "mpay",
         "mandiri": "mpay",
         "ovo": "mpay",
-        "seabank": "mpay"
+        "seabank": "mpay",
+        "linkaja": "manual"
       },
       "teams_gc_map": {
         "mpo888": "OP MPO888 & 88PULSA",

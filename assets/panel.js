@@ -2342,7 +2342,7 @@ function toggleTaskSidebar() {
 function buildDeviceGrid() {
   document.getElementById('devices-grid').innerHTML = [1, 2, 3, 4, 5, 6].map(d => {
     const dev = DEVICE_LABELS[d - 1];
-    return '<div class="device-card ' + (dev.primary ? 'primary-device ' : '') + ' offline" id="device-card-' + d + '"><div class="device-card-header"><div class="device-card-header-left"><div class="device-icon">' + dev.icon + '</div><div class="device-name-wrapper"><div class="device-name">' + dev.name + ' <span id="device-customname-' + d + '" style="font-size:12px;color:var(--primary);font-weight:600"></span></div><div class="device-subtitle">' + dev.subtitle + '</div></div></div><div class="device-status offline" id="dev-status-' + d + '"><span class="status-dot"></span><span>Offline</span></div></div><div class="device-body"><div class="device-section"><div class="device-section-title">Network Configuration</div><div class="device-ip-wrapper"><span class="device-ip-label">IP</span><input type="text" id="dev-ip-' + d + '" placeholder="e.g. 192.168.1.10" oninput="deviceIpChanged(' + d + ')"></div></div><div class="device-section"><div class="device-section-title">Bank Configuration</div><div class="device-banks"><div class="device-banks-header"><div>Bank</div><div>Name</div><div>Enabled</div><div>E-Wallet</div><div>Interbank</div><div>Password / PIN</div></div>' + ['BCA', 'BNI', 'BRI', 'MDR', 'DNM'].map(b => '<div class="device-banks-row"><div class="bank-name"><span class="bk-badge bk-' + b + '">' + b + '</span></div><div class="bank-name-stack"><div class="bank-name-input"><span class="bn-ico">&#128100;</span><input type="text" id="dev' + d + '-' + b.toLowerCase() + '-name" maxlength="40" placeholder="Name e.g. Yusuf" autocomplete="off"></div><input type="text" class="bank-source-input" id="dev' + d + '-' + b.toLowerCase() + '-source" maxlength="120" placeholder="Payout source" autocomplete="off" list="device-source-list" title="Website payout account for this device/bank: BANK - ACCOUNT (NAME)"></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-en"><span class="toggle-slider"></span></label></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-ew"><span class="toggle-slider"></span></label></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-ib"><span class="toggle-slider"></span></label></div><div class="device-creds"><div class="password-wrapper cred-field"><input type="password" id="dev' + d + '-' + b.toLowerCase() + '-pass" class="bank-password" placeholder="Password" autocomplete="off"><button class="password-toggle" type="button" onclick="togglePasswordVisibility(\'dev' + d + '-' + b.toLowerCase() + '-pass\',this)" title="Toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="password-wrapper cred-field"><input type="password" id="dev' + d + '-' + b.toLowerCase() + '-pin" class="bank-password" placeholder="PIN" autocomplete="off" inputmode="numeric" maxlength="6" style="letter-spacing:.12em"><button class="password-toggle" type="button" onclick="togglePasswordVisibility(\'dev' + d + '-' + b.toLowerCase() + '-pin\',this)" title="Toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="cred-set" id="dev' + d + '-' + b.toLowerCase() + '-set"></div></div></div>').join('') + '</div></div></div></div>';
+    return '<div class="device-card ' + (dev.primary ? 'primary-device ' : '') + ' offline" id="device-card-' + d + '"><div class="device-card-header"><div class="device-card-header-left"><div class="device-icon">' + dev.icon + '</div><div class="device-name-wrapper"><div class="device-name">' + dev.name + ' <span id="device-customname-' + d + '" style="font-size:12px;color:var(--primary);font-weight:600"></span></div><div class="device-subtitle">' + dev.subtitle + '</div></div></div><div class="device-status offline" id="dev-status-' + d + '"><span class="status-dot"></span><span>Offline</span></div></div><div class="device-body"><div class="device-section"><div class="device-section-title">Network Configuration</div><div class="device-ip-wrapper"><span class="device-ip-label">IP</span><input type="text" id="dev-ip-' + d + '" placeholder="e.g. 192.168.1.10" oninput="deviceIpChanged(' + d + ')"></div></div><div class="device-section"><div class="device-section-title">Bank Configuration</div><div class="device-banks"><div class="device-banks-header"><div>Bank</div><div>Name</div><div>Enabled</div><div>E-Wallet</div><div>Interbank</div>' + (d > 1 ? '<div>Dev1 IB</div>' : '') + '<div>Password / PIN</div></div>' + ['BCA', 'BNI', 'BRI', 'MDR', 'DNM'].map(b => '<div class="device-banks-row"><div class="bank-name"><span class="bk-badge bk-' + b + '">' + b + '</span></div><div class="bank-name-stack"><div class="bank-name-input"><span class="bn-ico">&#128100;</span><input type="text" id="dev' + d + '-' + b.toLowerCase() + '-name" maxlength="40" placeholder="Name e.g. Yusuf" autocomplete="off"></div><input type="text" class="bank-source-input" id="dev' + d + '-' + b.toLowerCase() + '-source" maxlength="120" placeholder="Payout source" autocomplete="off" list="device-source-list" title="Website payout account for this device/bank: BANK - ACCOUNT (NAME)"></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-en"><span class="toggle-slider"></span></label></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-ew"><span class="toggle-slider"></span></label></div><div style="display:flex;justify-content:center"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-' + b.toLowerCase() + '-ib"><span class="toggle-slider"></span></label></div>' + (d > 1 && b === 'BCA' ? '<div style="display:flex;justify-content:center" title="Use Device1 interbank flow (BCABank.py) instead of BCABank2.py"><label class="toggle-switch"><input type="checkbox" id="dev' + d + '-bca-d1ib"><span class="toggle-slider"></span></label></div>' : (d > 1 ? '<div></div>' : '')) + '<div class="device-creds"><div class="password-wrapper cred-field"><input type="password" id="dev' + d + '-' + b.toLowerCase() + '-pass" class="bank-password" placeholder="Password" autocomplete="off"><button class="password-toggle" type="button" onclick="togglePasswordVisibility(\'dev' + d + '-' + b.toLowerCase() + '-pass\',this)" title="Toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="password-wrapper cred-field"><input type="password" id="dev' + d + '-' + b.toLowerCase() + '-pin" class="bank-password" placeholder="PIN" autocomplete="off" inputmode="numeric" maxlength="6" style="letter-spacing:.12em"><button class="password-toggle" type="button" onclick="togglePasswordVisibility(\'dev' + d + '-' + b.toLowerCase() + '-pin\',this)" title="Toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="cred-set" id="dev' + d + '-' + b.toLowerCase() + '-set"></div></div></div>').join('') + '</div></div></div></div>';
   }).join('') + '<datalist id="device-source-list"></datalist>';
   renderDeviceSourceList();
 }
@@ -2440,6 +2440,11 @@ function applyDeviceConfigToUI(cfg) {
       if (enEl) enEl.checked = bc.enabled || false;
       if (ewEl) ewEl.checked = bc.ewallet || false;
       if (ibEl) ibEl.checked = bc.interbank || false;
+      // ✅ Load use_device1_interbank for BCA on Device 2-6
+      if (bank === 'BCA' && d > 1) {
+        const d1ibEl = document.getElementById('dev' + d + '-bca-d1ib');
+        if (d1ibEl) d1ibEl.checked = bc.use_device1_interbank || false;
+      }
       const setEl = document.getElementById('dev' + d + '-' + bk + '-set');
       if (setEl) {
         const parts = [];
@@ -2685,6 +2690,13 @@ async function saveDeviceConfig() {
         interbank: (document.getElementById('dev' + d + '-' + bk + '-ib') || {}).checked || false,
         source: ((document.getElementById('dev' + d + '-' + bk + '-source') || {}).value || '').trim()
       };
+      // ✅ Save use_device1_interbank for BCA on Device 2-6
+      if (bank === 'BCA' && d > 1) {
+        const d1ibEl = document.getElementById('dev' + d + '-bca-d1ib');
+        if (d1ibEl) {
+          config[dn].banks[bank].use_device1_interbank = d1ibEl.checked || false;
+        }
+      }
       const pw = document.getElementById('dev' + d + '-' + bk + '-pass');
       if (pw && pw.value.trim()) config[dn].banks[bank].password = pw.value;
       const pn = document.getElementById('dev' + d + '-' + bk + '-pin');
@@ -3043,29 +3055,29 @@ async function updUpdateNow() {
     const j = await r.json();
     const res = j.result || {};
     if (!res.success) throw new Error(res.error || j.error || 'Update check failed');
-    if (!res.update_available) {
-      updShowResult('✅ You already have the newest version (v' + (res.local_version || '?') + ').', 'var(--success)');
-      if (msg) msg.textContent = 'Up to date';
-      await updLoadStatus();
-      toast('✅ Already up to date', 'success');
+    const local = res.local_version || '?';
+    const remote = res.remote_version || local;
+    const prompt = res.update_available
+      ? 'Install the full update v' + local + ' → v' + remote + '?\n\nThe app will restart when it finishes.'
+      : 'You already have v' + local + '.\n\nReinstall the full update anyway? The app will restart.';
+    if (!confirm(prompt)) {
+      updShowResult('Update cancelled.');
+      if (msg) msg.textContent = 'Cancelled';
       return;
     }
-    updShowResult('🆕 v' + (res.local_version || '?') + ' → v' + (res.remote_version || '?')
-      + '\n⏳ Installing the code update…\nPlease wait, do not close this page.');
-    if (msg) msg.textContent = 'Installing…';
+    updShowResult((res.update_available ? '🆕 v' + local + ' → v' + remote : '♻️ Reinstalling v' + remote)
+      + '\n⏳ Downloading and installing the full update…\nThe app will restart. Do not close this page.');
+    if (msg) msg.textContent = 'Installing full update…';
     const r2 = await fetch(API + '/api/update/apply', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'code' })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'full' })
     });
     const j2 = await r2.json();
     if (!j2.success) throw new Error(j2.error || 'Update failed');
-    const lines = ['✅ ' + (j2.message || 'Update complete.')];
-    if (j2.applied && j2.applied.length) lines.push('\nUpdated files:\n  ' + j2.applied.join('\n  '));
-    if (j2.reload_messages && j2.reload_messages.length) lines.push('\n♻️ Reload:\n  ' + j2.reload_messages.join('\n  '));
-    if (j2.restart_recommended) lines.push('\n⚠️ Please restart the app to finish applying Agent R changes.');
-    updShowResult(lines.join('\n'), 'var(--success)');
-    if (msg) msg.textContent = 'Done';
-    toast('✅ Updated to v' + ((j2.result && j2.result.remote_version) || res.remote_version || ''), 'success');
-    await updLoadStatus();
+    updShowResult('✅ ' + (j2.message || 'Full update installed.')
+      + '\n\n♻️ Restarting… refresh this page in a few seconds.', 'var(--success)');
+    if (msg) msg.textContent = 'Restarting…';
+    toast('✅ Full update installed — app restarting', 'success');
+    setTimeout(() => location.reload(), 15000);
   } catch (e) {
     updShowResult('❌ ' + e.message, 'var(--danger)');
     if (msg) msg.textContent = 'Error: ' + e.message;
@@ -3930,6 +3942,10 @@ async function loadCheckerConfig() {
     const j = await res.json().catch(() => ({}));
     if (j.success && j.config) {
       document.getElementById('checker-device-ip').value = j.config.device_ip || '';
+      const targetsEl = document.getElementById('checker-interbank-targets');
+      if (targetsEl) targetsEl.value = Array.isArray(j.config.interbank_targets)
+        ? j.config.interbank_targets.join(', ')
+        : (j.config.interbank_targets ?? 'dana');
       document.getElementById('checker-bank-bca').checked = j.config.banks?.bca || false;
       document.getElementById('checker-bank-bni').checked = j.config.banks?.bni || false;
     }
@@ -3938,6 +3954,7 @@ async function loadCheckerConfig() {
 
 async function saveCheckerConfig() {
   const deviceIp = document.getElementById('checker-device-ip').value.trim();
+  const targetsEl = document.getElementById('checker-interbank-targets');
   const bca = document.getElementById('checker-bank-bca').checked;
   const bni = document.getElementById('checker-bank-bni').checked;
   try {
@@ -3946,7 +3963,8 @@ async function saveCheckerConfig() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         device_ip: deviceIp,
-        banks: { bca: bca, bni: bni }
+        banks: { bca: bca, bni: bni },
+        interbank_targets: targetsEl ? targetsEl.value : undefined
       })
     });
     const j = await res.json().catch(() => ({}));

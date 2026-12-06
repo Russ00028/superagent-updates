@@ -35,6 +35,366 @@
       },
       "success": true,
       "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T00:44:12.426322",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_004412.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_004412.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_004412.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_004412.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:01:27.940850",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_010127.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_010127.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_010127.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_010127.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:16:50.372875",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_011650.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_011650.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_011650.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_011650.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:21:23.867050",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_012123.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_012123.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_012123.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_012123.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:28:44.379389",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_012844.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_012844.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_012844.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_012844.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:37:07.090502",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_013707.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_013707.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_013707.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_013707.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:44:43.350373",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_014443.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_014443.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_014443.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_014443.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T01:53:39.228897",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_015339.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_015339.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_015339.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_015339.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T07:53:43.185951",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_075343.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_075343.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_075343.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_075343.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T13:53:45.996664",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_135345.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_135346.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_135346.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_135346.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-25T19:53:48.830473",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261125_195348.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261125_195348.backup",
+        "bot_config.json": "backup\\bot_config.json.20261125_195348.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261125_195348.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-26T01:53:51.694853",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261126_015351.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261126_015351.backup",
+        "bot_config.json": "backup\\bot_config.json.20261126_015351.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261126_015351.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-26T07:53:54.376790",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261126_075354.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261126_075354.backup",
+        "bot_config.json": "backup\\bot_config.json.20261126_075354.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261126_075354.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-26T13:53:57.133018",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261126_135357.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261126_135357.backup",
+        "bot_config.json": "backup\\bot_config.json.20261126_135357.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261126_135357.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-26T19:53:59.907596",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261126_195359.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261126_195359.backup",
+        "bot_config.json": "backup\\bot_config.json.20261126_195359.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261126_195359.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T01:54:02.762467",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_015402.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_015402.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_015402.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_015402.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T07:54:07.336356",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_075407.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_075407.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_075407.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_075407.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T13:54:10.171292",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_135410.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_135410.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_135410.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_135410.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T19:54:13.000007",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_195413.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_195413.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_195413.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_195413.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T21:26:27.524867",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_212627.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_212627.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_212627.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_212627.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-11-27T22:42:04.642082",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261127_224204.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261127_224204.backup",
+        "bot_config.json": "backup\\bot_config.json.20261127_224204.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261127_224204.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T22:37:48.830438",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_223748.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_223748.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_223748.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_223748.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T22:39:21.183081",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_223921.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_223921.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_223921.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_223921.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T22:41:50.681603",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_224150.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_224150.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_224150.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_224150.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T23:25:09.516976",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_232509.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_232509.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_232509.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_232509.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T23:37:57.715790",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_233757.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_233757.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_233757.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_233757.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-05T23:42:35.669526",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261205_234235.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261205_234235.backup",
+        "bot_config.json": "backup\\bot_config.json.20261205_234235.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261205_234235.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-06T00:55:54.716376",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261206_005554.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261206_005554.backup",
+        "bot_config.json": "backup\\bot_config.json.20261206_005554.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261206_005554.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-06T01:03:05.754036",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261206_010305.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261206_010305.backup",
+        "bot_config.json": "backup\\bot_config.json.20261206_010305.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261206_010305.backup"
+      },
+      "success": true,
+      "errors": []
+    },
+    {
+      "timestamp": "2026-12-06T01:18:31.277375",
+      "databases": {},
+      "configs": {
+        "phone_ips.json": "backup\\phone_ips.json.20261206_011831.backup",
+        "sheet_config.json": "backup\\sheet_config.json.20261206_011831.backup",
+        "bot_config.json": "backup\\bot_config.json.20261206_011831.backup",
+        "auth_data\\encryption.key": "backup\\encryption.key.20261206_011831.backup"
+      },
+      "success": true,
+      "errors": []
     }
   ]
 }

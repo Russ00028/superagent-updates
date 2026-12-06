@@ -1,9 +1,14 @@
 {
-  "device_ip": "",
-  "devices": [],
+  "device_ip": "AYI7EMPRZ58HOFLB",
+  "devices": [
+    "AYI7EMPRZ58HOFLB"
+  ],
   "banks": {
-    "bca": false,
+    "bca": true,
     "bni": false
   },
-  "enabled": false
+  "interbank_targets": [
+    "dana"
+  ],
+  "enabled": true
 }

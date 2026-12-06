@@ -588,6 +588,21 @@ class MacanWDServer:
         except Exception as e:
             self.log_message(f"❌ MACAN save config: {e}", "error")
 
+    def _get_site_id_from_url(self):
+        """Determine which site_id to use based on the current target_url.
+        Returns 'macantogel' or 'nekatwin' based on URL hostname."""
+        try:
+            url_lower = self.target_url.lower()
+            if "nekatwin" in url_lower:
+                return "nekatwin"
+            elif "macan" in url_lower:
+                return "macantogel"
+            else:
+                # Default to macantogel if URL doesn't match either
+                return "macantogel"
+        except Exception:
+            return "macantogel"
+
     # ── Screenshots ───────────────────────────────────────────────────────────
     def _load_screenshots_map(self):
         try:
@@ -1157,14 +1172,50 @@ class MacanWDServer:
 
     # ── Monitoring ────────────────────────────────────────────────────────────
     def open_browser(self):
-        os.system('start chrome --remote-debugging-port=9227 --user-data-dir="C:\\MacanChromeProfile"')
+        # ✅ UNIFIED: Use shared Chrome instance on port 9222 (started by Mpobot.py)
+        # Navigate to macan tab in existing Chrome instead of launching separate instance
+        import subprocess, sys
+        profile_dir = os.path.join(
+            os.environ.get('APPDATA', os.path.expanduser('~')),
+            'MPOPLAY_AUTO_WD', 'ChromeProfile'
+        )
+        chrome_port = 9222
+        
+        # Try to open /macan URL in existing Chrome via remote debugging
+        try:
+            import urllib.request
+            # Check if Chrome is running on port 9222
+            urllib.request.urlopen(f"http://127.0.0.1:{chrome_port}/json/version", timeout=2)
+            self.log_message(f"ℹ️ Chrome already running on port {chrome_port} — use 'Switch Flow' button to navigate", "info")
+            return True
+        except:
+            # Chrome not running, launch shared instance
+            self.log_message(f"🌐 Launching shared Chrome on port {chrome_port}...", "info")
+            chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+            if not os.path.exists(chrome_path):
+                chrome_path = "chrome"
+            
+            os.makedirs(profile_dir, exist_ok=True)
+            
+            URLS = [
+                "http://127.0.0.1:9090/macan",
+            ]
+            cmd = [chrome_path, f"--remote-debugging-port={chrome_port}", f"--user-data-dir={profile_dir}"] + URLS
+            
+            try:
+                creation_flag = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+                subprocess.Popen(cmd, creationflags=creation_flag)
+                return True
+            except Exception as e:
+                self.log_message(f"❌ Failed to launch Chrome: {e}", "error")
+                return False
 
     def connect_to_browser(self):
         if not _SELENIUM_AVAILABLE:
             self.log_message("❌ Selenium not installed", "error"); return False
         try:
             opts = Options()
-            opts.add_experimental_option("debuggerAddress", "127.0.0.1:9227")
+            opts.add_experimental_option("debuggerAddress", "127.0.0.1:9222")
             self.driver = webdriver.Chrome(options=opts)
             self.driver.get(self.target_url)
             time.sleep(3)
@@ -1890,10 +1941,12 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
             return jsonify({'success': False, 'error': 'wd_agent.py is not available'}), 503
         try:
             summary = request.args.get('summary', '').lower() in ('1', 'true', 'yes')
-            stats = wd_agent.get_bot_stats('macantogel', summary=summary)
+            site_id = macan_srv._get_site_id_from_url()
+            stats = wd_agent.get_bot_stats(site_id, summary=summary)
             stats['checker_devices'] = wd_agent.get_checker_device_states()
             stats['checker_queue'] = wd_agent.get_checker_queue_count()
-            stats['sites'] = [s for s in wd_agent.list_sites() if s.get('id') == 'macantogel']
+            stats['sites'] = [s for s in wd_agent.list_sites() if s.get('id') == site_id]
+            stats['site_id'] = site_id
             return jsonify({'success': True, 'stats': stats})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
@@ -1904,9 +1957,10 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         if not _agent_ok():
             return jsonify({'success': False, 'error': 'wd_agent.py is not available'}), 503
         try:
+            site_id = macan_srv._get_site_id_from_url()
             wd_agent.start_agent(macan_srv)
-            wd_agent.start_site('macantogel')
-            return jsonify({'success': True, 'running': True, 'message': 'Macan flow started'})
+            wd_agent.start_site(site_id)
+            return jsonify({'success': True, 'running': True, 'message': f'{site_id} flow started', 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -1916,8 +1970,9 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         if not _agent_ok():
             return jsonify({'success': False, 'error': 'wd_agent.py is not available'}), 503
         try:
-            wd_agent.stop_site('macantogel')
-            return jsonify({'success': True, 'running': False, 'message': 'Macan flow paused'})
+            site_id = macan_srv._get_site_id_from_url()
+            wd_agent.stop_site(site_id)
+            return jsonify({'success': True, 'running': False, 'message': f'{site_id} flow paused', 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -1937,9 +1992,11 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         if not _agent_ok():
             return jsonify({'success': False, 'error': 'wd_agent.py is not available'}), 503
         try:
+            site_id = macan_srv._get_site_id_from_url()
             return jsonify({'success': True,
-                            'config': wd_agent.get_site_config('macantogel'),
+                            'config': wd_agent.get_site_config(site_id),
                             'settings': wd_agent.agent_settings(),
+                            'site_id': site_id,
                             'global': {'auto_check_reply_enabled': bool(wd_agent.config.get('auto_check_reply_enabled', True)),
                                        'auto_screenshot_enabled': bool(wd_agent.config.get('auto_screenshot_enabled', True)),
                                        'auto_reject_enabled': bool(wd_agent.config.get('auto_reject_enabled', True))}})
@@ -1991,8 +2048,10 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
             if isinstance(data.get('teams_gc_map'), dict):
                 kwargs['teams_gc_map'] = {str(k).lower().strip(): str(v).strip() for k, v in data['teams_gc_map'].items() if str(k).strip()}
             elif data.get('teams_gc_name') is not None:
-                kwargs['teams_gc_map'] = {'macantogel': str(data['teams_gc_name']).strip()}
-            wd_agent.update_site_config('macantogel', **kwargs)
+                site_id = macan_srv._get_site_id_from_url()
+                kwargs['teams_gc_map'] = {site_id: str(data['teams_gc_name']).strip()}
+            site_id = macan_srv._get_site_id_from_url()
+            wd_agent.update_site_config(site_id, **kwargs)
             if ('auto_check_reply_enabled' in data or 'auto_screenshot_enabled' in data
                     or 'auto_reject_enabled' in data):
                 wd_agent.update_bot_config(
@@ -2004,7 +2063,9 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
                     macan_url=data.get('macan_url'),
                     teams_url=data.get('teams_url'),
                     teams_gc_name=data.get('teams_gc_name'))
-            return jsonify({'success': True, 'config': wd_agent.get_site_config('macantogel'),
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'config': wd_agent.get_site_config(site_id),
+                            'site_id': site_id,
                             'settings': wd_agent.agent_settings()})
         except ValueError as e:
             return jsonify({'success': False, 'error': str(e)}), 400
@@ -2046,7 +2107,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     def api_wd_clear_pending():
         if request.method == 'OPTIONS': return '', 204
         try:
-            return jsonify({'success': True, 'removed': wd_agent.clear_all_pending('macantogel')})
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'removed': wd_agent.clear_all_pending(site_id), 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2054,7 +2116,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     def api_wd_clear_screenshots():
         if request.method == 'OPTIONS': return '', 204
         try:
-            return jsonify({'success': True, 'removed': wd_agent.clear_all_screenshot_checks('macantogel')})
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'removed': wd_agent.clear_all_screenshot_checks(site_id), 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2062,7 +2125,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     def api_wd_clear_approved():
         if request.method == 'OPTIONS': return '', 204
         try:
-            return jsonify({'success': True, 'removed': wd_agent.clear_all_approved('macantogel')})
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'removed': wd_agent.clear_all_approved(site_id), 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2070,7 +2134,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     def api_wd_clear_rejected():
         if request.method == 'OPTIONS': return '', 204
         try:
-            return jsonify({'success': True, 'removed': wd_agent.clear_all_rejected('macantogel')})
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'removed': wd_agent.clear_all_rejected(site_id), 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2078,7 +2143,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     def api_wd_clear_ss_errors():
         if request.method == 'OPTIONS': return '', 204
         try:
-            return jsonify({'success': True, 'removed': wd_agent.clear_all_ss_errors('macantogel')})
+            site_id = macan_srv._get_site_id_from_url()
+            return jsonify({'success': True, 'removed': wd_agent.clear_all_ss_errors(site_id), 'site_id': site_id})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2107,6 +2173,8 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
                 cfg['device_ip'] = str(data.get('device_ip', '')).strip()
             if isinstance(data.get('banks'), dict):
                 cfg['banks'] = {str(k).lower().strip(): bool(v) for k, v in data['banks'].items()}
+            if 'interbank_targets' in data:
+                cfg['interbank_targets'] = data.get('interbank_targets')
             if 'enabled' in data:
                 cfg['enabled'] = bool(data['enabled'])
             wd_agent.update_checker_config(cfg)
@@ -2170,8 +2238,9 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         if not _agent_ok():
             return jsonify({'success': False, 'error': 'wd_agent.py is not available'}), 503
         try:
-            ok = wd_agent.open_or_focus_site('macantogel')
-            return jsonify({'success': bool(ok), 'error': '' if ok else 'Open the agent first (Start) so Chrome is running'})
+            site_id = macan_srv._get_site_id_from_url()
+            ok = wd_agent.open_or_focus_site(site_id)
+            return jsonify({'success': bool(ok), 'site_id': site_id, 'error': '' if ok else 'Open the agent first (Start) so Chrome is running'})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 

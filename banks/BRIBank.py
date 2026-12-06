@@ -637,10 +637,10 @@ class BRIBank(BankBase):
         if not text: return False
         text = text.strip()
         # Catch pure masking strings like "******", "••••••", "x.x.x"
-        if re.match(r'^[\*\.\•\â€¢\●\∙xX\s\-\_]+$', text):
+        if re.match(r'^[\*\.\•\●\∙xX\s\-\_]+$', text):
             return True
         # Catch short strings containing masking chars
-        if any(c in text for c in ("•", "â€¢", "●", "∙", "*", "x", "X")) and len(text) < 15:
+        if any(c in text for c in ("•", "●", "∙", "*", "x", "X")) and len(text) < 15:
             return True
         return False
 

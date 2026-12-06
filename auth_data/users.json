@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-11-23 00:11:58",
+  "updated_at": "2026-12-06 01:27:20",
   "users": {
     "aabby": {
       "created": "2026-11-20 23:46:27",
@@ -272,6 +272,36 @@
       "updated": "2026-11-20 23:50:58",
       "username": "clester"
     },
+    "daniel": {
+      "created": "2026-11-27 21:06:28",
+      "display_name": "DAN",
+      "enabled": true,
+      "last_login": "",
+      "must_change_password": false,
+      "name": "DAN",
+      "nodes": [
+        "*"
+      ],
+      "password_hash": "",
+      "role": "viewer",
+      "updated": "2026-11-27 21:06:28",
+      "username": "daniel"
+    },
+    "dipro": {
+      "created": "2026-12-05 03:16:23",
+      "display_name": "DIPRO",
+      "enabled": true,
+      "last_login": "2026-12-05 23:42:50",
+      "must_change_password": false,
+      "name": "DIPRO",
+      "nodes": [
+        "*"
+      ],
+      "password_hash": "pbkdf2:sha256:1000000$2tBnsPDBRe9mbHFK$59b59c0d14133530aed60264e86115018bc8b368c8c6c4aa2aa6f54a9b0cceaf",
+      "role": "admin",
+      "updated": "2026-12-05 03:17:31",
+      "username": "dipro"
+    },
     "dmikee": {
       "created": "2026-11-20 23:46:53",
       "display_name": "DELA CRUZ MIKEE",
@@ -471,7 +501,7 @@
       "created": "2026-11-19 04:08:07",
       "display_name": "JL",
       "enabled": true,
-      "last_login": "2026-11-21 03:01:22",
+      "last_login": "2026-12-05 21:17:40",
       "must_change_password": true,
       "name": "JL",
       "nodes": [
@@ -486,7 +516,7 @@
       "created": "2026-11-20 22:29:14",
       "display_name": "JERON",
       "enabled": true,
-      "last_login": "2026-11-21 01:52:40",
+      "last_login": "2026-12-04 01:30:28",
       "must_change_password": false,
       "name": "JERON",
       "nodes": [
@@ -756,7 +786,7 @@
       "created": "2026-11-19 02:33:38",
       "display_name": "JOHN",
       "enabled": true,
-      "last_login": "2026-11-23 00:11:58",
+      "last_login": "2026-12-06 01:27:20",
       "must_change_password": false,
       "name": "JOHN",
       "nodes": [
@@ -797,6 +827,21 @@
       "updated": "2026-11-20 23:41:33",
       "username": "smichael"
     },
+    "steven": {
+      "created": "2026-12-04 21:11:26",
+      "display_name": "STEVEN",
+      "enabled": true,
+      "last_login": "",
+      "must_change_password": false,
+      "name": "STEVEN",
+      "nodes": [
+        "*"
+      ],
+      "password_hash": "",
+      "role": "viewer",
+      "updated": "2026-12-04 21:11:26",
+      "username": "steven"
+    },
     "tjaypee": {
       "created": "2026-11-20 23:53:59",
       "display_name": "TAN JAYPEE FERRER",
@@ -808,8 +853,8 @@
         "*"
       ],
       "password_hash": "",
-      "role": "viewer",
-      "updated": "2026-11-20 23:53:59",
+      "role": "operator",
+      "updated": "2026-11-23 04:51:51",
       "username": "tjaypee"
     },
     "verwin": {

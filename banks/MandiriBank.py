@@ -1214,7 +1214,7 @@ class MandiriBank(BankBase):
     # -----------------------------------------------------------------------
     # 💳 E-WALLET (not implemented)
     # -----------------------------------------------------------------------
-    def ewallet_transfer_flow(self, accnum: Any, amount: Any, ewallet_type: str = "dana", ticket_number=None):
+    def ewallet_transfer_flow(self, accnum: Any, amount: Any, ewallet_type: str = "dana", player_name=None, ticket_number=None):
         raise NotImplementedError("E-wallet transfers are not implemented for Mandiri Livin' yet.")
 
     # -----------------------------------------------------------------------

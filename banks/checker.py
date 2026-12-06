@@ -294,9 +294,14 @@ class ADBBankManager:
             "kaltimtara": "kaltimtara"
     }
 
-    def determine_bank_type(self, bank_name: str):
+    def determine_bank_type(self, bank_name: str, force_interbank: bool = False):
         if not bank_name: return None, None
         bl = bank_name.lower().strip()
+        if force_interbank:
+            if bl in self._INTERBANK: return "interbank", self._INTERBANK[bl]
+            for word in bl.split():
+                if word in self._INTERBANK: return "interbank", self._INTERBANK[word]
+            return "interbank", bank_name
         if bl in self._EWALLET: return "ewallet", bl
         if bl in ("bca", "bank central asia"): return "bca", "bca"
         if bl in self._INTERBANK: return "interbank", self._INTERBANK[bl]
@@ -304,11 +309,11 @@ class ADBBankManager:
             if word in self._INTERBANK: return "interbank", self._INTERBANK[word]
         return "interbank", bank_name
 
-    def execute_bank_transfer(self, username: str, bank_name: str, account_number: str, amount: str = "100000", website_name: Optional[str] = None, bca_password: str = "Bb789789") -> dict:
+    def execute_bank_transfer(self, username: str, bank_name: str, account_number: str, amount: str = "100000", website_name: Optional[str] = None, bca_password: str = "Bb789789", force_interbank: bool = False) -> dict:
         try:
             self.login_manager.set_credentials(username, bca_password)
             if not self.ensure_device_connected(): return {"success": False, "error": "Device offline"}
-            bank_type, specific = self.determine_bank_type(bank_name)
+            bank_type, specific = self.determine_bank_type(bank_name, force_interbank=force_interbank)
             if bank_type is None: return {"success": False, "error": "Unknown bank type"}
             self.log_message(f"Starting BCA {bank_type}/{specific} check for {username}")
             flow = {"ewallet": self.ewallet_transfer_flow, "bca": self.bank_transfer_flow, "interbank": self.interbank_transfer_flow}.get(bank_type)
@@ -343,33 +348,55 @@ class ADBBankManager:
 
     # ═══════════════ ERROR DETECTION (SPLIT FOR ACCURACY) ═══════════════
     
+    # Phrases are matched against ALL on-screen text (text + content-desc) taken from ONE hierarchy dump.
+    # The old code used  self.device(textContains=kw, caseSensitive=False)  -> `caseSensitive` is NOT a valid
+    # uiautomator2 selector argument (raises ReferenceError), the surrounding try/except swallowed it, so BOTH
+    # detectors silently returned False on every screen.
+    _INVALID_STRONG = (
+        "tidak ditemukan", "not found", "account not found", "beneficiary not found",
+        "tidak terdaftar", "rekening tidak valid", "invalid account", "nomor rekening salah",
+    )
+    _INVALID_WEAK = ("mohon periksa kembali", "data tidak sesuai")   # also appear inside generic error texts
+    _SYSTEM_ERROR_PHRASES = (
+        "terjadi kesalahan", "gagal memuat", "gagal melakukan", "silakan coba lagi", "silahkan coba lagi",
+        "mohon coba lagi", "coba lagi nanti", "system error", "network error", "something went wrong",
+        "try again", "tidak dapat diproses", "tidak ada koneksi", "koneksi internet", "no internet",
+        "sesi berakhir", "session expired", "timeout", "timed out",
+    )
+    # A node whose WHOLE text is one of these is an error title (bare words are too common inside normal text).
+    _SYSTEM_ERROR_EXACT = {"error", "gagal", "failed", "transaksi gagal", "transaction failed"}
+
+    def _screen_texts(self) -> list:
+        xml = self.get_current_xml()
+        if not xml: return []
+        try: root = ET.fromstring(xml)
+        except ET.ParseError: return []
+        out = []
+        for node in root.iter('node'):
+            for attr in ('text', 'content-desc'):
+                v = (node.get(attr) or '').strip().lower()
+                if v: out.append(v)
+        return out
+
     def _check_for_invalid_account(self) -> bool:
-        """Checks if the bank explicitly rejected the account number (e.g., Not Found)."""
-        keywords = [
-            "tidak ditemukan", "not found", "account not found", 
-            "beneficiary not found", "tidak terdaftar", "rekening tidak valid", 
-            "invalid account", "mohon periksa kembali", "data tidak sesuai",
-            "nomor rekening salah"
-        ]
-        try:
-            for kw in keywords:
-                if self.device(textContains=kw, caseSensitive=False).exists(timeout=0.3): return True
-        except Exception: pass
+        """Bank explicitly rejected the account number (e.g., Not Found)."""
+        texts = self._screen_texts()
+        if not texts: return False
+        blob = " | ".join(texts)
+        if any(k in blob for k in self._INVALID_STRONG): return True
+        if any(k in blob for k in self._INVALID_WEAK):
+            # weak phrases only count when nothing on screen says it is a system/network problem
+            return not (any(k in blob for k in self._SYSTEM_ERROR_PHRASES) or any(x in self._SYSTEM_ERROR_EXACT for x in texts))
         return False
 
     def _check_for_system_error(self) -> bool:
-        """Checks if the app threw a generic system/network/UI error (needs retry)."""
-        keywords = [
-            "terjadi kesalahan", "gagal memuat", "gagal melakukan", "koneksi", 
-            "silakan coba lagi", "system error", "network error", "timeout", 
-            "tidak dapat diproses", "gagal", "error", "failed", "try again",
-            "mohon coba lagi", "sesi berakhir"
-        ]
-        try:
-            for kw in keywords:
-                if self.device(textContains=kw, caseSensitive=False).exists(timeout=0.3): return True
-        except Exception: pass
-        return False
+        """Generic app/network error (needs retry -> SS ERROR)."""
+        texts = self._screen_texts()
+        if not texts: return False
+        blob = " | ".join(texts)
+        # A genuine 'account not found' popup may also contain 'gagal' - that is INVALID, not a system error.
+        if any(k in blob for k in self._INVALID_STRONG): return False
+        return any(k in blob for k in self._SYSTEM_ERROR_PHRASES) or any(x in self._SYSTEM_ERROR_EXACT for x in texts)
 
     def _extract_name_by_regex(self, transfer_type: str = "bca") -> Optional[str]:
         try:
@@ -602,7 +629,7 @@ class ADBBankManager:
 
     def interbank_transfer_flow(self, accnum, amount, username, website_name, bank_name):
         d = self.device; T = self.TIMEOUT; filename = f"{username}_error.jpg"
-        _EXTRA_TAB_BANKS = {"dmn", "danamon", "ocbc", "ocbc nisp", "permata", "sumut"}
+        _EXTRA_TAB_BANKS = {"dmn", "danamon", "ocbc", "ocbc nisp", "permata", "sumut", "dana"}
         try:
             if not self.ensure_transfer_menu(): raise Exception("Cannot reach transfer menu")
             
@@ -620,7 +647,7 @@ class ADBBankManager:
             search_field.click(); search_field.clear_text(); time.sleep(0.5); search_field.set_text(bank_name)
             time.sleep(0.8)
             
-            tabs = 3 if bank_name.lower() in _EXTRA_TAB_BANKS else 2
+            tabs = 3 if bank_name.lower().strip() in _EXTRA_TAB_BANKS else 2
 
             time.sleep(1.2)
 
@@ -995,6 +1022,18 @@ class BNICheckerFlow:
         while parent and not parent.info.get("clickable", False): parent = parent.parent()
         (parent if parent else elem).click()
 
+    def _invalid_result_or_raise(self, username: str, website_name: str, err: str) -> dict:
+        """The expected BNI screen never loaded. If the bank's own 'account not found' wording is on screen
+        that is an INVALID account; otherwise keep the old behaviour (raise -> SS ERROR / retry)."""
+        texts = self.manager._screen_texts()
+        blob = " | ".join(texts)
+        if blob and any(k in blob for k in ADBBankManager._INVALID_STRONG):
+            self.manager.log_message("❌ BNI: bank says account not found -> INVALID")
+            saved_path = self.manager.take_screenshot(f"{username}_INVALID.jpg", website_name)
+            self._back_to_menu()
+            return {"success": True, "name": "INVALID", "file": saved_path, "status": "INVALID"}
+        raise Exception(err)
+
     def bank_transfer_flow(self, accnum: str, username: str, website_name: str) -> dict:
         try:
             self.lm.ensure_session_alive()
@@ -1058,7 +1097,7 @@ class BNICheckerFlow:
             ok, _ = self.lm._smart_wait([
                 (lambda: self.d(text="Detail transfer").exists(), "Detail transfer"),
             ], timeout=self.profile.adapt(15), description="Detail transfer")
-            if not ok: raise Exception("Detail transfer screen not loaded")
+            if not ok: return self._invalid_result_or_raise(username, website_name, "Detail transfer screen not loaded")
             self.manager.log_message("✅ Reached Detail transfer screen")
 
             time.sleep(self.profile.grace(2.0))  # ✅ Extra delay before name extraction
@@ -1155,7 +1194,7 @@ class BNICheckerFlow:
                 (lambda: self.d(text=f"Top-up {name_display}").exists(), f"Top-up {name_display}"),
                 (lambda: self.d(resourceId="EWalletTopUpGatherBeneficiaryAccountName").exists(), "name rid"),
             ], timeout=self.profile.adapt(15), description="Top-up screen")
-            if not ok: raise Exception("Top-up screen not loaded")
+            if not ok: return self._invalid_result_or_raise(username, website_name, "Top-up screen not loaded")
             self.manager.log_message(f"✅ Reached Top-up {name_display} screen")
 
             time.sleep(self.profile.grace(2.0))  # ✅ Extra delay before name extraction
@@ -1165,6 +1204,10 @@ class BNICheckerFlow:
                 name = self._extract_ewallet_masked_name() or "UNKNOWN"
             else:
                 name = self._extract_name("ewallet") or "UNKNOWN"
+                if name == "UNKNOWN":
+                    # the name may just be slow to render - look once more before concluding INVALID
+                    time.sleep(self.profile.grace(2.5))
+                    name = self._extract_name("ewallet") or "UNKNOWN"
 
             if name == "UNKNOWN":
                 if is_ovo:
@@ -1294,7 +1337,7 @@ class BNICheckerFlow:
             ok, _ = self.lm._smart_wait([
                 (lambda: self.d(text="Detail transfer").exists(), "Detail transfer"),
             ], timeout=self.profile.adapt(15), description="Detail transfer")
-            if not ok: raise Exception("Detail transfer screen not loaded")
+            if not ok: return self._invalid_result_or_raise(username, website_name, "Detail transfer screen not loaded")
             self.manager.log_message("✅ Reached Detail transfer screen (Interbank)")
 
             time.sleep(self.profile.grace(2.0))  # ✅ Extra delay before name extraction
@@ -1370,10 +1413,30 @@ def shutdown_checker():
             _bni_persistent_manager = None
 
 # ═══════════════ PUBLIC API ROUTER (SMART CROSS-BANK ROUTING) ═══════════════
+def _matches_interbank_target(target: str, interbank_targets) -> bool:
+    """True when target is listed in interbank_targets (exact/token match, so
+    'dana' never matches 'danamon')."""
+    t = str(target or "").lower().strip()
+    if not t:
+        return False
+    if isinstance(interbank_targets, str):
+        interbank_targets = re.split(r"[,\n]+", interbank_targets)
+    words = {w for w in re.split(r"[^a-z0-9]+", t) if w}
+    for raw in interbank_targets or []:
+        name = str(raw or "").lower().strip()
+        if not name:
+            continue
+        name_words = {w for w in re.split(r"[^a-z0-9]+", name) if w}
+        if t == name or name in words or t in name_words:
+            return True
+    return False
+
 def process_check_job(job_data: dict, log_callback=None) -> dict:
     device_ip = job_data.get("device_ip")
     password = job_data.get("password", "Bb789789")
     target_bank = str(job_data.get("bank", "")).lower().strip()
+    interbank_targets = job_data.get("interbank_targets", []) or []
+    force_interbank = _matches_interbank_target(target_bank, interbank_targets)
     
     enabled_banks = job_data.get("enabled_banks", {"bca": False, "bni": False})
     bca_enabled = enabled_banks.get("bca", False)
@@ -1384,6 +1447,8 @@ def process_check_job(job_data: dict, log_callback=None) -> dict:
         else: print(f"📱 [Checker] {msg}")
             
     _log(f"🔍 Target: {target_bank.upper()} | BCA Enabled: {bca_enabled} | BNI Enabled: {bni_enabled}")
+    if force_interbank:
+        _log(f"🔀 Interbank override active for {target_bank.upper()}")
 
     app_to_use = None
     if target_bank in ["bca", "bank central asia"]:
@@ -1409,7 +1474,7 @@ def process_check_job(job_data: dict, log_callback=None) -> dict:
             result = manager.execute_bank_transfer(
                 username=job_data["username"], bank_name=job_data["bank"],
                 account_number=job_data["account_number"], amount="100000", 
-                website_name=job_data["website"]
+                website_name=job_data["website"], force_interbank=force_interbank
             )
             result["engine"] = "bca"
             return result
@@ -1422,7 +1487,7 @@ def process_check_job(job_data: dict, log_callback=None) -> dict:
             manager.login_manager.ensure_session_alive()
             flow = manager.bni_flow
             
-            if target_bank in ["dana", "ovo", "gopay", "linkaja", "shopeepay", "sakuku"]:
+            if target_bank in ["dana", "ovo", "gopay", "linkaja", "shopeepay", "sakuku"] and not force_interbank:
                 _log(f"🔀 Executing BNI E-Wallet flow ({target_bank})")
                 result = flow.ewallet_transfer_flow(
                     accnum=job_data["account_number"], username=job_data["username"],

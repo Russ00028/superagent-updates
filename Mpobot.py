@@ -366,6 +366,7 @@ CHECKER_CONFIG_FILE = get_shared_config_path('checker_config.json')
 checker_config = {
     "device_ip": "",
     "banks": {"bca": False, "bni": False},
+    "interbank_targets": ["dana"],
     "enabled": False
 }
 
@@ -422,7 +423,11 @@ def load_checker_config():
     if os.path.exists(CHECKER_CONFIG_FILE):
         try:
             with open(CHECKER_CONFIG_FILE, 'r') as f:
-                checker_config.update(json.load(f))
+                loaded = json.load(f)
+            checker_config.update(loaded)
+            if "interbank_targets" not in loaded:
+                checker_config["interbank_targets"] = ["dana"]
+                save_checker_config()
             # ✅ Match wd_agent's own auto-fix so both copies agree on
             # "enabled" even if the on-disk file is stale/hand-edited.
             if checker_config.get("device_ip") and not checker_config.get("enabled"):
@@ -683,7 +688,7 @@ available_devices = {
     f'Device{i}': {
         'ip': None,
         'banks': {
-            'BCA': {'enabled': False, 'ewallet': False, 'interbank': False, 'busy': False, 'source': ''},
+            'BCA': {'enabled': False, 'ewallet': False, 'interbank': False, 'use_device1_interbank': False, 'busy': False, 'source': ''},
             'BNI': {'enabled': False, 'ewallet': False, 'interbank': False, 'busy': False, 'source': ''},
             'BRI': {'enabled': False, 'ewallet': False, 'interbank': False, 'busy': False, 'password': 'Bb789789', 'source': ''},
             'MDR': {'enabled': False, 'ewallet': False, 'interbank': False, 'busy': False, 'source': ''},
@@ -1249,7 +1254,7 @@ class AutoWDServer:
                 'ip': '',
                 'name': '',
                 'banks': {
-                    'BCA': {'enabled': False, 'ewallet': False, 'interbank': False, 'name': '', 'source': '', 'password': '', 'pin': ''},
+                    'BCA': {'enabled': False, 'ewallet': False, 'interbank': False, 'use_device1_interbank': False, 'name': '', 'source': '', 'password': '', 'pin': ''},
                     'BNI': {'enabled': False, 'ewallet': False, 'interbank': False, 'name': '', 'source': '', 'password': '', 'pin': ''},
                     'BRI': {'enabled': False, 'ewallet': False, 'interbank': False, 'name': '', 'source': '', 'password': 'Bb789789', 'pin': ''},
                     'MDR': {'enabled': False, 'ewallet': False, 'interbank': False, 'name': '', 'source': '', 'password': '', 'pin': ''},
@@ -1514,8 +1519,14 @@ class AutoWDServer:
             self.log_message("ℹ️ Port 9222 already in use. Chrome is running — skipping launch.", "info")
             return True
 
+        # ✅ ALL SITES IN ONE CHROME INSTANCE
         URLS = [
             "https://mystic-river.launchframer.com/transactions/withdraw/list",
+            "http://127.0.0.1:9090/",           # Mystic (main tab)
+            "http://127.0.0.1:9090/macan",      # Macan
+            "http://127.0.0.1:9090/qqdewa",     # QQDewa
+            "http://127.0.0.1:9090/markisa",    # Markisa
+            "http://127.0.0.1:9090/sepuh",      # Sepuh
         ]
 
         profile_dir = os.path.join(
@@ -1530,11 +1541,14 @@ class AutoWDServer:
 
         cmd = [chrome_path, "--remote-debugging-port=9222", f"--user-data-dir={profile_dir}"] + URLS
 
-        self.log_message("🚀 Launching Chrome (single instance) with all tabs...", "info")
+        self.log_message("🚀 Launching Chrome (single instance with 6 tabs)...", "info")
+        for i, url in enumerate(URLS, 1):
+            self.log_message(f"   Tab {i}: {url}", "info")
         try:
             creation_flag = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
             subprocess.Popen(cmd, creationflags=creation_flag)
             time.sleep(5)
+            self.log_message("✅ Chrome launched with all sites! Use 'Switch Flow' to navigate between tabs.", "success")
             return True
         except Exception as e:
             self.log_message(f"❌ Failed to launch Chrome: {e}", "error")
@@ -1638,17 +1652,20 @@ class AutoWDServer:
     # ══════════════════════════════════════════════════════════════════════════
     # FLASK WEB SERVER
     # ══════════════════════════════════════════════════════════════════════════
-    def start_web_server(self):
+    def get_flask_app(self):
+        """
+        Create and configure Flask app with all routes.
+        Does NOT start the server - returns the configured app object.
+        
+        This allows server.py to get the app and run it in a separate process,
+        enabling code reloads without restarting the Flask server.
+        """
         if not FLASK_AVAILABLE:
             self.log_message("⚠️ Flask not available. pip install flask", "warning")
-            return
+            return None
         
         base_dir = _get_base_path()
         index_path = os.path.join(base_dir, 'ui', 'index.html')
-        if not self._is_port_free(WEB_PORT):
-            self.log_message(f"⚠️ Port {WEB_PORT} in use — freeing…", "warning")
-            self._kill_port_process(WEB_PORT)
-        
         app = Flask('mpoplay_autowd', template_folder=base_dir)
         
         # ── SECURITY: Flask Secret Key ──
@@ -2132,6 +2149,10 @@ class AutoWDServer:
             response.headers['Access-Control-Allow-Origin'] = '*'
             response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
             response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS, PUT, DELETE'
+            if response.mimetype in ('text/html', 'text/css', 'text/javascript', 'application/javascript'):
+                response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+                response.headers['Pragma'] = 'no-cache'
+                response.headers['Expires'] = '0'
             return response
 
         @app.route('/api/popups/verification', methods=['GET'])
@@ -2228,7 +2249,13 @@ class AutoWDServer:
         def mystic_dashboard():
             """Mystic/MPOPLAY dashboard"""
             if os.path.exists(index_path):
-                return flask_send_file(index_path)
+                response = flask_send_file(index_path)
+                # Prevent HTML caching - force browser to always fetch fresh HTML
+                # This ensures cache busters (panel.css?v=X) are always up to date
+                response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
+                response.headers['Pragma'] = 'no-cache'
+                response.headers['Expires'] = '0'
+                return response
             return f'<h1>Mystic dashboard not found at {index_path}</h1>', 404
 
         @app.route('/octopus_logo.png', methods=['GET'])
@@ -2531,7 +2558,7 @@ class AutoWDServer:
                     if 'name' in info: self.device_config[dn]['name'] = str(info['name']).strip()[:40]
                     for bank, settings in info.get('banks', {}).items():
                         if bank not in self.device_config[dn]['banks']: continue
-                        for key in ['enabled', 'ewallet', 'interbank']:
+                        for key in ['enabled', 'ewallet', 'interbank', 'use_device1_interbank']:
                             if key in settings: self.device_config[dn]['banks'][bank][key] = bool(settings[key])
                         if 'name' in settings: self.device_config[dn]['banks'][bank]['name'] = str(settings['name']).strip()[:40]
                         if 'source' in settings:
@@ -2818,7 +2845,7 @@ class AutoWDServer:
                 return _update_unavailable()
             try:
                 data = request.get_json(force=True, silent=True) or {}
-                kind = (data.get('kind') or 'code').lower()
+                kind = (data.get('kind') or 'full').lower()
 
                 check = updater.check_for_update(log_fn=_update_log)
                 if not check.get('success'):
@@ -2956,7 +2983,7 @@ class AutoWDServer:
             if request.method == 'OPTIONS': return '', 204
 
             cfg_path = os.path.join(_get_base_path(), 'config', 'bot_config.json')
-            default_template = 'DONE MANUAL - MANUAL BOT - WD USE {BANK} ({DEVICE}) - {STATUS}'
+            default_template = 'WD USE {BANK} ({DEVICE}) - {STATUS}'
 
             def read_config():
                 if os.path.exists(cfg_path):
@@ -3555,6 +3582,15 @@ class AutoWDServer:
                     'bca': bool(data.get('banks', {}).get('bca', False)),
                     'bni': bool(data.get('banks', {}).get('bni', False))
                 }
+                if data.get('interbank_targets') is not None:
+                    raw_targets = data.get('interbank_targets')
+                    if isinstance(raw_targets, str):
+                        raw_targets = [x.strip() for x in re.split(r'[,\n]+', raw_targets) if x.strip()]
+                    checker_config['interbank_targets'] = []
+                    for t in (raw_targets or []):
+                        t = str(t or '').lower().strip()
+                        if t and t not in checker_config['interbank_targets']:
+                            checker_config['interbank_targets'].append(t)
                 checker_config['enabled'] = bool(checker_config['device_ip'] and any(checker_config['banks'].values()))
                 save_checker_config()
                 if WD_AGENT_AVAILABLE:
@@ -4146,6 +4182,33 @@ class AutoWDServer:
         except Exception as e:
             self.log_message(f"SEPUHPLAY integration failed: {e}", "error")
 
+        # Store app reference for external access
+        self._flask_app = app
+        
+        # Return the configured app (don't start server)
+        return app
+
+    def start_web_server(self):
+        """
+        Start Flask web server in a separate thread.
+        Uses get_flask_app() to get the configured app, then starts the server.
+        Maintains backward compatibility with the old monolithic approach.
+        """
+        if not FLASK_AVAILABLE:
+            self.log_message("⚠️ Flask not available. pip install flask", "warning")
+            return
+        
+        # Port cleanup
+        if not self._is_port_free(WEB_PORT):
+            self.log_message(f"⚠️ Port {WEB_PORT} in use — freeing…", "warning")
+            self._kill_port_process(WEB_PORT)
+        
+        # Get the configured Flask app
+        app = self.get_flask_app()
+        if not app:
+            self.log_message("❌ Failed to create Flask app", "error")
+            return
+
         def run_server():
             import logging
             logging.getLogger('werkzeug').setLevel(logging.ERROR)
@@ -4538,15 +4601,26 @@ class AutoWDServer:
         return None
 
     def prepare_device_info(self, device_name, target_bank, device):
-        bank_class_map = {
-            ('Device1', 'BCA'): 'BCABank',
-            **{(f'Device{i}', 'BCA'): 'BCABank2' for i in range(2, 7)},
-            **{(f'Device{i}', 'BNI'): 'BNIBank' for i in range(1, 7)},
-            **{(f'Device{i}', 'BRI'): 'BRIBank' for i in range(1, 7)},
-            **{(f'Device{i}', 'MDR'): 'MandiriBank' for i in range(1, 7)},
-            **{(f'Device{i}', 'DNM'): 'DNMbank' for i in range(1, 7)},
-        }
-        bank_class_name = bank_class_map.get((device_name, target_bank))
+        # Default bank class mapping
+        bank_class_name = None
+        
+        if target_bank == 'BCA':
+            if device_name == 'Device1':
+                bank_class_name = 'BCABank'
+            else:
+                # Device 2+: Check if they want to use Device1's interbank flow
+                bc = device['banks'].get('BCA', {})
+                use_device1_interbank = bc.get('use_device1_interbank', False)
+                bank_class_name = 'BCABank' if use_device1_interbank else 'BCABank2'
+        elif target_bank == 'BNI':
+            bank_class_name = 'BNIBank'
+        elif target_bank == 'BRI':
+            bank_class_name = 'BRIBank'
+        elif target_bank == 'MDR':
+            bank_class_name = 'MandiriBank'
+        elif target_bank == 'DNM':
+            bank_class_name = 'DNMbank'
+        
         if not bank_class_name:
             self.log_message(f"No bank mapping for {device_name}/{target_bank}", "error")
             return None
@@ -4830,7 +4904,7 @@ class AutoWDServer:
                             device_display = device_label
                         
                         # Get remark template from config (no parentheses around device)
-                        remark_template = self.config.get('auto_remark_template', 'DONE MANUAL - MANUAL BOT - WD USE {BANK} {DEVICE} - {STATUS}')
+                        remark_template = self.config.get('auto_remark_template', 'WD USE {BANK} {DEVICE} - {STATUS}')
                         remark_text = remark_template.replace('{BANK}', bank_type.upper()).replace('{DEVICE}', device_display).replace('{STATUS}', 'CANCELLED')
                         
                         self.log_message(f"📝 Queuing auto-remark for cancelled {ticket_number}: {remark_text}", "info")
@@ -4866,7 +4940,7 @@ class AutoWDServer:
                             device_display = device_label
                         
                         # Get remark template from config (no parentheses around device)
-                        remark_template = self.config.get('auto_remark_template', 'DONE MANUAL - MANUAL BOT - WD USE {BANK} {DEVICE} - {STATUS}')
+                        remark_template = self.config.get('auto_remark_template', 'WD USE {BANK} {DEVICE} - {STATUS}')
                         error_snippet = str(e)[:30].replace('\n', ' ')
                         remark_text = remark_template.replace('{BANK}', bank_type.upper()).replace('{DEVICE}', device_display).replace('{STATUS}', f'FAILED ({error_snippet})')
                         
@@ -6476,7 +6550,14 @@ class AutoWDServer:
                     
                     verified = self._mark_set_remark(row, remark_text)
                     tx_note = ""
-                    if tx_data:
+                    # ✅ Only scrape/send tickets whose status on the website is SUCCESS.
+                    # Anything else (pending, failure, cancelled…) still gets its remark marked,
+                    # but is NOT added to Transactions and NOT queued for auto send.
+                    site_status = str(tx_data[11]).strip().upper() if tx_data and len(tx_data) > 11 else ""
+                    if tx_data and site_status != "SUCCESS":
+                        tx_note = f" · status is '{site_status or 'unknown'}' (not SUCCESS) — not added to Transactions, not sent"
+                        self.log_message(f"⏭️ {t}: website status '{site_status or 'unknown'}' is not SUCCESS — skipped scrape/send", "info")
+                    elif tx_data:
                         try:
                             # queue for AUTO SEND only once the DONE MANUAL remark is confirmed on the site
                             res = self._mark_add_to_transactions(tx_data, remark_text, queue_it=bool(verified))
