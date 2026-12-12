@@ -2234,6 +2234,24 @@ class AutoWDServer:
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
 
+        @bp.route('/api/sheet/status', methods=['GET', 'OPTIONS'])
+        def api_sheet_status():
+            """Return Google Sheet logging health and pending queue status."""
+            if request.method == 'OPTIONS': return '', 204
+            try:
+                import sheet_logger as _sl
+                pending, max_pending, total_sent, total_failed = _sl.get_pending_status(_sheet_cfg_path())
+                return jsonify({
+                    'success': True,
+                    'pending_count': pending,
+                    'max_pending_ever': max_pending,
+                    'total_sent': total_sent,
+                    'total_failed': total_failed,
+                    'enabled': _sl.read_config(_sheet_cfg_path()).get('enabled', False)
+                })
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @bp.route('/api/browser/open', methods=['POST', 'OPTIONS'])
         def api_browser_open():
             if request.method == 'OPTIONS': return '', 204
@@ -4397,6 +4415,13 @@ class AutoWDServer:
             self.log_message("❌ Cannot start monitoring — browser not connected", "error")
             return
         self.is_monitoring = True
+        # Health check Google Sheet connection on startup
+        try:
+            import sheet_logger
+            sheet_logger.validate_connection(_shared_config_path('sheet_config.json'), 
+                                            log=lambda m: self.log_message(m, "info"))
+        except Exception as e:
+            self.log_message(f"⚠️  Sheet health check skipped: {e}", "warning")
         self.log_message("🚀 Monitoring started", "success")
         self.monitoring_loop()
 

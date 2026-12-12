@@ -2126,6 +2126,12 @@ class ModernWithdrawalMonitor:
                 return
             self.is_monitoring = True
         self._monitor_stop_event.clear()
+        # Health check Google Sheet connection on startup
+        try:
+            import sheet_logger
+            sheet_logger.validate_connection(self.sheet_config_path(), log=log)
+        except Exception as e:
+            log(f"⚠️  Sheet health check skipped: {e}", "warning")
         threading.Thread(target=self._monitoring_loop,
                          daemon=True, name="monitor").start()
         log("▶️  Monitoring started", "success")
@@ -3019,6 +3025,25 @@ class ModernWithdrawalMonitor:
                                 "error": res.get('error', '')})
             except ValueError as e:
                 return jsonify({"success": False, "error": str(e)}), 400
+            except Exception as e:
+                return jsonify({"success": False, "error": str(e)}), 500
+
+        @bp.route("/api/sheet/status", methods=["GET", "OPTIONS"])
+        def api_sheet_status():
+            """Return Google Sheet logging health and pending queue status."""
+            if request.method == "OPTIONS":
+                return '', 204
+            try:
+                import sheet_logger as _sl
+                pending, max_pending, total_sent, total_failed = _sl.get_pending_status(_sheet_path())
+                return jsonify({
+                    "success": True,
+                    "pending_count": pending,
+                    "max_pending_ever": max_pending,
+                    "total_sent": total_sent,
+                    "total_failed": total_failed,
+                    "enabled": _sl.read_config(_sheet_path()).get("enabled", False)
+                })
             except Exception as e:
                 return jsonify({"success": False, "error": str(e)}), 500
 
