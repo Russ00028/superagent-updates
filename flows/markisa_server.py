@@ -4370,6 +4370,7 @@ class AutoWDServer:
                     pass
                 self.driver.get(self.target_url)
                 self.wait_for_page_load(timeout=15)
+                self._dismiss_announcement_popup()  # ← Dismiss any announcement popups
                 self.log_message("✅ Navigated existing tab to withdraw/list.", "success")
             self._withdraw_list_handle = self.driver.current_window_handle
             self.log_message("✅ Connected — withdraw/list tab locked in.", "success")
@@ -4378,6 +4379,19 @@ class AutoWDServer:
             self.log_message(f"❌ Browser connection failed: {e}", "error")
             self.driver = None
             return False
+
+    def _dismiss_announcement_popup(self):
+        """Dismiss announcement/maintenance popups that block the UI."""
+        try:
+            # Look for the announcement popup button: id="announcementPopupAckBtn"
+            btn = self.driver.find_elements("id", "announcementPopupAckBtn")
+            if btn:
+                self.log_message("🔔 Found announcement popup, dismissing...", "info")
+                btn[0].click()
+                time.sleep(0.5)  # Wait for popup to close
+                self.log_message("✅ Announcement popup dismissed", "success")
+        except Exception:
+            pass  # Popup not found is fine, continue normally
 
     def _ensure_on_withdraw_list_tab(self):
         if not self.driver:

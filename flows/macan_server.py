@@ -1219,9 +1219,23 @@ class MacanWDServer:
             self.driver = webdriver.Chrome(options=opts)
             self.driver.get(self.target_url)
             time.sleep(3)
+            self._dismiss_announcement_popup()  # ← Dismiss any announcement popups
             self.log_message("✅ MACAN connected to Chrome!", "success"); return True
         except Exception as e:
             self.log_message(f"❌ MACAN browser: {e}", "error"); return False
+
+    def _dismiss_announcement_popup(self):
+        """Dismiss announcement/maintenance popups that block the UI."""
+        try:
+            # Look for the announcement popup button: id="announcementPopupAckBtn"
+            btn = self.driver.find_elements("id", "announcementPopupAckBtn")
+            if btn:
+                self.log_message("🔔 Found announcement popup, dismissing...", "info")
+                btn[0].click()
+                time.sleep(0.5)  # Wait for popup to close
+                self.log_message("✅ Announcement popup dismissed", "success")
+        except Exception:
+            pass  # Popup not found is fine, continue normally
 
     def start_monitoring(self):
         if not self.connect_to_browser(): return

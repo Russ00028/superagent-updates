@@ -2111,6 +2111,7 @@ class ModernWithdrawalMonitor:
             while time.time() < deadline:
                 if self.driver.execute_script("return document.readyState") == "complete":
                     log(f"✅ Page loaded: {self.target_url}", "success")
+                    self._dismiss_announcement_popup()  # ← Dismiss any announcement popups
                     return True
                 time.sleep(0.3)
             log(f"⏱️  Page load timeout, continuing anyway", "warning")
@@ -2118,6 +2119,19 @@ class ModernWithdrawalMonitor:
         except Exception as e:
             log(f"❌ _navigate_target: {e}", "error")
             return False
+
+    def _dismiss_announcement_popup(self) -> None:
+        """Dismiss announcement/maintenance popups that block the UI."""
+        try:
+            # Look for the announcement popup button: id="announcementPopupAckBtn"
+            btn = self.driver.find_elements("id", "announcementPopupAckBtn")
+            if btn:
+                log("🔔 Found announcement popup, dismissing...", "info")
+                btn[0].click()
+                time.sleep(0.5)  # Wait for popup to close
+                log("✅ Announcement popup dismissed", "success")
+        except Exception:
+            pass  # Popup not found is fine, continue normally
 
     def start_monitoring(self) -> None:
         with self._monitor_lock:
