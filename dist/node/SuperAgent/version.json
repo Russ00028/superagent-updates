@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.5",
-    "released":  "2025-01-10",
-    "notes":  "v2.4.5 - Bug fixes: Fixed bulk withdrawal approval logic for consecutive 'can Withdraw?' questions. Screenshot alerts no longer break bulk approvals. UI files now properly update across all PCs.",
+    "version":  "2.4.9",
+    "released":  "2026-12-04",
+    "notes":  "v2.4.9 - Critical Fix: OBSCURE and HOLD notes now always use MANUAL BOT approval only, never MPAY. Respects 'Hold notes - how to approve' config (Manual or Automatic mode), but ensures these special note types are never auto-approved with MPAY payment method.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/code-update.zip",
-                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.9/code-update.zip",
+                 "sha256":  "9c2fd36d8b730a7580e5d7515f58611d165e4662e83a8676f783e0d666d7f67a"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/superagentv2-full.zip",
-                 "sha256":  "2D2BA846CA6B20D5DEAFBA3A0FE0EF6194835BE1530DDF41FFB24AB56313CE91"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.9/superagentv2-full.zip",
+                 "sha256":  "855435ad3c50c791851fd2c258cc808d31d3e87d069566b1515fcf41a2144b7c"
              }
 }

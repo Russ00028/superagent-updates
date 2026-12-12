@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.8",
+    "version":  "2.4.9",
     "released":  "2026-12-04",
-    "notes":  "v2.4.8 - Announcement Popup Auto-Dismissal: Automatically dismisses maintenance/announcement popups that block scraping. Clicks 'I Agree/Saya Setuju' button on page load.",
+    "notes":  "v2.4.9 - Critical Fix: OBSCURE and HOLD notes now always use MANUAL BOT approval only, never MPAY. Respects 'Hold notes - how to approve' config (Manual or Automatic mode), but ensures these special note types are never auto-approved with MPAY payment method.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/code-update.zip",
-                 "sha256":  "51b841fad5f974d71bed5689da3984653b7d743831aac18ea0e9f9b63d21bf9c"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.9/code-update.zip",
+                 "sha256":  "9c2fd36d8b730a7580e5d7515f58611d165e4662e83a8676f783e0d666d7f67a"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/superagentv2-full.zip",
-                 "sha256":  "4a86dcfac6695b312e79e0a8e1745abea1e8ed4ad03a80e41a87a68ec8f1452a"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.9/superagentv2-full.zip",
+                 "sha256":  "855435ad3c50c791851fd2c258cc808d31d3e87d069566b1515fcf41a2144b7c"
              }
 }
