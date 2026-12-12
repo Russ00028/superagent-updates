@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.7",
+    "version":  "2.4.8",
     "released":  "2026-12-04",
-    "notes":  "v2.4.7 - Google Sheets v4.0: Fix duplicate entries, eliminate config caching, add detailed logging, deduplication check, health checks, monitoring. Prevents manual+auto entry duplicates.",
+    "notes":  "v2.4.8 - Announcement Popup Auto-Dismissal: Automatically dismisses maintenance/announcement popups that block scraping. Clicks 'I Agree/Saya Setuju' button on page load.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.7/code-update.zip",
-                 "sha256":  "65e588353f648463b04ccc23a6219c534ff83b09dda502d07e05997978ed2b25"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/code-update.zip",
+                 "sha256":  "PENDING_BUILD"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.7/superagentv2-full.zip",
-                 "sha256":  "ec03fb6341a75dff5ea9724d57625c4284c43440339dafe686b5228aa686675d"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/superagentv2-full.zip",
+                 "sha256":  "PENDING_BUILD"
              }
 }
