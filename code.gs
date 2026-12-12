@@ -92,11 +92,11 @@ function doPost(e) {
     }
     var amtCell = sh.getRange(row, col);
     if (success) {
-      amtCell.setNumberFormat(NUM_FORMAT);                         // reset any leftover text ('@') format
+      // ✅ INPUT ONLY: No format changes - just write the value
       amtCell.setValue(C.SUCCESS_NEGATIVE ? -amount : amount);     // a real number, so your totals still add up
     } else {
-      amtCell.setNumberFormat('@');                                // text, so "-50,000-" is never read as a number/formula
-      amtCell.setValue(fmtText_(C.FAILED_TEXT, amount));           // text is ignored by SUM; reason is in the _BOTLOG tab
+      // ✅ INPUT ONLY: No format changes - just write the value
+      amtCell.setValue(fmtText_(C.FAILED_TEXT, amount));           // text as configured, reason is in the _BOTLOG tab
     }
     SpreadsheetApp.flush();
     if (upgrade) {
@@ -115,7 +115,7 @@ function doPost(e) {
         feeRow = nextFreeRow_(sh, C2);
         fillRow_(sh, ss, C, feeRow, '-', col);
         var feeCell = sh.getRange(feeRow, col);
-        feeCell.setNumberFormat(NUM_FORMAT);                        // reset any leftover text format
+        // ✅ INPUT ONLY: No format changes - just write the value
         feeCell.setValue(-fee);
         SpreadsheetApp.flush();
         logRow_(log, {ticket: ticket + '-FEE', user: '-', amount: String(fee), device_key: p.device_key}, 'FEE', col, feeRow, 'BIAYA');
