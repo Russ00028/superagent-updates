@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.6",
-    "released":  "2026-12-07",
-    "notes":  "v2.4.6 - UI cache buster update + Teams screenshot robustness + wait/hold handling + payout-source fallback. Forces complete cache refresh across all installations.",
+    "version":  "2.4.7",
+    "released":  "2026-12-04",
+    "notes":  "v2.4.7 - Google Sheets v4.0: Fix duplicate entries, eliminate config caching, add detailed logging, deduplication check, health checks, monitoring. Prevents manual+auto entry duplicates.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.6/code-update.zip",
-                 "sha256":  "23937504dd0941766fa8dacaca7c7d61db5cb405dd697a4e989cd2ed9dbb8557"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.7/code-update.zip",
+                 "sha256":  "PENDING_BUILD"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.6/superagentv2-full.zip",
-                 "sha256":  "fea2ca39d795b2aca077554e5df7fc42f09e40bc37ba3abfca59a16fde083790"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.7/superagentv2-full.zip",
+                 "sha256":  "PENDING_BUILD"
              }
 }
