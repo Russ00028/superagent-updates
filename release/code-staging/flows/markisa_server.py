@@ -441,6 +441,7 @@ CHECKER_CONFIG_FILE = _shared_config_path('checker_config.json')
 checker_config = {
     "device_ip": "",
     "banks": {"bca": False, "bni": False},
+    "interbank_targets": ["dana"],
     "enabled": False
 }
 
@@ -1177,7 +1178,7 @@ class AutoWDServer:
         os.makedirs(self._data_dir, exist_ok=True)
         self.initial_refresh_done = False
         self.transaction_status = {}
-        self.chrome_debug_port = 9224
+        self.chrome_debug_port = 9222  # ✅ UNIFIED: Shared port for all sites
         
         self.chrome_user_data_dir = os.path.join(
             os.environ.get('APPDATA', os.path.expanduser('~')),
@@ -1538,17 +1539,17 @@ class AutoWDServer:
 
     
     def open_browser(self):
-        if not self._is_port_free(self.chrome_debug_port):
-            self.log_message(f"ℹ️ Port {self.chrome_debug_port} already in use. Chrome is running — skipping launch.", "info")
+        # ✅ UNIFIED: Use shared Chrome instance on port 9222 (started by Mpobot.py)
+        chrome_port = 9222  # Shared port for all sites
+        
+        if not self._is_port_free(chrome_port):
+            self.log_message(f"ℹ️ Port {chrome_port} already in use. Chrome is running — use 'Switch Flow' button", "info")
+            self.chrome_debug_port = chrome_port  # Update to shared port
             return True
-
-        URLS = [
-            self.target_url,
-        ]
 
         profile_dir = os.path.join(
             os.environ.get('APPDATA', os.path.expanduser('~')),
-            'MARKISA_AUTO_WD', 'ChromeProfile'
+            'MPOPLAY_AUTO_WD', 'ChromeProfile'  # Use shared profile
         )
         os.makedirs(profile_dir, exist_ok=True)
 
@@ -1556,18 +1557,23 @@ class AutoWDServer:
         if not os.path.exists(chrome_path):
             chrome_path = "chrome"
 
-        cmd = [chrome_path, f"--remote-debugging-port={self.chrome_debug_port}", f"--user-data-dir={profile_dir}"] + URLS
+        URLS = [
+            "http://127.0.0.1:9090/markisa",
+        ]
 
-        self.log_message("🚀 Launching Chrome (single instance) with all tabs...", "info")
+        cmd = [chrome_path, f"--remote-debugging-port={chrome_port}", f"--user-data-dir={profile_dir}"] + URLS
+
+        self.log_message("🚀 Launching shared Chrome (single instance with all sites)...", "info")
         try:
             creation_flag = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
             subprocess.Popen(cmd, creationflags=creation_flag)
             for i in range(30):                      # wait up to 30s for the debug port
                 time.sleep(1) 
-                if not self._is_port_free(self.chrome_debug_port):
-                    self.log_message(f"✅ Chrome debug port {self.chrome_debug_port} is up ({i+1}s)", "success")
+                if not self._is_port_free(chrome_port):
+                    self.log_message(f"✅ Chrome debug port {chrome_port} is up ({i+1}s)", "success")
+                    self.chrome_debug_port = chrome_port  # Update to shared port
                     return True
-            self.log_message(f"❌ Chrome started but port {self.chrome_debug_port} never opened (another Chrome using this profile?)", "error")
+            self.log_message(f"❌ Chrome started but port {chrome_port} never opened", "error")
             return False
         except Exception as e:
             self.log_message(f"❌ Failed to launch Chrome: {e}", "error")
@@ -2674,6 +2680,15 @@ class AutoWDServer:
                     'bca': bool(data.get('banks', {}).get('bca', False)),
                     'bni': bool(data.get('banks', {}).get('bni', False))
                 }
+                if data.get('interbank_targets') is not None:
+                    raw_targets = data.get('interbank_targets')
+                    if isinstance(raw_targets, str):
+                        raw_targets = [x.strip() for x in re.split(r'[,\n]+', raw_targets) if x.strip()]
+                    checker_config['interbank_targets'] = []
+                    for t in (raw_targets or []):
+                        t = str(t or '').lower().strip()
+                        if t and t not in checker_config['interbank_targets']:
+                            checker_config['interbank_targets'].append(t)
                 checker_config['enabled'] = bool(checker_config['device_ip'] and any(checker_config['banks'].values()))
                 save_checker_config()
                 if WD_AGENT_AVAILABLE:
@@ -3400,7 +3415,7 @@ class AutoWDServer:
             if u is None: return _update_unavailable()
             try:
                 data = request.get_json(force=True, silent=True) or {}
-                kind = (data.get('kind') or 'code').lower()
+                kind = (data.get('kind') or 'full').lower()
                 check = u.check_for_update(log_fn=_update_log)
                 if not check.get('success'):
                     return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400

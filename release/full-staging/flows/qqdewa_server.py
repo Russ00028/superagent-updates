@@ -193,7 +193,7 @@ except Exception:
 # ══════════════════════════════════════════════════════════════════════════════
 CONFIG = {
     "server_port":                 9090,
-    "chrome_debug_port":           8923,
+    "chrome_debug_port":           9222,  # ✅ UNIFIED: Shared port for all sites
     "session_lifetime_hours":      8,
     "log_buffer_size":             2000,
     "max_retry_depth":             3,
@@ -2014,12 +2014,31 @@ class ModernWithdrawalMonitor:
         return next((p for p in paths if os.path.exists(p)), None)
 
     def open_browser(self) -> bool:
+        # ✅ UNIFIED: Use shared Chrome instance on port 9222 (started by Mpobot.py)
+        chrome_port = 9222  # Shared port for all sites
+        
         exe = self._chrome_exe()
         if not exe:
             log("❌ Chrome not found", "error")
             return False
-        udd = r"C:\QQDewaChromeProfile" if sys.platform == "win32" else "/tmp/qqdewa_chrome_profile"
-        cmd = f'"{exe}" --remote-debugging-port={self.chrome_debug_port} --user-data-dir="{udd}"'
+        
+        # Check if Chrome is already running on shared port
+        try:
+            import urllib.request
+            urllib.request.urlopen(f"http://127.0.0.1:{chrome_port}/json/version", timeout=2)
+            log(f"✅ Chrome already running on port {chrome_port}", "info")
+            self.chrome_debug_port = chrome_port  # Update port to shared
+            return True
+        except:
+            pass
+        
+        # Chrome not running, launch it on shared port with unified profile
+        # ✅ USE SHARED MPOPLAY PROFILE (not site-specific)
+        appdata = os.environ.get("APPDATA", os.path.expanduser("~"))
+        udd = os.path.join(appdata, "MPOPLAY_AUTO_WD", "ChromeProfile")
+        os.makedirs(udd, exist_ok=True)
+        
+        cmd = f'"{exe}" --remote-debugging-port={chrome_port} --user-data-dir="{udd}"'
         try:
             si = cf = None
             if sys.platform == "win32":
@@ -2028,7 +2047,9 @@ class ModernWithdrawalMonitor:
                 si.wShowWindow = 0
                 cf = subprocess.CREATE_NO_WINDOW
             subprocess.Popen(cmd, shell=True, startupinfo=si, creationflags=cf or 0)
-            log(f"🌐 Chrome launched on port {self.chrome_debug_port}", "success")
+            log(f"🌐 Chrome launched on port {chrome_port} (shared profile)", "success")
+            time.sleep(5)  # Give Chrome time to fully start
+            self.chrome_debug_port = chrome_port  # Update port to shared
             return True
         except Exception as e:
             log(f"❌ open_browser: {e}", "error")
@@ -2084,12 +2105,15 @@ class ModernWithdrawalMonitor:
 
     def _navigate_target(self) -> bool:
         try:
+            log(f"🌐 Navigating to: {self.target_url}", "info")
             self.driver.get(self.target_url)
             deadline = time.time() + CONFIG["selenium_page_load_timeout"]
             while time.time() < deadline:
                 if self.driver.execute_script("return document.readyState") == "complete":
-                    break
+                    log(f"✅ Page loaded: {self.target_url}", "success")
+                    return True
                 time.sleep(0.3)
+            log(f"⏱️  Page load timeout, continuing anyway", "warning")
             return True
         except Exception as e:
             log(f"❌ _navigate_target: {e}", "error")
