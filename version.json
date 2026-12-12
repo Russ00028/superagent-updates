@@ -4,10 +4,10 @@
     "notes":  "v2.4.8 - Announcement Popup Auto-Dismissal: Automatically dismisses maintenance/announcement popups that block scraping. Clicks 'I Agree/Saya Setuju' button on page load.",
     "code":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/code-update.zip",
-                 "sha256":  "PENDING_BUILD"
+                 "sha256":  "51b841fad5f974d71bed5689da3984653b7d743831aac18ea0e9f9b63d21bf9c"
              },
     "full":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.8/superagentv2-full.zip",
-                 "sha256":  "PENDING_BUILD"
+                 "sha256":  "4a86dcfac6695b312e79e0a8e1745abea1e8ed4ad03a80e41a87a68ec8f1452a"
              }
 }
