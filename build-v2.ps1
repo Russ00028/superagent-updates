@@ -167,12 +167,13 @@ if (Test-Path "utils") {
 }
 
 # Copy shared panel assets (CSS/JS)
-if (Test-Path "assets") {
+$assetsPath = Join-Path $root "assets"
+if (Test-Path $assetsPath) {
     New-Item -ItemType Directory -Force "$dist\assets" | Out-Null
-    Copy-Item "assets\*" "$dist\assets\" -Force
-    Write-Host "  � assets/ (shared panel css/js)" -ForegroundColor Green
+    Copy-Item "$assetsPath\*" "$dist\assets\" -Force
+    Write-Host "  ✅ assets/ (panel.css, panel.js, devices-pro.js, etc.)" -ForegroundColor Green
 } else {
-    Write-Host "  ? MISSING: assets folder" -ForegroundColor Yellow
+    Write-Host "  ⚠ MISSING: assets folder at $assetsPath" -ForegroundColor Yellow
 }
 
 # Copy banks
