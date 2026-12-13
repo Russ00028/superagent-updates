@@ -296,6 +296,21 @@ def _note_auto_mode(ticket_id) -> bool:
     except Exception:
         return False
 
+# Sites whose approver has a real MANUAL BOT mode (remark + device payout). Every other site's approver can only
+# click a bank_method_map channel (MPay etc.), so HOLD / OBSCURE tickets there are NEVER clicked by the bot:
+# they stay for a person to approve on the website.
+_MANUAL_BOT_SITES = ("mystic", "persikwin")
+
+def _hold_site_needs_human(ticket_id) -> bool:
+    try:
+        site_id, _ = _split_ticket(ticket_id)
+        if site_id in _MANUAL_BOT_SITES:
+            return False
+        return (_remark_override.get(ticket_id) == HOLD_NOTE_REMARK
+                or str(_bank_method_override.get(ticket_id, "")).lower() == "manual")
+    except Exception:
+        return False
+
 # ═══════════════ MULTI-SITE REGISTRY ═══════════════
 # Every backoffice the bot talks to lives here. Add a new site by adding a
 # new key — nothing else needs a new global. "enabled": False means the
@@ -2797,6 +2812,9 @@ def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
     aa_min, aa_max = _nekatwin_channel_range(cfg, channel_code)
     override = _human_approved_range_override(site_id, info.get("tags", [])) and not _is_note_ticket(info.get("tags", []))
     will_click = bool(ticket_uuid and in_bank_map and (override or aa_min <= amount <= aa_max))
+    if will_click and _hold_site_needs_human(ticket_id):
+        will_click = False
+        logger.warning(f"  ✋ [MANUAL UI] HOLD/OBSCURE {ticket_id} ({username}): NOT clicking the website (would use '{channel_code or 'MPay'}'). Approve it MANUALLY on the {site_id} website.")
     if will_click:
         _ok, _why = _mystic_source_precheck(ticket_id, bank_str, cfg=cfg, bank_name=bank_name)
         if not _ok:
@@ -2986,7 +3004,7 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
             _chan = _resolve_channel_code_for_site(_sid, _cfg, _bank, ticket_id)
             _amin, _amax = _nekatwin_channel_range(_cfg, _chan)
             _override = _human_approved_range_override(_sid, tags) and not _is_note_ticket(tags)
-            _will_queue = (_bank in {k.lower() for k in _bank_map}) and (_override or _amin <= amount <= _amax)
+            _will_queue = (_bank in {k.lower() for k in _bank_map}) and (_override or _amin <= amount <= _amax) and not _hold_site_needs_human(ticket_id)
     if _will_queue:
         _ok, _why = _mystic_source_precheck(ticket_id, bank_str, cfg=_cfg)
         if not _ok:
@@ -3008,17 +3026,13 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
             in_bank_map = bank_name in {k.lower() for k in bank_map}
             override = _human_approved_range_override(site_id, tags) and not _is_note_ticket(tags)
             in_range = override or (aa_min <= amount <= aa_max)
-            if in_bank_map and in_range:
-                # CRITICAL FIX: OBSCURE and HOLD notes must NEVER use MPAY
-                # They must always use MANUAL BOT approval only, respecting the "Hold notes - how to approve" config
-                if _is_note_ticket(tags):
-                    logger.warning(f"  🚫 [DualGate] {ticket_id} ({username}) is OBSCURE/HOLD note — BLOCKED from MPAY. Must use MANUAL BOT only (respecting 'Hold notes - how to approve' config).")
-                else:
-                    approve_queue.put({"type": "direct_approve", "ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username, "bank_str": bank_str, "amount": amount, "skip_range": override})
-                    logger.info(f"  🚀 [DualGate] Queuing website click: {ticket_id} ({username}) bank='{bank_name}' channel='{channel_code or '-'}' amount={amount} (allowed range {aa_min}-{aa_max})")
+            if in_bank_map and in_range and not _hold_site_needs_human(ticket_id):
+                approve_queue.put({"type": "direct_approve", "ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username, "bank_str": bank_str, "amount": amount, "skip_range": override})
+                logger.info(f"  🚀 [DualGate] Queuing website click: {ticket_id} ({username}) bank='{bank_name}' channel='{channel_code or '-'}' amount={amount} (allowed range {aa_min}-{aa_max})")
             else:
                 reasons = []
                 if not in_bank_map: reasons.append(f"bank '{bank_name}' not in bank_method_map")
+                if _hold_site_needs_human(ticket_id): reasons.append("HOLD/OBSCURE is never auto-clicked (no MPay) - approve it MANUALLY on the website")
                 if not in_range: reasons.append(f"amount {amount} outside {aa_min}-{aa_max}" + (f" for channel '{channel_code}'" if channel_code else ""))
                 logger.warning(f"  ⚠️ [DualGate] {ticket_id} ({username}) tracked as approved, but website NOT clicked — {', '.join(reasons)}.")
     return True
@@ -3489,7 +3503,7 @@ async def _scrape_tickets_inner_tongkang(website_page) -> list:
             username = row["username"]
             if username in pending_usernames_copy: continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = bool(row.get("is_new", False))
             amount = parse_amount(row["amount_text"])
@@ -3692,6 +3706,9 @@ async def try_direct_auto_approve(ticket_id, ticket_uuid, username, bank_str, am
     cfg = ticket_cfg(ticket_id)
     if not cfg.get("auto_approve_enabled", False): return False
     if not website_page: return False
+    if _hold_site_needs_human(ticket_id):
+        logger.warning(f"[Approve] ✋ {ticket_id} ({username}) is HOLD/OBSCURE - website click blocked (never MPay). Approve it MANUALLY on the {site_id} website.")
+        return False
     bank_name = _extract_bank_name_for_site(site_id, bank_str)
     if bank_name not in {k.lower() for k in cfg.get("bank_method_map", {})}: return False
     # Uses per-channel range (channel_amount_ranges) when the site has one —
@@ -5276,7 +5293,7 @@ async def _scrape_tickets_inner_nngaming(website_page) -> list:
             username = row["username"]
             if username in pending_usernames_copy: continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = row["is_new"]; is_optional = row["is_optional"]; is_big = amount >= cfg.get("min_amount", 2000000)
             bank_str_check = row.get("bank_str", ""); bank_name_check = extract_bank_name(bank_str_check)
@@ -5465,7 +5482,7 @@ async def _scrape_tickets_inner_longanwin(website_page) -> list:
             username = row["username"]
             if username in pending_usernames_copy: continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = bool(row.get("is_new", False))
             amount = parse_amount(row["amount_text"])
@@ -6537,6 +6554,12 @@ def approve_worker(website_pages, stop_event):
                 _remark_override[_jt] = HOLD_NOTE_REMARK
                 _bank_method_override[_jt] = "manual"
 
+        if job.get("type") == "direct_approve" and _hold_site_needs_human(job.get("ticket_id", "")):
+            _hid = job.get("ticket_id", "")
+            logger.warning(f"[Approve] ✋ Dropped click job for {_hid}: HOLD/OBSCURE must be approved MANUALLY on the website (never MPay).")
+            with state_lock: queued_tickets_global.discard(_hid)
+            continue
+
         if job.get("type") in ("direct_approve", "auto_reject", "approval_verify"):
             job_site_id, _ = _split_ticket(job["ticket_id"])
             if not is_site_enabled(job_site_id):
@@ -7252,7 +7275,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             if username in pending_usernames_copy:
                 continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = row["is_new"]; is_optional = row["is_optional"]
             notes_text = row["notes_text"]
@@ -8479,7 +8502,7 @@ async def _scrape_tickets_inner_nekatwin(website_page) -> list:
             if username in pending_usernames_copy:
                 continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = bool(row.get("is_new", False))
 
@@ -9036,7 +9059,7 @@ async def _scrape_tickets_inner_macantogel(website_page) -> list:
             if username in pending_usernames_copy:
                 continue
             notes_text = row.get("notes_text", "")
-            is_obscure_note = _note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            is_obscure_note = (_note_has(notes_text, cfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS)) or _note_has(notes_text, cfg.get("hold_note_keywords", [])))   # HOLD words count like OBSCURE: never auto-MPay
 
             is_new = bool(row.get("is_new", False))
             amount = parse_amount(row.get("amount_text", ""))
