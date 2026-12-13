@@ -3008,13 +3008,6 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
             in_bank_map = bank_name in {k.lower() for k in bank_map}
             override = _human_approved_range_override(site_id, tags) and not _is_note_ticket(tags)
             in_range = override or (aa_min <= amount <= aa_max)
-            
-            # ✅ FIX v2.4.9: OBSCURE and HOLD notes NEVER use bank_method_map (MPAY/MVP/etc)
-            # They ALWAYS use MANUAL BOT approval, respecting "Hold notes - how to approve" setting
-            if _is_note_ticket(tags):
-                logger.info(f"  🛑 [DualGate] {ticket_id} ({username}) is OBSCURE/HOLD - ignoring bank_method_map. Using MANUAL BOT only (never MPAY/MVP).")
-                return False
-            
             if in_bank_map and in_range:
                 approve_queue.put({"type": "direct_approve", "ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username, "bank_str": bank_str, "amount": amount, "skip_range": override})
                 logger.info(f"  🚀 [DualGate] Queuing website click: {ticket_id} ({username}) bank='{bank_name}' channel='{channel_code or '-'}' amount={amount} (allowed range {aa_min}-{aa_max})")
