@@ -2828,6 +2828,106 @@ class ModernWithdrawalMonitor:
                 log(f"❌ api_update_status: {e}", "error")
                 return jsonify({"success": False, "message": str(e)}), 500
 
+        # ═══════════════════════════════════════════════════════════════════════════
+        # APP UPDATE ENDPOINTS (from markisa_server.py)
+        # ═══════════════════════════════════════════════════════════════════════════
+        def _get_updater():
+            try:
+                import updater as _u
+                return _u
+            except Exception:
+                return None
+
+        def _update_log(msg):
+            try:
+                self.log_message(msg, "info")
+            except Exception:
+                pass
+
+        def _update_unavailable():
+            return jsonify({'success': False, 'error': 'updater.py not found next to the app'}), 503
+
+        @bp.route('/api/update/status', methods=['GET'])
+        def api_update_app_status():
+            u = _get_updater()
+            if u is None: return _update_unavailable()
+            try:
+                return jsonify({'success': True, 'status': u.get_status()})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @bp.route('/api/update/settings', methods=['POST', 'OPTIONS'])
+        def api_update_settings():
+            if request.method == 'OPTIONS': return '', 204
+            u = _get_updater()
+            if u is None: return _update_unavailable()
+            try:
+                data = request.get_json(force=True, silent=True) or {}
+                current = u.load_settings()
+                for key in (
+                    'enabled', 'manifest_url', 'github_repo', 'branch', 'github_token',
+                    'check_on_start', 'check_interval_hours', 'auto_download',
+                    'auto_apply_code', 'auto_apply_full', 'channel',
+                ):
+                    if key in data:
+                        current[key] = data[key]
+                u.save_settings(current)
+                self.log_message("💾 Update settings saved", "success")
+                return jsonify({'success': True, 'settings': u.public_settings()})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @bp.route('/api/update/check', methods=['POST', 'OPTIONS'])
+        def api_update_check():
+            if request.method == 'OPTIONS': return '', 204
+            u = _get_updater()
+            if u is None: return _update_unavailable()
+            try:
+                result = u.check_for_update(log_fn=_update_log)
+                return jsonify({'success': bool(result.get('success')), 'result': result})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @bp.route('/api/update/apply', methods=['POST', 'OPTIONS'])
+        def api_update_apply():
+            if request.method == 'OPTIONS': return '', 204
+            u = _get_updater()
+            if u is None: return _update_unavailable()
+            try:
+                data = request.get_json(force=True, silent=True) or {}
+                kind = (data.get('kind') or 'full').lower()
+                check = u.check_for_update(log_fn=_update_log)
+                if not check.get('success'):
+                    return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400
+                if not check.get('update_available') and kind == 'code' and not data.get('force'):
+                    return jsonify({'success': True, 'result': check, 'message': 'Already up to date'})
+                info = u.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
+                if kind == 'full':
+                    u.apply_full_update(info['staging'], log_fn=_update_log)
+                    u.record_installed_version(check.get('manifest', {}))
+                    threading.Timer(2.0, lambda: os._exit(0)).start()
+                    return jsonify({
+                        'success': True, 'result': check,
+                        'message': 'Restarting now to finish the full update…',
+                    })
+                applied = u.apply_code_update(info['staging'], log_fn=_update_log)
+                u.record_installed_version(check.get('manifest', {}))
+                reload_msgs = []
+                return jsonify({
+                    'success': True,
+                    'result': check,
+                    'applied': applied,
+                    'reload_messages': reload_msgs,
+                    'restart_recommended': any(
+                        name in ('wd_agent.py', 'updater.py', 'auth.py', 'remote_config.py')
+                        for name in applied
+                    ),
+                    'message': 'Update installed. Restart the app if you updated wd_agent.py or updater.py.',
+                })
+            except Exception as e:
+                self.log_message(f"❌ Update failed: {e}", "error")
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @bp.route("/api/control", methods=["POST"])
         def api_control():
             d      = request.get_json(force=True, silent=True) or {}
