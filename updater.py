@@ -26,6 +26,7 @@ itself. It is written to keep working even when the network is down.
 import hashlib
 import json
 import os
+import re
 import shutil
 import ssl
 import subprocess
@@ -39,12 +40,9 @@ from datetime import datetime
 # Fix SSL certificate verification issues in corporate/restricted environments
 # This sets up a fallback SSL context that can be used when certificate verification fails
 try:
-    import certifi
-    # Use certifi's certificate bundle if available (more reliable)
-    ssl._create_default_https_context = ssl._create_unverified_context
+    import certifi  # used by _open(); certificate checking stays ON
 except ImportError:
-    # certifi not available, fallback will be handled in _open() function
-    pass
+    certifi = None
 
 APP_NAME = "SuperAgent"
 # The node app was renamed superagentv1 -> superagentv2 -> SuperAgent.
@@ -68,6 +66,8 @@ UPDATES_DIR = "updates"
 
 _lock = threading.Lock()
 _last_check = {}
+_last_apply = {}
+_pending_full = False
 _started = False
 
 # ── Editable defaults ────────────────────────────────────────────────────────
@@ -220,11 +220,13 @@ def record_installed_version(manifest):
             "notes": manifest.get("notes", ""),
         }
         path = os.path.join(_base_path(), _local_version_file())
+        if _pending_full:
+            path += ".new"   # promoted by the restart script only after the files were really copied
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         os.replace(tmp, path)
-        if isinstance(_last_check, dict) and _last_check:
+        if (not _pending_full) and isinstance(_last_check, dict) and _last_check:
             _last_check["local_version"] = data["version"] or _last_check.get("local_version", "")
             _last_check["update_available"] = False
     except Exception:
@@ -307,21 +309,31 @@ def _open(url, token="", timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": f"{APP_NAME}-updater/1.0"})
     if token:
         req.add_header("Authorization", f"token {token}")
-    
-    # Fix SSL certificate verification for corporate networks/proxies
-    import ssl
+    ctx = None
+    if certifi is not None:
+        try:
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except Exception:
+            ctx = None
     try:
-        # Try with default SSL verification first
+        if ctx is not None:
+            return urllib.request.urlopen(req, timeout=timeout, context=ctx)
         return urllib.request.urlopen(req, timeout=timeout)
     except urllib.error.URLError as e:
         if "CERTIFICATE_VERIFY_FAILED" in str(e):
-            # Fallback: disable SSL verification (not ideal but works in restricted environments)
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            return urllib.request.urlopen(req, timeout=timeout, context=ctx)
-        else:
-            raise
+            # Last resort for restricted networks/proxies only.
+            fallback = ssl.create_default_context()
+            fallback.check_hostname = False
+            fallback.verify_mode = ssl.CERT_NONE
+            return urllib.request.urlopen(req, timeout=timeout, context=fallback)
+        raise
+
+
+def _nocache(url):
+    """raw.githubusercontent.com caches files for minutes; a changing query string skips that cache."""
+    if "raw.githubusercontent.com" in url:
+        return url + ("&" if "?" in url else "?") + f"t={int(time.time())}"
+    return url
 
 
 def _fetch_json(url, token=""):
@@ -361,7 +373,7 @@ def check_for_update(log_fn=None):
 
     _log(log_fn, f"🔎 Checking for updates: {url}")
     try:
-        manifest = _fetch_json(url, settings.get("github_token", ""))
+        manifest = _fetch_json(_nocache(url), settings.get("github_token", ""))
         if not isinstance(manifest, dict):
             raise ValueError("version.json is not a JSON object")
 
@@ -417,7 +429,9 @@ def _normalize_root(staging):
         return staging
     if len(entries) == 1:
         only = os.path.join(staging, entries[0])
-        if os.path.isdir(only):
+        # A single top-level folder is a wrapper ONLY if it is not one of the app's own folders;
+        # a zip holding just "assets/" must keep its assets/ prefix or the files land in the wrong place.
+        if os.path.isdir(only) and not os.path.isdir(os.path.join(_base_path(), entries[0])):
             return only
     return staging
 
@@ -506,30 +520,155 @@ def _is_protected(rel_path):
     )
 
 
-def _copy_tree_merge(src_dir, dst_dir, rel_prefix=""):
-    applied = []
-    for name in os.listdir(src_dir):
+_VER_RE = re.compile(rb'\?v=[^"\'&\s>]*')
+
+
+def _sha256_file(path, rel=""):
+    """SHA-256 of a file. For .html the cache-buster (?v=...) is ignored so a re-stamped page still compares equal."""
+    h = hashlib.sha256()
+    if str(rel).lower().endswith(".html"):
+        with open(path, "rb") as f:
+            h.update(_VER_RE.sub(b"", f.read()))
+        return h.hexdigest()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(262144), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _collect_files(src_dir, rel_prefix=""):
+    out = []
+    for name in sorted(os.listdir(src_dir)):
         src = os.path.join(src_dir, name)
         rel = os.path.join(rel_prefix, name) if rel_prefix else name
         if _is_protected(rel):
             continue
-        dst = os.path.join(dst_dir, name)
         if os.path.isdir(src):
-            os.makedirs(dst, exist_ok=True)
-            applied.extend(_copy_tree_merge(src, dst, rel))
+            out.extend(_collect_files(src, rel))
         else:
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(src, dst)
-            applied.append(rel.replace("\\", "/"))
-    return applied
+            out.append((src, rel.replace("\\", "/")))
+    return out
+
+
+def _bust_asset_versions(base, applied, log_fn=None):
+    """The panel loads assets/panel.js?v=N and the server lets browsers cache them for a day.
+    After files change, stamp a fresh ?v= into the pages so every browser fetches the new files."""
+    if not any(r.startswith("assets/") or r.lower().endswith(".html") for r in applied):
+        return []
+    token = str(int(time.time()))
+    pattern = re.compile(r'(assets/[A-Za-z0-9_\-./]+\.(?:js|css))\?v=[^"\'&\s>]*')
+    touched = []
+    for folder in (os.path.join(base, "ui"), base):
+        if not os.path.isdir(folder):
+            continue
+        for name in os.listdir(folder):
+            if not name.lower().endswith(".html"):
+                continue
+            path = os.path.join(folder, name)
+            try:
+                with open(path, "r", encoding="utf-8", newline="") as f:
+                    text = f.read()
+                new = pattern.sub(lambda m: f"{m.group(1)}?v={token}", text)
+                if new != text:
+                    with open(path, "w", encoding="utf-8", newline="") as f:
+                        f.write(new)
+                    touched.append(os.path.relpath(path, base).replace("\\", "/"))
+            except Exception as e:
+                _log(log_fn, f"⚠️ Could not refresh asset version in {name}: {e}")
+    if touched:
+        _log(log_fn, f"🔄 Browser cache refreshed in: {', '.join(touched)}")
+    return touched
+
+
+def _prune_backups(keep=5):
+    root = _updates_dir()
+    try:
+        dirs = sorted(
+            [os.path.join(root, n) for n in os.listdir(root)
+             if n.startswith("backup-") and os.path.isdir(os.path.join(root, n))],
+            key=os.path.getmtime, reverse=True)
+    except Exception:
+        return
+    for path in dirs[keep:]:
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def apply_code_update(staging, log_fn=None):
+    """Install a code package. Every file is copied atomically, VERIFIED by checksum, and backed up first;
+    any failure rolls everything back and raises, so the version is never recorded for a half/no update."""
+    global _last_apply
     if not os.path.isdir(staging):
         raise RuntimeError("Update staging folder is missing — download it first")
     base = _base_path()
-    applied = _copy_tree_merge(staging, base)
-    _log(log_fn, f"✅ Code update installed ({len(applied)} file(s))")
+    files = _collect_files(staging)
+    if not files:
+        raise RuntimeError("The update package contains no installable files "
+                           "(empty zip, or everything in it is a protected file).")
+
+    changed = []
+    for src, rel in files:
+        dst = os.path.join(base, rel)
+        try:
+            same = os.path.isfile(dst) and _sha256_file(src, rel) == _sha256_file(dst, rel)
+        except Exception:
+            same = False
+        if not same:
+            changed.append((src, rel))
+    if not changed:
+        raise RuntimeError(
+            f"The update was downloaded but none of its {len(files)} file(s) differ from what is already "
+            "installed. The release zip is identical to your current files — upload the NEW code-update.zip "
+            "(and check its folder layout: it must mirror the install folders, e.g. wd_agent.py, assets/, ui/).")
+
+    backup_root = os.path.join(_updates_dir(), "backup-" + time.strftime("%Y%m%d-%H%M%S"))
+    done, tmp = [], None
+    try:
+        for src, rel in changed:
+            dst = os.path.join(base, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            existed = os.path.isfile(dst)
+            if existed:
+                bdst = os.path.join(backup_root, rel)
+                os.makedirs(os.path.dirname(bdst), exist_ok=True)
+                shutil.copy2(dst, bdst)
+            tmp = dst + ".updnew"
+            shutil.copy2(src, tmp)
+            os.replace(tmp, dst)
+            tmp = None
+            done.append((rel, existed))
+            if _sha256_file(dst, rel) != _sha256_file(src, rel):
+                raise RuntimeError(f"verification failed for {rel}")
+    except Exception as e:
+        if tmp:
+            try: os.remove(tmp)
+            except Exception: pass
+        for rel, existed in reversed(done):
+            dst = os.path.join(base, rel)
+            try:
+                if existed:
+                    shutil.copy2(os.path.join(backup_root, rel), dst)
+                else:
+                    os.remove(dst)
+            except Exception:
+                pass
+        _log(log_fn, f"❌ Code update rolled back: {e}")
+        raise RuntimeError(f"Update NOT installed (rolled back to your previous files): {e}")
+
+    applied = [rel for rel, _ in done]
+    _log(log_fn, f"✅ Code update installed and verified: {len(applied)} file(s) changed, "
+                 f"{len(files) - len(applied)} already identical")
+    for rel in applied[:40]:
+        _log(log_fn, f"   • {rel}")
+    refreshed = _bust_asset_versions(base, applied, log_fn)
+    _prune_backups()
+    _last_apply = {"at": _now(), "install_dir": base, "changed": applied,
+                   "identical": len(files) - len(applied), "pages_refreshed": refreshed,
+                   "backup": backup_root}
+    try:
+        with open(os.path.join(_updates_dir(), "last_apply.json"), "w", encoding="utf-8") as f:
+            json.dump(_last_apply, f, indent=2)
+    except Exception:
+        pass
     return applied
 
 
@@ -556,6 +695,15 @@ def apply_full_update(staging, log_fn=None):
                 "(it looks like a Node package). Refusing to install it."
             )
     bat_path = os.path.join(base, "_apply_update.bat")
+    log_path = os.path.join(_updates_dir(), "last_full_update.log")
+    fail_path = os.path.join(_updates_dir(), "last_full_update_FAILED.txt")
+    ver_path = os.path.join(base, _local_version_file())
+    ver_new = ver_path + ".new"
+    for stale in (fail_path, ver_new):
+        try:
+            if os.path.exists(stale): os.remove(stale)
+        except Exception:
+            pass
 
     # The app was renamed (superagentv2.exe -> SuperAgent.exe).  Start the exe
     # that came with the update, not the one that is running right now.
@@ -590,7 +738,11 @@ def apply_full_update(staging, log_fn=None):
         "  timeout /t 1 /nobreak >nul\r\n"
         "  goto waitloop\r\n"
         ")\r\n"
-        f"robocopy \"{staging_abs}\" \"%~dp0\" /E /IS /IT /R:5 /W:1{exclude} /NFL /NDL /NJH /NJS /NP >nul\r\n"
+        f"robocopy \"{staging_abs}\" \"%~dp0\" /E /IS /IT /R:15 /W:2{exclude} /NP /LOG:\"{log_path}\"\r\n"
+        "set RC=%errorlevel%\r\n"
+        f"if %RC% LSS 8 if exist \"{ver_new}\" move /y \"{ver_new}\" \"{ver_path}\" >nul\r\n"
+        f"if %RC% GEQ 8 del /f /q \"{ver_new}\" >nul 2>nul\r\n"
+        f"if %RC% GEQ 8 echo Full update FAILED - robocopy exit code %RC% - see last_full_update.log > \"{fail_path}\"\r\n"
         f"{delete_old}"
         f"start \"\" \"{restart_exe}\"\r\n"
         "del /f /q \"%~f0\"\r\n"
@@ -602,6 +754,8 @@ def apply_full_update(staging, log_fn=None):
     _log(log_fn, "♻️ Restarting to finish the full update…")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=flags, close_fds=True)
+    global _pending_full
+    _pending_full = True   # record_installed_version() now writes version.json.new; the script promotes it only on success
     return bat_path
 
 
@@ -660,6 +814,7 @@ def get_status():
         "local": get_local_version(),
         "settings": public_settings(),
         "last_check": _last_check,
+        "last_apply": _last_apply,
         "frozen": bool(getattr(sys, "frozen", False)),
         "install_dir": _base_path(),
         "background_started": _started,
