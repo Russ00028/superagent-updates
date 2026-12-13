@@ -4,10 +4,10 @@
     "notes":  "v2.5.0 - LOOSE-CODE EDITION: Revolutionary 24/7 Operation Model. All .py files now LOOSE and editable next to exe. No rebuilds needed for code updates! Just edit and restart. Supervisor+Child process architecture with auto-restart, crash detection, and graceful shutdown. Smaller exe (~50-100MB vs 200MB). Instant code-to-test cycle (5 sec vs 10 min). Perfect for 24/7 production environments.",
     "code":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/code-update.zip",
-                 "sha256":  "9921e865e123975acd4f8dda01d4177a677c0074c7b0a78961e0f20111f242db"
+                 "sha256":  "7731518FC3052E338EBF23E69F5FCB3F12150F66D9214EE992FFD5EEBC4DD7AE"
              },
     "full":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/superagentv2-full.zip",
-                 "sha256":  "d3607b62be6408a7da5b6b970fcf7d1579bcedd3bbefe2dc705a489b5a5f1f58"
+                 "sha256":  "D3607B62BE6408A7DA5B6B970FCF7D1579BCEDD3BBEFE2DC705A489B5A5F1F58"
              }
 }
