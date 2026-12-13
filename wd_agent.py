@@ -6837,6 +6837,14 @@ async def _setup_browser():
                     return pg
             except Exception: pass
         pg = await context.new_page(); await pg.goto(url, timeout=30000); await asyncio.sleep(2)
+        # Dismiss announcement/maintenance popups (e.g., Mystic River maintenance notice)
+        try:
+            await asyncio.wait_for(
+                pg.click("#announcementGlobalPopupAckBtn"),
+                timeout=2
+            )
+        except Exception:
+            pass  # Popup not present, continue normally
         _install_dialog_autoaccept(pg)
         if is_script: await _ensure_script_logged_in(pg)
         return pg
@@ -6866,6 +6874,14 @@ async def _open_site_page(context, site_id: str):
                 return pg
         except Exception: pass
     pg = await context.new_page(); await pg.goto(url, timeout=30000); await asyncio.sleep(2)
+    # Dismiss announcement/maintenance popups (e.g., Mystic River maintenance notice)
+    try:
+        await asyncio.wait_for(
+            pg.click("#announcementGlobalPopupAckBtn"),
+            timeout=2
+        )
+    except Exception:
+        pass  # Popup not present, continue normally
     _install_dialog_autoaccept(pg)
     if site_id == "script": await _ensure_script_logged_in(pg)
     return pg
