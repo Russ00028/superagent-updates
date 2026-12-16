@@ -5488,6 +5488,7 @@ class AutoWDServer:
                 self.wait_for_page_load(timeout=15)
                 self.log_message("✅ Navigated existing tab to withdraw/list.", "success")
             self._withdraw_list_handle = self.driver.current_window_handle
+            self._dismiss_announcement(self.driver)
             self.log_message("✅ Connected — withdraw/list tab locked in.", "success")
             return True
         except Exception as e:
@@ -5780,6 +5781,7 @@ class AutoWDServer:
 
     def click_search_button_manual(self, driver):
         for attempt in range(2):
+            self._dismiss_announcement(driver)   # a popup would block the Search click
             try:
                 btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.ID, self.search_button_id)))
                 btn.click()
@@ -5864,11 +5866,32 @@ class AutoWDServer:
         try: return self.driver.execute_script("return document.readyState") == "complete"
         except Exception: return False
 
+    def _dismiss_announcement(self, driver=None):
+        """Announcement / maintenance popup: click "I Agree" (#announcementGlobalPopupAckBtn) as soon as it is
+        detected, same as wd_agent. Instant check - nothing is waited for when the popup is not there."""
+        d = driver or self.driver
+        if not d:
+            return False
+        try:
+            for el in d.find_elements(By.ID, "announcementGlobalPopupAckBtn"):
+                if el.is_displayed():
+                    try:
+                        el.click()
+                    except Exception:
+                        d.execute_script("arguments[0].click();", el)
+                    self.log_message("📢 Announcement popup detected — clicked 'I Agree'", "info")
+                    time.sleep(0.5)
+                    return True
+        except Exception:
+            pass
+        return False
+
     def wait_for_page_load(self, timeout=8):
         start = time.time()
         while time.time() - start < timeout:
             if self.is_page_loaded():
                 time.sleep(3)
+                self._dismiss_announcement()
                 return True
             time.sleep(1)
         return False
@@ -6360,6 +6383,7 @@ class AutoWDServer:
         """Opens the pencil modal for `row`, writes remark_text, submits, verifies.
         Returns True if the table shows the new remark, False if it could not be verified."""
         d = self.driver
+        self._dismiss_announcement(d)   # a popup would block the pencil click
         btn = row.find_element(By.CSS_SELECTOR, 'a[onclick="remark(this)"]')
         uuid = btn.get_attribute("data-uuid")
         d.execute_script("arguments[0].scrollIntoView({block:'center'});", btn)
@@ -6550,13 +6574,14 @@ class AutoWDServer:
                     
                     verified = self._mark_set_remark(row, remark_text)
                     tx_note = ""
-                    # ✅ Only scrape/send tickets whose status on the website is SUCCESS.
-                    # Anything else (pending, failure, cancelled…) still gets its remark marked,
+                    # Only scrape/send tickets whose website status is a success status. On this site a paid /
+                    # approved withdrawal shows as "Approved" (green label), so APPROVED counts as success.
+                    # Any other status (pending, failure, cancelled...) still gets its remark marked,
                     # but is NOT added to Transactions and NOT queued for auto send.
                     site_status = str(tx_data[11]).strip().upper() if tx_data and len(tx_data) > 11 else ""
-                    if tx_data and site_status != "SUCCESS":
-                        tx_note = f" · status is '{site_status or 'unknown'}' (not SUCCESS) — not added to Transactions, not sent"
-                        self.log_message(f"⏭️ {t}: website status '{site_status or 'unknown'}' is not SUCCESS — skipped scrape/send", "info")
+                    if tx_data and site_status not in ('APPROVED'):
+                        tx_note = f" · status is '{site_status or 'unknown'}' (not SUCCESS/APPROVED) — not added to Transactions, not sent"
+                        self.log_message(f"⏭️ {t}: website status '{site_status or 'unknown'}' is not SUCCESS/APPROVED — skipped scrape/send", "info")
                     elif tx_data:
                         try:
                             # queue for AUTO SEND only once the DONE MANUAL remark is confirmed on the site

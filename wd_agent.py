@@ -215,8 +215,11 @@ def _parse_channel_map(text: str) -> dict:
 # ═══════════════ NOTE KEYWORDS ═══════════════
 DEFAULT_MANUAL_NOTE_KEYWORDS = ["do manual"]
 DEFAULT_OBSCURE_NOTE_KEYWORDS = ["OBSCURE", "obscure"]
-HOLD_NOTE_REMARK = "MANUAL BOT"
-OBSCURE_NOTE_MESSAGE = "THIS ONE IS OBSCURE HELP CHECK IN MPAY IF CAN MANUAL BOT"
+# Remark written on the website for HOLD / OBSCURE tickets. Deliberately NOT "MANUAL BOT": Mpobot only collects remark
+# "MANUAL BOT" + APPROVED, so a hold ticket is approved with "MANUAL" and is never picked up / paid by the bot.
+# (Banks set to method "manual" in the bank map still use "MANUAL BOT" - see _mystic_remark_for_bank.)
+HOLD_NOTE_REMARK = "MANUAL"
+OBSCURE_NOTE_MESSAGE = "HELP DOUBLE CHECK THIS ID PO THANKS"
 _remark_override = {}          # ticket_id -> remark forced for the website click
 _bank_method_override = {}     # ticket_id -> bank method override (used for hold notes to force "manual")
 
@@ -263,7 +266,7 @@ def _hold_ticket_for_ui(ticket):
     save_tickets(); save_pending()
     _enqueue_ss_check(ticket, site_id)
     new_tickets_event.set()
-    logger.info(f"[Hold] ⏸️ {ticket['username']} ({tid}) held, MANUAL BOT forced, checker queued.")
+    logger.info(f"[Hold] ⏸️ {ticket['username']} ({tid}) held, remark forced to {HOLD_NOTE_REMARK}, checker queued.")
 
 def _notes_are_hold_or_obscure(ticket_id, notes) -> bool:
     """LIVE check of the ticket's Notes against the CURRENT Hold / Obscure word lists.
@@ -308,6 +311,28 @@ def _hold_site_needs_human(ticket_id) -> bool:
             return False
         return (_remark_override.get(ticket_id) == HOLD_NOTE_REMARK
                 or str(_bank_method_override.get(ticket_id, "")).lower() == "manual")
+    except Exception:
+        return False
+
+def _hold_auto_blocked(ticket_id, notes="") -> bool:
+    """HOLD GATE (absolute). True = this is a HOLD/OBSCURE ticket and the bot must NOT click it on its own.
+    Checked BEFORE every auto-approve click, whatever the bank / amount / repeat-eligibility is.
+      - Config 'Hold notes - how to approve' = Manual    -> blocked; only a person clicking Approve in the Agent UI may click it.
+      - Config 'Hold notes - how to approve' = Automatic -> not blocked here (Teams reply + screenshot gate it, then the
+                                                             normal bank-map / Min-Max rules decide the click).
+    A human approval from the Agent UI (reason 'manual_ui') is never blocked."""
+    try:
+        if _note_auto_mode(ticket_id):
+            return False
+        if not notes:
+            with state_lock:
+                notes = (pending_approvals.get(ticket_id) or {}).get("notes", "")
+        is_hold = (_remark_override.get(ticket_id) == HOLD_NOTE_REMARK) or _notes_are_hold_or_obscure(ticket_id, notes)
+        if not is_hold:
+            return False
+        with state_lock:
+            reason = (approved_tickets_global.get(ticket_id) or {}).get("reason")
+        return reason != "manual_ui"
     except Exception:
         return False
 
@@ -2005,7 +2030,7 @@ import unicodedata
 # STRICT when reading an approval (exact words only, no fuzzy guessing).
 _NEGATORS = {"no", "not", "dont", "don't", "never", "belum", "gak", "ga", "tdk", "jgn"}
 _NEGATOR_SAFE_PHRASES = {"problem", "prob", "worries", "worry", "masalah"}   # "no problem" is not a rejection
-_POLITE_FILLERS = {"pls", "plz", "please", "thx", "thanks", "ty", "ya", "yaa", "dong", "aja", "now"}
+_POLITE_FILLERS = {"pls", "plz", "please", "thx", "thanks", "ty", "ya", "yaa", "dong", "aja", "now", "mpay"}   # "mpay": "can mpay" is still just "can" (the website click always follows the bank map, never the reply wording)
 _REJ_STEMS = ("reject", "cancel", "tolak", "batal", "wait", "hold", "wrong", "invalid", "salah", "jangan", "tidak", "nggak", "denied", "ditolak")
 _REJ_INFLECT_RE = re.compile(r"^(?:" + "|".join(_REJ_STEMS) + r")(?:s|ed|ing|led|ling|ion|ions|lation|kan|an|nya|lah|in)?$")
 _REJ_FUZZY_TARGETS = ("reject", "cancel", "cancelled", "ditolak", "jangan", "denied", "invalid", "waiting")
@@ -2798,7 +2823,7 @@ def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
     if is_note_hold:
         logger.info(f"✅ [MANUAL UI] HOLD/OBSCURE {ticket_id} ({username}): manual approve - no Teams reply needed.")
 
-    _ensure_note_overrides(ticket_id, info.get("tags", []), info.get("notes", ""))   # remark = MANUAL BOT
+    _ensure_note_overrides(ticket_id, info.get("tags", []), info.get("notes", ""))   # remark = HOLD_NOTE_REMARK ("MANUAL")
 
     ticket_uuid = info.get("ticket_uuid", "")
     bank_str    = info.get("bank_str", "")
@@ -3521,7 +3546,8 @@ async def _scrape_tickets_inner_tongkang(website_page) -> list:
             if not is_big and cfg.get("auto_approve_enabled", False) and amount > aa_max:
                 is_big = True
             is_repeat_auto_eligible = (
-                cfg.get("auto_approve_enabled", False)
+                not is_obscure_note   # HOLD GATE: hold notes are never auto-approved by the scraper
+                and cfg.get("auto_approve_enabled", False)
                 and not is_new
                 and not is_always_send
                 and has_channel_cfg
@@ -3708,6 +3734,9 @@ async def try_direct_auto_approve(ticket_id, ticket_uuid, username, bank_str, am
     if not website_page: return False
     if _hold_site_needs_human(ticket_id):
         logger.warning(f"[Approve] ✋ {ticket_id} ({username}) is HOLD/OBSCURE - website click blocked (never MPay). Approve it MANUALLY on the {site_id} website.")
+        return False
+    if _hold_auto_blocked(ticket_id):
+        logger.warning(f"[Approve] ✋ HOLD GATE: {ticket_id} ({username}) Notes are HOLD/OBSCURE and mode is MANUAL - NOT auto-approved. Click Approve in the Agent UI.")
         return False
     bank_name = _extract_bank_name_for_site(site_id, bank_str)
     if bank_name not in {k.lower() for k in cfg.get("bank_method_map", {})}: return False
@@ -4482,6 +4511,19 @@ def parse_auto_reject(reply_text: str, pending_names: list) -> dict:
         out[n(toks[s])] = remark or AUTO_REJECT_DEFAULT_REMARK
     return out
 
+# ---- PATCH START: read reject replies that quote the bot's NO MATCH / INVALID alert ----
+_ALERT_QUOTE_RE = re.compile(
+    r"^\s*(?:by\s+)?chat bot\s+\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}\s*[ap]m\s+"
+    r"\u26a0\ufe0f?\s*\S+\s+(?:no match|invalid)\b(?:[^\U0001F4C4]{0,30}\U0001F4C4)?\s*", re.I)
+
+_parse_auto_reject_original = parse_auto_reject
+
+def parse_auto_reject(reply_text: str, pending_names: list) -> dict:
+    text = unicodedata.normalize("NFKC", reply_text or "")
+    text = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", text)
+    return _parse_auto_reject_original(_ALERT_QUOTE_RE.sub("", text), pending_names)
+# ---- PATCH END ----
+
 def _auto_reject_remark_for(reply_text: str, username: str, pending_names: list):
     if not config.get("auto_reject_enabled", True):
         return None
@@ -4640,13 +4682,40 @@ def _reply_addressed_to_other(words, pending_names_lower, all_keywords) -> bool:
             return True
     return False
 
-def python_brain_classify(bot_question: str, operator_reply: str, pending_names: list) -> dict:
+_PERSON_QUOTE_RE = re.compile(
+    r"^(?:by\s+)?(?:edited\s+)?[^\d\n]{1,60}?\s+\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}\s*[ap]m\s+"
+    r"(?P<user>[a-z0-9_.\-]{3,40})\s+cwd\b\s*(?P<rest>.*)$", re.I | re.S)
+_TRAILING_TIME_RE = re.compile(r"\s+\d{1,2}:\d{2}\s*[ap]m\s*$", re.I)
+
+def _strip_person_quote_header(text: str, sender_name: str = "") -> str:
+    """A reply that quotes a PERSON's message (not the bot's) arrives as
+         'by Vincent TRX 12/16/2026 6:14 PM <user> cwd [<user>] can'
+    The sender / date / time / 'cwd' used to count as reply words, so the reply was 'too long' and ignored.
+    The quoted '<user> cwd' names the ticket, so the username is KEPT as the target:
+         'gaass02 cwd can' -> 'gaass02 can'   (only that ticket is approved, never a bulk approve).
+    Also removes a trailing message time ('can 6:17 PM') and the sender's own display name that Teams
+    appends to some messages ('danieel90 can mpay Vincent TRX')."""
+    t = (text or "").strip()
+    t = _TRAILING_TIME_RE.sub("", t)
+    m = _PERSON_QUOTE_RE.match(t)
+    if m:
+        user = m.group("user").lower()
+        rest = m.group("rest").strip()
+        rest_words = [w.strip(".,!?;:'\"()[]") for w in rest.lower().split()]
+        t = rest if user in rest_words else f"{user} {rest}".strip()
+    sn = " ".join(str(sender_name or "").lower().split())
+    if sn and t.lower().endswith(" " + sn):
+        t = t[:-(len(sn) + 1)].rstrip()
+    return t
+
+def python_brain_classify(bot_question: str, operator_reply: str, pending_names: list, sender_name: str = "") -> dict:
     """Reads an operator reply and returns {"intent": approve|reject|chat|mixed, "targets": [...]|"bulk",
     "reason": str, ["per_target": {user: intent}]}.  Strict on approvals, liberal on rejections."""
     CHAT = {"intent": "chat", "targets": []}
     if not operator_reply: return dict(CHAT, reason="empty")
     lower = unicodedata.normalize("NFKC", operator_reply)
     lower = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", lower).replace("\u2019", "'").lower().strip()
+    lower = _strip_person_quote_header(lower, sender_name)
     lower = _strip_bot_format_residue(lower)
     replied_by = ""
     if " by " in lower:
@@ -4786,7 +4855,7 @@ def _is_reply_item(raw_text: str) -> bool:
 _BOT_FORMAT_RE = re.compile(
     r"\bcan withdraw\s*\?"
     r"|\b[\w.\-']+\s+can manual\s+#[0-9a-z]{3,4}\b"
-    r"|\bTHIS ONE IS OBSCURE HELP CHECK IN MPAY IF CAN MANUAL BOT\b",
+    r"|\bHELP DOUBLE CHECK THIS ID PO THANKS\b",
     re.IGNORECASE)
 
 _NOTE_TICKET_TAGS = ("NOTE HOLD", "OBSCURE NOTE")
@@ -5042,7 +5111,7 @@ async def check_replies(teams_page, website_page=None):
                         if _is_username_query(reply_text, pending_usernames): continue
 
                         pending_names = [u for _, u in gc_pending]
-                        brain_result = python_brain_classify(matched_msg, reply_text, pending_names)
+                        brain_result = python_brain_classify(matched_msg, reply_text, pending_names, sender_name=sender or "")
                         intent = brain_result.get("intent", "chat").lower()
                         if intent == "chat": continue
 
@@ -5098,7 +5167,7 @@ async def check_replies(teams_page, website_page=None):
                 if _is_username_query(raw_text, pending_usernames): continue
 
                 pending_names = [u for _, u in gc_pending]
-                brain_result = python_brain_classify("", raw_text, pending_names)
+                brain_result = python_brain_classify("", raw_text, pending_names, sender_name=sender or "")
                 intent = brain_result.get("intent", "chat").lower()
                 if intent == "chat": continue
 
@@ -5161,10 +5230,33 @@ async def check_replies(teams_page, website_page=None):
     logger.debug("✅ [Teams] Reply check complete")
 
 # ═══════════════ SCRAPE TICKETS ═══════════════
+_ANNOUNCEMENT_ACK_JS = """() => {
+    const b = document.getElementById('announcementGlobalPopupAckBtn');
+    if (!b) return false;
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    if (r.width <= 0 || r.height <= 0 || cs.visibility === 'hidden' || cs.display === 'none') return false;
+    b.click();
+    return true;
+}"""
+
+async def _dismiss_announcement(page, site_id: str = "") -> bool:
+    """Announcement / maintenance popup ("I Agree"): click it the moment it is detected, on every scrape / approve,
+    not only when the tab is first opened. One instant in-page check - it does NOT wait when the popup is absent."""
+    try:
+        clicked = await asyncio.wait_for(page.evaluate(_ANNOUNCEMENT_ACK_JS), timeout=3)
+        if clicked:
+            logger.info(f"[Scraper/{site_id or '?'}] 📢 Announcement popup detected - clicked 'I Agree'.")
+            await asyncio.sleep(0.4)
+            return True
+    except Exception as e:
+        if _is_browser_closed_error(e): raise
+    return False
+
 async def scrape_tickets(site_id, website_page) -> list:
     lock = website_page_locks[site_id]
     await lock.acquire()
     try:
+        await _dismiss_announcement(website_page, site_id)
         scraper = SCRAPERS.get(site_id)
         if not scraper:
             logger.error(f"[Scraper] No scraper registered for site '{site_id}'")
@@ -5314,7 +5406,8 @@ async def _scrape_tickets_inner_nngaming(website_page) -> list:
             repeat_channels = _resolve_wd_channels(bank_cfg) if bank_cfg else []
             aa_min, aa_max = _nekatwin_channel_range(cfg, repeat_channels[0] if repeat_channels else "")
             is_repeat_auto_eligible = (
-                cfg.get("auto_approve_enabled", False)
+                not is_obscure_note   # HOLD GATE: hold notes are never auto-approved by the scraper
+                and cfg.get("auto_approve_enabled", False)
                 and not is_new and not is_optional
                 and not is_config_manual
                 and bool(repeat_channels)
@@ -5503,7 +5596,8 @@ async def _scrape_tickets_inner_longanwin(website_page) -> list:
             # It must always go through Teams + screenshot check first.
             # ALWAYS SEND banks still override this and always route to Teams.
             is_repeat_auto_eligible = (
-                cfg.get("auto_approve_enabled", False)
+                not is_obscure_note   # HOLD GATE: hold notes are never auto-approved by the scraper
+                and cfg.get("auto_approve_enabled", False)
                 and not is_new
                 and not is_always_send
                 and has_channel_cfg
@@ -5531,16 +5625,22 @@ async def _scrape_tickets_inner_longanwin(website_page) -> list:
 
             is_shared = sum(1 for v in cfg.get("teams_gc_map", {}).values() if v == gc_name) > 1
             site_suffix = ""   # site name is only shown for mystic (shared GC)
-            message = f"{username} can Withdraw ? {row['amount_text'].strip()}{site_suffix}" if is_big else f"{username} can Withdraw ?{site_suffix}"
-            message = _with_ticket_tag(message, raw_ticket_id)
-            display_tags = ["NEW" if t == "FIRST WITHDRAWAL" else t for t in tags]
-            if display_tags: message += f" ( {' | '.join(_short_tags(display_tags))} )"
+            if is_obscure_note:
+                display_tags = []
+                message = _obscure_note_message(ticket_id, username)
+                _remark_override[ticket_id] = HOLD_NOTE_REMARK      # HOLD/OBSCURE: always MANUAL BOT, never MPay
+                _bank_method_override[ticket_id] = "manual"
+            else:
+                message = f"{username} can Withdraw ? {row['amount_text'].strip()}{site_suffix}" if is_big else f"{username} can Withdraw ?{site_suffix}"
+                message = _with_ticket_tag(message, raw_ticket_id)
+                display_tags = ["NEW" if t == "FIRST WITHDRAWAL" else t for t in tags]
+                if display_tags: message += f" ( {' | '.join(_short_tags(display_tags))} )"
 
             # is_new can never be is_repeat_auto_eligible (guarded above), so
             # first withdrawals always resolve to "send" here — which routes
             # through scraper_worker's is_new_or_optional branch: sent to
             # Teams AND queued for a screenshot check, same as nngaming.
-            action = "auto_approve_repeat" if is_repeat_auto_eligible else "send"
+            action = "hold_note" if is_obscure_note else ("auto_approve_repeat" if is_repeat_auto_eligible else "send")
 
             results.append({
                 "ticket_id": ticket_id, "ticket_uuid": row["internal_id"], "message": message,
@@ -5959,7 +6059,25 @@ def scraper_worker(site_id, website_page, stop_event):
                     is_new_ticket = "FIRST WITHDRAWAL" in ticket.get("tags", [])
                     is_paused_repeat = action == "auto_approve_repeat" and not is_new_ticket and tcfg.get("skip_non_new_auto_approve", False)
 
-                    if is_paused_repeat:
+                    # ── HOLD GATE (absolute): Notes are checked against the live HOLD / OBSCURE word list BEFORE any
+                    # auto-approve decision. A hold ticket NEVER reaches the auto-approve branches below, whatever its
+                    # bank / amount / repeat status. It always goes Teams + checker and then follows the
+                    # "Hold notes - how to approve" setting (Manual = you click Approve in the Agent).
+                    if is_obscure or is_hold or _notes_are_hold_or_obscure(ticket["ticket_id"], ticket.get("notes", "")):
+                        if "OBSCURE NOTE" not in ticket.get("tags", []):
+                            ticket.setdefault("tags", []).append("OBSCURE NOTE")
+                            ticket["message"] = _obscure_note_message(ticket["ticket_id"], ticket["username"])
+                        ticket["obscure_note"] = True
+                        ticket["action"] = "send"
+                        _ensure_note_overrides(ticket["ticket_id"], ticket["tags"], ticket.get("notes", ""))
+                        site_for_ticket = _split_ticket(ticket["ticket_id"])[0]
+                        logger.info(f"[Scraper/{site_id}] ⏸️ HOLD GATE: {ticket['username']} ({ticket['ticket_id']}) notes match a HOLD/OBSCURE word - auto-approve skipped, mode={'AUTO' if _note_auto_mode(ticket['ticket_id']) else 'MANUAL'}")
+                        if tcfg.get("auto_send_enabled", True):
+                            with state_lock: queued_tickets_global.add(ticket["ticket_id"])
+                            send_queue.put(ticket)
+                        if _needs_ss_check(ticket.get("tags", [])):
+                            _enqueue_ss_check(ticket, site_for_ticket)
+                    elif is_paused_repeat:
                         # Repeat auto-approve is PAUSED for this site — skip entirely.
                         # Does NOT fall back to Teams. Ticket stays unprocessed and
                         # will be re-evaluated next scrape cycle — resumes on its own
@@ -6557,6 +6675,12 @@ def approve_worker(website_pages, stop_event):
         if job.get("type") == "direct_approve" and _hold_site_needs_human(job.get("ticket_id", "")):
             _hid = job.get("ticket_id", "")
             logger.warning(f"[Approve] ✋ Dropped click job for {_hid}: HOLD/OBSCURE must be approved MANUALLY on the website (never MPay).")
+            with state_lock: queued_tickets_global.discard(_hid)
+            continue
+
+        if job.get("type") == "direct_approve" and _hold_auto_blocked(job.get("ticket_id", "")):
+            _hid = job.get("ticket_id", "")
+            logger.warning(f"[Approve] ✋ HOLD GATE: dropped auto-approve click for {_hid} - Notes are HOLD/OBSCURE and mode is MANUAL. Click Approve in the Agent UI.")
             with state_lock: queued_tickets_global.discard(_hid)
             continue
 
@@ -8153,6 +8277,7 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
     approved_ok = False
     logger.info(f"  🚀 [WEB CLICK/mystic] STARTED: {username} ({ticket_id})")
     try:
+        await _dismiss_announcement(website_page, site_id)   # an announcement popup would block the Approve click
         cfg = ticket_cfg(ticket_id)
         bank_name = extract_bank_name(bank_str)
         bank_cfg = cfg.get("bank_method_map", {}).get(bank_name)
@@ -8187,7 +8312,7 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
             _remark_override[ticket_id] = HOLD_NOTE_REMARK
             _bank_method_override[ticket_id] = "manual"
             remark_text, method = HOLD_NOTE_REMARK, "manual"
-            logger.info(f"  ✋ [WEB CLICK/mystic] {ticket_id} ({username}) live note is OBSCURE/HOLD -> MANUAL BOT forced (never MPay).")
+            logger.info(f"  ✋ [WEB CLICK/mystic] {ticket_id} ({username}) live note is OBSCURE/HOLD -> remark {HOLD_NOTE_REMARK} forced (never MPay).")
 
         _, raw_id = _split_ticket(ticket_id)
 
@@ -8541,7 +8666,8 @@ async def _scrape_tickets_inner_nekatwin(website_page) -> list:
             has_channel_cfg = bool(channel_code)
             aa_min, aa_max = _nekatwin_channel_range(cfg, channel_code)
             is_repeat_auto_eligible = (
-                cfg.get("auto_approve_enabled", False)
+                not is_obscure_note   # HOLD GATE: hold notes are never auto-approved by the scraper
+                and cfg.get("auto_approve_enabled", False)
                 and not cfg.get("skip_non_new_auto_approve", False)
                 and not is_new
                 and not is_always_send
@@ -9091,7 +9217,8 @@ async def _scrape_tickets_inner_macantogel(website_page) -> list:
             has_channel_cfg = bool(channel_code)
             aa_min, aa_max = _nekatwin_channel_range(cfg, channel_code)
             is_repeat_auto_eligible = (
-                cfg.get("auto_approve_enabled", False)
+                not is_obscure_note   # HOLD GATE: hold notes are never auto-approved by the scraper
+                and cfg.get("auto_approve_enabled", False)
                 and not cfg.get("skip_non_new_auto_approve", False)
                 and not is_new
                 and not is_always_send
