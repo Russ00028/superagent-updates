@@ -3063,27 +3063,30 @@ async function updUpdateNow() {
     if (!res.success) throw new Error(res.error || j.error || 'Update check failed');
     const local = res.local_version || '?';
     const remote = res.remote_version || local;
-    const prompt = res.update_available
-      ? 'Install the full update v' + local + ' → v' + remote + '?\n\nThe app will restart when it finishes.'
-      : 'You already have v' + local + '.\n\nReinstall the full update anyway? The app will restart.';
-    if (!confirm(prompt)) {
+    if (!res.update_available) {
+      updShowResult('✅ You already have the newest version (v' + local + ').', 'var(--success)');
+      if (msg) msg.textContent = 'Up to date';
+      return;
+    }
+    if (!confirm('Install the code update v' + local + ' → v' + remote + '?')) {
       updShowResult('Update cancelled.');
       if (msg) msg.textContent = 'Cancelled';
       return;
     }
-    updShowResult((res.update_available ? '🆕 v' + local + ' → v' + remote : '♻️ Reinstalling v' + remote)
-      + '\n⏳ Downloading and installing the full update…\nThe app will restart. Do not close this page.');
-    if (msg) msg.textContent = 'Installing full update…';
+    updShowResult('🆕 v' + local + ' → v' + remote + '\n⏳ Downloading and installing the code update…');
+    if (msg) msg.textContent = 'Installing code update…';
     const r2 = await fetch(API + '/api/update/apply', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'full' })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'code' })
     });
     const j2 = await r2.json();
     if (!j2.success) throw new Error(j2.error || 'Update failed');
-    updShowResult('✅ ' + (j2.message || 'Full update installed.')
-      + '\n\n♻️ Restarting… refresh this page in a few seconds.', 'var(--success)');
-    if (msg) msg.textContent = 'Restarting…';
-    toast('✅ Full update installed — app restarting', 'success');
-    setTimeout(() => location.reload(), 15000);
+    const lines = ['✅ ' + (j2.message || 'Update installed.')];
+    if (j2.applied && j2.applied.length) lines.push('\nUpdated files:\n  ' + j2.applied.join('\n  '));
+    if (j2.restart_recommended) lines.push('\n⚠️ Restart the app (or press Restart) to finish applying the changes.');
+    updShowResult(lines.join('\n'), 'var(--success)');
+    if (msg) msg.textContent = 'Done';
+    toast('✅ Update installed', 'success');
+    await updLoadStatus();
   } catch (e) {
     updShowResult('❌ ' + e.message, 'var(--danger)');
     if (msg) msg.textContent = 'Error: ' + e.message;
