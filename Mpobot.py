@@ -1204,7 +1204,6 @@ class AutoWDServer:
             "mystic_list_url",
             "https://mystic-river.launchframer.com/transactions/withdraw/list"
         )
-        self.search_button_id = "withdrawlistSearch"
         self.device_processors = []
         self.device_threads = []
         self.web_server_started = False
@@ -1469,6 +1468,83 @@ class AutoWDServer:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(settings, f, indent=2, ensure_ascii=False)
         os.replace(tmp, p)
+
+    # ── WD list table layout (Settings -> "WD List Table") ───────────────────
+    # What the Selenium scraper reads from the withdraw-list table. Columns are 1-based (1 = first column).
+    # If the website changes its table, change it in Settings - saved in agent_settings.json["wdlist_table"],
+    # used on the next scrape, no restart. To support a NEW field later: add it to WDLIST_COLUMN_KEYS +
+    # WDLIST_DEFAULTS["columns"] and read it with self._wdl_col(cells, "<key>").
+    WDLIST_COLUMN_KEYS = ("no", "ticket", "website", "username", "bank", "currency", "wallet",
+                          "amount", "created", "status", "processed", "admin", "notes", "remark")
+    WDLIST_DEFAULTS = {
+        "table_id": "withdrawlist",
+        "search_button_id": "withdrawlistSearch",
+        "filter_id": "filter",
+        "min_cells": 16,
+        "columns": {"no": 1, "ticket": 2, "website": 3, "username": 4, "bank": 6, "currency": 7,
+                    "wallet": 8, "amount": 9, "created": 10, "status": 11, "processed": 12,
+                    "admin": 13, "notes": 14, "remark": 15},
+    }
+
+    @classmethod
+    def _clean_wdlist_table(cls, v) -> dict:
+        """Validate user input; anything invalid is dropped (falls back to the default)."""
+        out = {}
+        if not isinstance(v, dict):
+            return out
+        for k in ("table_id", "search_button_id", "filter_id"):
+            val = str(v.get(k, "") or "").strip().lstrip("#")
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_:.-]{0,60}", val or ""):
+                out[k] = val
+        try:
+            n = int(str(v.get("min_cells", "")).strip())
+            if 1 <= n <= 80:
+                out["min_cells"] = n
+        except Exception:
+            pass
+        cols_in = v.get("columns") if isinstance(v.get("columns"), dict) else v
+        cols = {}
+        for k in cls.WDLIST_COLUMN_KEYS:
+            try:
+                n = int(str(cols_in.get(k, "")).strip())
+                if 1 <= n <= 80:
+                    cols[k] = n
+            except Exception:
+                pass
+        if cols:
+            out["columns"] = cols
+        return out
+
+    def _wdlist_merge(self, saved) -> dict:
+        d = self.WDLIST_DEFAULTS
+        c = self._clean_wdlist_table(saved)
+        return {
+            "table_id": c.get("table_id", d["table_id"]),
+            "search_button_id": c.get("search_button_id", d["search_button_id"]),
+            "filter_id": c.get("filter_id", d["filter_id"]),
+            "min_cells": c.get("min_cells", d["min_cells"]),
+            "columns": {**d["columns"], **c.get("columns", {})},
+        }
+
+    def _wdl(self) -> dict:
+        """Current WD-list table config (cached; refreshed whenever settings are saved)."""
+        cfg = getattr(self, "_wdlist_cfg", None)
+        if cfg is None:
+            try:
+                cfg = self._wdlist_merge(self._load_agent_settings().get("wdlist_table"))
+            except Exception:
+                cfg = self._wdlist_merge(None)
+            self._wdlist_cfg = cfg
+        return cfg
+
+    def _wdl_col(self, cells, key):
+        """The <td> for field `key`, or None if the table has fewer columns than configured."""
+        i = self._wdl()["columns"][key] - 1
+        return cells[i] if 0 <= i < len(cells) else None
+
+    @property
+    def search_button_id(self):
+        return self._wdl()["search_button_id"]
 
     def record_finish_time(self, ticket_number: str) -> None:
         """Stamp the FINISH time (success or failure, not cancelled). This is the
@@ -2928,6 +3004,10 @@ class AutoWDServer:
                         'mystic_url': settings.get('mystic_url', ''),
                         'mystic_list_url': settings.get('mystic_list_url', ''),
                         'teams_url': settings.get('teams_url', ''),
+                        'teams_gc_names': (wd_agent.get_teams_gc_names() if WD_AGENT_AVAILABLE else []),
+                        'mystic_table': (wd_agent.get_mystic_table() if WD_AGENT_AVAILABLE else {}),
+                        'wdlist_table': {'current': self._wdlist_merge(settings.get('wdlist_table')),
+                                         'defaults': self._wdlist_merge(None)},
                         'bank_credentials': {}
                     }
                     for bank, creds in settings.get('bank_credentials', {}).items():
@@ -2949,6 +3029,23 @@ class AutoWDServer:
                     val = str(data.get(key, '')).strip()
                     if val:
                         current[key] = val
+
+                # Mystic table layout (column numbers)
+                if isinstance(data.get('mystic_table'), dict):
+                    current['mystic_table'] = data['mystic_table']
+
+                # WD list table layout (table id, button ids, column numbers)
+                if isinstance(data.get('wdlist_table'), dict):
+                    current['wdlist_table'] = self._clean_wdlist_table(data['wdlist_table'])
+                    self._wdlist_cfg = self._wdlist_merge(current['wdlist_table'])   # hot-reload, no restart
+
+                # Teams GC renames: {original GC name: new name}
+                if isinstance(data.get('teams_gc_renames'), dict):
+                    current['teams_gc_renames'] = {
+                        str(k).strip(): str(v).strip()
+                        for k, v in data['teams_gc_renames'].items()
+                        if str(k).strip() and str(v).strip() and str(k).strip() != str(v).strip()
+                    }
 
                 # Bank credentials — only update if non-empty
                 for bank, creds in data.get('bank_credentials', {}).items():
@@ -3728,6 +3825,9 @@ class AutoWDServer:
                     hold_note_keywords=data.get('hold_note_keywords'),
                     hold_note_mode=data.get('hold_note_mode'),
                     obscure_note_keywords=data.get('obscure_note_keywords'),
+                    ask_note_keywords=data.get('ask_note_keywords'),
+                    hold_user_reasons=data.get('hold_user_reasons'),
+                    hold_remark=data.get('hold_remark'),
                     url=data.get('url'),
                     list_url=data.get('list_url'),
                 )
@@ -4975,6 +5075,13 @@ class AutoWDServer:
         """Send the result to Google Sheet. Never raises, never blocks the bot."""
         try:
             import sheet_logger
+            # Device 2-6 BCA ticked "use Device1 interbank flow" runs Device 1's flow -> Device 1 fee
+            _d1flow = False
+            try:
+                if str(bank_type).upper() == 'BCA' and str(device_name) != 'Device1':
+                    _d1flow = bool(self.device_config[device_name]['banks']['BCA'].get('use_device1_interbank', False))
+            except Exception:
+                pass
             sheet_logger.log_withdrawal(
                 get_shared_config_path('sheet_config.json'),
                 ticket=ticket_number,
@@ -4986,7 +5093,8 @@ class AutoWDServer:
                 message=message, log=lambda m: self.log_message(m, "info"),
                 is_interbank=bool(transaction_data.get('is_interbank', False)),
                 is_ewallet=bool(transaction_data.get('is_ewallet', False)),
-                bank_name=str(transaction_data.get('bank_name', '') or ''))
+                bank_name=str(transaction_data.get('bank_name', '') or ''),
+                device1_flow=_d1flow)
             # DEBUG: Log what we're sending
             self.log_message(f"📊 Sending to sheet: ticket={ticket_number} status={'success' if success else 'failed'} success={success}", "info")
         except Exception as e:
@@ -5155,6 +5263,8 @@ class AutoWDServer:
                 data[f'{dn}_{b}_Enabled'] = self.device_config[dn]['banks'][b]['enabled']
                 data[f'{dn}_{b}_Ewallet'] = self.device_config[dn]['banks'][b]['ewallet']
                 data[f'{dn}_{b}_Interbank'] = self.device_config[dn]['banks'][b]['interbank']
+                if b == 'BCA':
+                    data[f'{dn}_BCA_UseDevice1Interbank'] = bool(self.device_config[dn]['banks'][b].get('use_device1_interbank', False))
                 data[f'{dn}_{b}_Name'] = self.device_config[dn]['banks'][b].get('name', '')
                 data[f'{dn}_{b}_Source'] = self.device_config[dn]['banks'][b].get('source', '')
                 data[f'{dn}_{b}_Password'] = self.device_config[dn]['banks'][b].get('password', '')
@@ -5186,6 +5296,8 @@ class AutoWDServer:
                     self.device_config[dn]['banks'][b]['enabled'] = data.get(f'{dn}_{b}_Enabled', False)
                     self.device_config[dn]['banks'][b]['ewallet'] = data.get(f'{dn}_{b}_Ewallet', False)
                     self.device_config[dn]['banks'][b]['interbank'] = data.get(f'{dn}_{b}_Interbank', False)
+                    if b == 'BCA':
+                        self.device_config[dn]['banks'][b]['use_device1_interbank'] = bool(data.get(f'{dn}_BCA_UseDevice1Interbank', False))
                     self.device_config[dn]['banks'][b]['name'] = str(data.get(f'{dn}_{b}_Name', '')).strip()
                     self.device_config[dn]['banks'][b]['source'] = str(data.get(f'{dn}_{b}_Source', '') or '').strip()
                     pw = data.get(f'{dn}_{b}_Password')
@@ -5219,6 +5331,8 @@ class AutoWDServer:
                         'enabled': cfg['enabled'], 'ewallet': cfg['ewallet'], 'interbank': cfg['interbank'],
                         'source': cfg.get('source', ''),
                     })
+                    if b == 'BCA':
+                        available_devices[dn]['banks'][b]['use_device1_interbank'] = bool(cfg.get('use_device1_interbank', False))
                     available_devices[dn]['banks'][b]['password'] = cfg.get('password', '')
                     available_devices[dn]['banks'][b]['pin'] = cfg.get('pin', '')
         self.log_message("✅ Device configs updated", "success")
@@ -5798,38 +5912,48 @@ class AutoWDServer:
                     return False
         return False
 
+    def _wdl_text(self, cells, key, span=False):
+        """Text of the configured column `key` ('' if the column doesn't exist). span=True prefers the inner <span>."""
+        c = self._wdl_col(cells, key)
+        if c is None: return ""
+        if span:
+            try: return c.find_element(By.TAG_NAME, "span").text.strip()
+            except Exception: pass
+        return c.text.strip()
+
+    def _wdl_record(self, cells):
+        """Reads one withdraw-list row into the 17-column record, using the configured column numbers."""
+        t = lambda k: self._wdl_text(cells, k)
+        bank, account_number, account_name = self.transform_player_bank(t("bank"))
+        return [
+            t("no"), t("ticket"), t("website"), self._wdl_text(cells, "username", True),
+            bank, account_number, account_name, t("currency"),
+            t("wallet"), self.format_amount(self._wdl_text(cells, "amount", True)), t("created"),
+            self._wdl_text(cells, "status", True),
+            t("processed"), t("admin"), t("notes"),
+            self._wdl_text(cells, "remark", True), datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        ]
+
     def extract_selected_columns_from_current_page(self, driver, processed_tickets):
         transactions, new_tickets = [], []
         try:
-            WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, "withdrawlist")))
-            rows = driver.find_element(By.CSS_SELECTOR, "#withdrawlist tbody").find_elements(By.TAG_NAME, "tr")
+            wl = self._wdl()
+            WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, wl["table_id"])))
+            rows = driver.find_element(By.CSS_SELECTOR, "#" + wl["table_id"] + " tbody").find_elements(By.TAG_NAME, "tr")
             for i, row in enumerate(rows):
                 try:
                     cells = row.find_elements(By.TAG_NAME, "td")
-                    if len(cells) < 16: continue
-                    ticket_id = cells[1].text.strip()
+                    if len(cells) < wl["min_cells"]: continue
+                    ticket_id = self._wdl_text(cells, "ticket")
                     if (ticket_id in processed_tickets or ticket_id in self.existing_tickets or
                         ticket_id in self.processed_tickets or ticket_id in self.queued_tickets or
                         ticket_id in removed_tickets or ticket_id in processing_tickets):
                         continue
-                    try: status = cells[10].find_element(By.TAG_NAME, "span").text.strip()
-                    except Exception: status = cells[10].text.strip()
-                    try: remark_text = cells[14].find_element(By.TAG_NAME, "span").text.strip()
-                    except Exception: remark_text = cells[14].text.strip()
+                    status = self._wdl_text(cells, "status", True)
+                    remark_text = self._wdl_text(cells, "remark", True)
                     if remark_text.upper() != "MANUAL BOT" or status.upper() != "APPROVED": continue
-                    try: username = cells[3].find_element(By.TAG_NAME, "span").text.strip()
-                    except Exception: username = cells[3].text.strip()
-                    try: amt_raw = cells[8].find_element(By.TAG_NAME, "span").text.strip()
-                    except Exception: amt_raw = cells[8].text.strip()
-                    amount = self.format_amount(amt_raw)
-                    bank, account_number, account_name = self.transform_player_bank(cells[5].text.strip())
-                    tx_data = [
-                        cells[0].text.strip(), ticket_id, cells[2].text.strip(), username,
-                        bank, account_number, account_name, cells[6].text.strip(),
-                        cells[7].text.strip(), amount, cells[9].text.strip(), status,
-                        cells[11].text.strip(), cells[12].text.strip(), cells[13].text.strip(),
-                        remark_text, datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                    ]
+                    tx_data = self._wdl_record(cells)
+                    amount = tx_data[9]
                     transactions.append(tx_data)
                     new_tickets.append(ticket_id)
                     processed_tickets.add(ticket_id)
@@ -6351,8 +6475,8 @@ class AutoWDServer:
     def _mark_table_idle(self):
         try:
             return bool(self.driver.execute_script(
-                "var p=document.getElementById('withdrawlist_processing');"
-                "return !p || getComputedStyle(p).display==='none';"))
+                "var p=document.getElementById(arguments[0]+'_processing');"
+                "return !p || getComputedStyle(p).display==='none';", self._wdl()["table_id"]))
         except Exception:
             return True
 
@@ -6361,7 +6485,7 @@ class AutoWDServer:
         Ticket ID cell EXACTLY equals `ticket` (or None)."""
         d = self.driver
         for attempt in range(2):
-            box = d.find_element(By.ID, "filter")
+            box = d.find_element(By.ID, self._wdl()["filter_id"])
             box.clear()
             if box.get_attribute("value"):
                 d.execute_script("arguments[0].value='';", box)
@@ -6369,12 +6493,14 @@ class AutoWDServer:
             d.find_element(By.ID, self.search_button_id).click()
             started = time.time()
             while time.time() - started < 15:
-                for tr in d.find_elements(By.CSS_SELECTOR, "#withdrawlist tbody tr"):
+                wl = self._wdl()
+                for tr in d.find_elements(By.CSS_SELECTOR, "#" + wl["table_id"] + " tbody tr"):
                     tds = tr.find_elements(By.TAG_NAME, "td")
-                    if len(tds) >= 16 and tds[1].text.strip() == ticket:
+                    tcell = self._wdl_col(tds, "ticket")
+                    if len(tds) >= wl["min_cells"] and tcell is not None and tcell.text.strip() == ticket:
                         return tr
                 if (time.time() - started > 2.0 and self._mark_table_idle()
-                        and d.find_elements(By.CSS_SELECTOR, "#withdrawlist tbody td.dataTables_empty")):
+                        and d.find_elements(By.CSS_SELECTOR, "#" + self._wdl()["table_id"] + " tbody td.dataTables_empty")):
                     break                                   # genuinely empty result
                 time.sleep(0.25)
         return None
@@ -6465,22 +6591,9 @@ class AutoWDServer:
     def _mark_scrape_row(self, row):
         """Reads one withdraw-list <tr> into the same 17-column record the normal scan produces."""
         cells = row.find_elements(By.TAG_NAME, "td")
-        if len(cells) < 16:
+        if len(cells) < self._wdl()["min_cells"]:
             return None
-        def _span_or_text(c):
-            try: return c.find_element(By.TAG_NAME, "span").text.strip()
-            except Exception: return c.text.strip()
-        ticket_id = cells[1].text.strip()
-        username = _span_or_text(cells[3])
-        amount = self.format_amount(_span_or_text(cells[8]))
-        bank, account_number, account_name = self.transform_player_bank(cells[5].text.strip())
-        return [
-            cells[0].text.strip(), ticket_id, cells[2].text.strip(), username,
-            bank, account_number, account_name, cells[6].text.strip(),
-            cells[7].text.strip(), amount, cells[9].text.strip(), _span_or_text(cells[10]),
-            cells[11].text.strip(), cells[12].text.strip(), cells[13].text.strip(),
-            _span_or_text(cells[14]), datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-        ]
+        return self._wdl_record(cells)
 
     def _mark_add_to_transactions(self, tx_data, remark_text, queue_it=True):
         """Adds the Mark-Sent ticket to Transactions and (if queue_it) puts it in the

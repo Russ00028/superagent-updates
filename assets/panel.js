@@ -39,6 +39,12 @@ function applyAgentVisibility() {
   if (CFG.agentLinks === false) {
     var links = document.getElementById('agent-links-card');
     if (links) links.style.display = 'none';
+    var gcCard = document.getElementById('agent-gc-card');
+    if (gcCard) gcCard.style.display = 'none';
+    var mtCard = document.getElementById('agent-mt-card');
+    if (mtCard) mtCard.style.display = 'none';
+    var wlCard = document.getElementById('agent-wl-card');
+    if (wlCard) wlCard.style.display = 'none';
   }
 }
 document.addEventListener('DOMContentLoaded', applyAgentVisibility);
@@ -3367,9 +3373,15 @@ async function loadWDConfig() {
         : String(v || '').split(/[,\n]/).map(x => x.trim().toLowerCase()).filter(Boolean);
       wdNoteKw.manual = toKwArr(j.config.manual_note_keywords);
       wdNoteKw.hold = toKwArr(j.config.hold_note_keywords);
+      wdNoteKw.ask = toKwArr(j.config.ask_note_keywords);
+      const hu = j.config.hold_user_reasons;
+      wdHoldUsers = (hu && typeof hu === 'object' && !Array.isArray(hu)) ? hu : {};
       renderWDNoteKw();
+      renderWDHoldUsers();
       const holdModeEl = document.getElementById('wd-hold-note-mode');
       if (holdModeEl) holdModeEl.value = j.config.hold_note_mode || 'manual';
+      const holdRemarkEl = document.getElementById('wd-hold-remark');
+      if (holdRemarkEl) holdRemarkEl.value = j.config.hold_remark || '';
       document.getElementById('wd-aa-min').value = formatCommaNumber(j.config.auto_approve_min_amount || 0);
       document.getElementById('wd-aa-max').value = formatCommaNumber(j.config.auto_approve_max_amount || 999999999);
       document.getElementById('auto_send_enabled').checked = j.config.auto_send_enabled !== false;
@@ -3415,6 +3427,9 @@ async function wdSaveConfig() {
       .map(v => v.trim().toLowerCase())
       .filter(Boolean);
 
+    const _hr = ((document.getElementById('wd-hold-remark') || {}).value || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (_hr === 'MANUAL BOT') { toast('❌ Hold remark cannot be MANUAL BOT (Mpobot would pay it). Use another text.', 'error'); return; }
+
     const res = await fetch(API + '/api/wd/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3434,6 +3449,9 @@ async function wdSaveConfig() {
         auto_screenshot_enabled: autoSS,
         manual_note_keywords: wdNoteKw.manual,
         hold_note_keywords: wdNoteKw.hold,
+        ask_note_keywords: wdNoteKw.ask,
+        hold_user_reasons: wdHoldUsers,
+        hold_remark: ((document.getElementById('wd-hold-remark') || {}).value || '').replace(/\s+/g, ' ').trim(),
         hold_note_mode: (document.getElementById('wd-hold-note-mode') || {}).value || 'manual'
       })
     });
@@ -3446,10 +3464,10 @@ let wdBankMap = {};
 let wdAlwaysSendBanks = [];
 
 // ── Notes rules: add one word at a time (same style as bank payment methods) ──
-let wdNoteKw = { manual: [], hold: [] };
+let wdNoteKw = { manual: [], hold: [], ask: [] };
 
 function renderWDNoteKw() {
-  [['manual', 'wd-manual-note-list'], ['hold', 'wd-hold-note-list']].forEach(([kind, listId]) => {
+  [['manual', 'wd-manual-note-list'], ['hold', 'wd-hold-note-list'], ['ask', 'wd-ask-note-list']].forEach(([kind, listId]) => {
     const list = document.getElementById(listId);
     if (!list) return;
     list.innerHTML = '';
@@ -3469,7 +3487,7 @@ function renderWDNoteKw() {
 }
 
 function wdAddNoteKw(kind) {
-  const input = document.getElementById(kind === 'hold' ? 'wd-add-hold-note' : 'wd-add-manual-note');
+  const input = document.getElementById({ manual: 'wd-add-manual-note', hold: 'wd-add-hold-note', ask: 'wd-add-ask-note' }[kind]);
   const word = (input.value || '').trim().toLowerCase();
   if (!word) return;
   if (wdNoteKw[kind].includes(word)) { toast('⚠️ "' + word + '" already added', 'warning'); return; }
@@ -3482,6 +3500,69 @@ function wdAddNoteKw(kind) {
 function wdRemoveNoteKw(kind, word) {
   wdNoteKw[kind] = wdNoteKw[kind].filter(w => w !== word);
   renderWDNoteKw();
+  wdSaveConfig();   // save right away
+}
+
+// ── Hold users: hold a ticket by USERNAME. The reason is editable and is the word shown in the Teams message ──
+let wdHoldUsers = {};
+
+function renderWDHoldUsers() {
+  const list = document.getElementById('wd-hold-user-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const names = Object.keys(wdHoldUsers);
+  if (!names.length) {
+    list.innerHTML = '<span style="font-size:var(--text-xs);color:var(--text-tertiary)">No hold users</span>';
+    return;
+  }
+  names.forEach(user => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%';
+    const pill = document.createElement('div');
+    pill.style.cssText = 'padding:5px 12px;border-radius:99px;font-size:var(--text-xs);font-weight:600;border:1px solid var(--border-secondary);background:var(--bg-tertiary);color:var(--text-primary);min-width:110px';
+    pill.textContent = user;
+    const reason = document.createElement('input');
+    reason.type = 'text';
+    reason.maxLength = 40;
+    reason.value = wdHoldUsers[user] || '';
+    reason.placeholder = 'reason';
+    reason.title = 'Reason shown in the Teams message (press Enter or click away to save)';
+    reason.style.cssText = 'flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:6px 10px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none';
+    reason.onkeypress = e => { if (e.key === 'Enter') reason.blur(); };
+    reason.onchange = () => wdEditHoldUserReason(user, reason.value);
+    const removeBtn = document.createElement('span');
+    removeBtn.textContent = '✕';
+    removeBtn.style.cssText = 'cursor:pointer;color:var(--danger);font-weight:700;font-size:12px;padding:0 4px';
+    removeBtn.onclick = () => wdRemoveHoldUser(user);
+    row.appendChild(pill); row.appendChild(reason); row.appendChild(removeBtn);
+    list.appendChild(row);
+  });
+}
+
+function wdAddHoldUser() {
+  const uEl = document.getElementById('wd-add-hold-user');
+  const rEl = document.getElementById('wd-add-hold-user-reason');
+  const user = (uEl.value || '').trim();   // exactly as typed
+  const reason = (rEl.value || '').replace(/\s+/g, ' ').trim();
+  if (!user) { toast('⚠️ Enter a username', 'warning'); return; }
+  if (!reason) { toast('⚠️ Enter the reason that Teams will show', 'warning'); return; }
+  if (wdHoldUsers[user] !== undefined) { toast('⚠️ "' + user + '" already added - edit its reason in the list', 'warning'); return; }
+  wdHoldUsers[user] = reason;
+  uEl.value = ''; rEl.value = '';
+  renderWDHoldUsers();
+  wdSaveConfig();   // save right away
+}
+
+function wdEditHoldUserReason(user, value) {
+  const reason = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!reason) { toast('⚠️ Reason cannot be empty', 'warning'); renderWDHoldUsers(); return; }
+  wdHoldUsers[user] = reason;
+  wdSaveConfig();   // save right away
+}
+
+function wdRemoveHoldUser(user) {
+  delete wdHoldUsers[user];
+  renderWDHoldUsers();
   wdSaveConfig();   // save right away
 }
 
@@ -4359,8 +4440,175 @@ async function loadAgentSettings() {
     _setVal(LINK_FIELDS.url.id,   s[LINK_FIELDS.url.key]);
     _setVal(LINK_FIELDS.list.id,  s[LINK_FIELDS.list.key]);
     _setVal(LINK_FIELDS.teams.id, s[LINK_FIELDS.teams.key]);
+    renderGcNames(s.teams_gc_names || []);
+    renderMysticTable(s.mystic_table || {});
+    renderWdlistTable(s.wdlist_table || {});
   } catch (e) {
     _showMsg('settings-links-msg', '&#x274C; ' + e.message, 'var(--danger)', 4000);
+  }
+}
+
+// ── Mystic table columns ──────────────────────────────────────────────
+const MT_KEYS = ['table_id', 'ticket', 'website', 'bank', 'amount', 'status', 'notes'];
+function renderMysticTable(mt) {
+  const card = document.getElementById('agent-mt-card');
+  const cur = mt.current;
+  if (!cur) { if (card) card.style.display = 'none'; return; }
+  const def = mt.defaults || {};
+  MT_KEYS.forEach(function (k) {
+    const el = document.getElementById('mt-' + k);
+    if (!el) return;
+    el.value = cur[k] != null ? cur[k] : '';
+    el.placeholder = def[k] != null ? String(def[k]) : '';
+  });
+}
+
+async function _postMysticTable(payload, okMsg) {
+  _showMsg('mt-msg', '&#x23F3; Saving...', 'var(--text-tertiary)');
+  try {
+    const res = await fetch(SETTINGS_API + '/api/agent-settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mystic_table: payload })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Save failed');
+    toast('&#x2705; ' + okMsg, 'success');
+    _showMsg('mt-msg', '&#x2705; Saved - used on the next scrape', 'var(--success)', 4000);
+    await loadAgentSettings();
+  } catch (e) {
+    toast('&#x274C; ' + e.message, 'error');
+    _showMsg('mt-msg', '&#x274C; ' + e.message, 'var(--danger)', 5000);
+  }
+}
+
+function saveMysticTable() {
+  const payload = {};
+  for (const k of MT_KEYS) {
+    const el = document.getElementById('mt-' + k);
+    const v = ((el && el.value) || '').trim().replace(/^#/, '');
+    if (!v) continue;                                   // blank = default
+    if (k !== 'table_id' && !(/^\d+$/.test(v) && +v >= 1 && +v <= 60)) {
+      toast('&#x274C; ' + k + ' must be a column number from 1 to 60', 'error'); return;
+    }
+    payload[k] = v;
+  }
+  _postMysticTable(payload, 'Mystic table columns saved');
+}
+
+function resetMysticTable() {
+  if (!confirm('Reset the Mystic table columns to the original defaults?')) return;
+  _postMysticTable({}, 'Mystic table columns reset');
+}
+
+// ── WD list table (table id, button ids, column numbers) ──────────────
+const WL_TEXT_KEYS = ['table_id', 'search_button_id', 'filter_id'];
+const WL_COL_KEYS = ['no', 'ticket', 'website', 'username', 'bank', 'currency', 'wallet',
+                     'amount', 'created', 'status', 'processed', 'admin', 'notes', 'remark'];
+function renderWdlistTable(wl) {
+  const card = document.getElementById('agent-wl-card');
+  const cur = wl.current;
+  if (!cur) { if (card) card.style.display = 'none'; return; }
+  const def = wl.defaults || {};
+  const put = function (id, v, d) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = v != null ? v : '';
+    el.placeholder = d != null ? String(d) : '';
+  };
+  WL_TEXT_KEYS.forEach(function (k) { put('wl-' + k, cur[k], def[k]); });
+  put('wl-min_cells', cur.min_cells, def.min_cells);
+  WL_COL_KEYS.forEach(function (k) {
+    put('wl-col-' + k, (cur.columns || {})[k], (def.columns || {})[k]);
+  });
+}
+
+async function _postWdlistTable(payload, okMsg) {
+  _showMsg('wl-msg', '&#x23F3; Saving...', 'var(--text-tertiary)');
+  try {
+    const res = await fetch(SETTINGS_API + '/api/agent-settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ wdlist_table: payload })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Save failed');
+    toast('&#x2705; ' + okMsg, 'success');
+    _showMsg('wl-msg', '&#x2705; Saved - used on the next scrape', 'var(--success)', 4000);
+    await loadAgentSettings();
+  } catch (e) {
+    toast('&#x274C; ' + e.message, 'error');
+    _showMsg('wl-msg', '&#x274C; ' + e.message, 'var(--danger)', 5000);
+  }
+}
+
+function saveWdlistTable() {
+  const payload = { columns: {} };
+  const num = function (label, v) {
+    if (/^\d+$/.test(v) && +v >= 1 && +v <= 80) return true;
+    toast('&#x274C; ' + label + ' must be a number from 1 to 80', 'error');
+    return false;
+  };
+  for (const k of WL_TEXT_KEYS) {
+    const v = _getVal('wl-' + k).replace(/^#/, '');
+    if (!v) continue;                                   // blank = default
+    if (!/^[A-Za-z_][A-Za-z0-9_:.-]*$/.test(v)) { toast('&#x274C; ' + k + ' has invalid characters', 'error'); return; }
+    payload[k] = v;
+  }
+  const mc = _getVal('wl-min_cells');
+  if (mc) { if (!num('Min. columns per row', mc)) return; payload.min_cells = mc; }
+  for (const k of WL_COL_KEYS) {
+    const v = _getVal('wl-col-' + k);
+    if (!v) continue;
+    if (!num(k + ' column', v)) return;
+    payload.columns[k] = v;
+  }
+  _postWdlistTable(payload, 'WD list table saved');
+}
+
+function resetWdlistTable() {
+  if (!confirm('Reset the WD list table settings to the original defaults?')) return;
+  _postWdlistTable({}, 'WD list table reset');
+}
+
+// ── Teams GC names (rename a GC when it changes in Teams) ─────────────
+function renderGcNames(list) {
+  const box = document.getElementById('gc-names-list');
+  const card = document.getElementById('agent-gc-card');
+  if (!box) return;
+  if (!list.length) { if (card) card.style.display = 'none'; return; }
+  box.innerHTML = list.map(function (g) {
+    const changed = g.current !== g.original;
+    return '<div>' +
+      '<div style="font-size:11px;font-weight:700;color:var(--text-tertiary);margin-bottom:5px">' +
+        escHtml((g.sites || []).join(', ')) +
+        (changed ? ' <span style="font-weight:400;color:var(--warning)">(renamed - original: ' + escHtml(g.original) + ')</span>' : '') +
+      '</div>' +
+      '<input type="text" class="gc-name-input" data-original="' + escHtml(g.original) + '" value="' + escHtml(g.current) + '" ' +
+        'style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:var(--radius-sm);padding:10px 13px;color:var(--text-primary);font-size:var(--text-sm);font-family:var(--font-mono);box-sizing:border-box">' +
+      '</div>';
+  }).join('');
+}
+
+async function saveGcNames() {
+  const renames = {};
+  document.querySelectorAll('#gc-names-list .gc-name-input').forEach(function (el) {
+    const orig = el.getAttribute('data-original');
+    const val = (el.value || '').replace(/\s+/g, ' ').trim();
+    if (val && val !== orig) renames[orig] = val;   // blank or unchanged = use the original name
+  });
+  _showMsg('gc-names-msg', '&#x23F3; Saving...', 'var(--text-tertiary)');
+  try {
+    const res = await fetch(SETTINGS_API + '/api/agent-settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teams_gc_renames: renames })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Save failed');
+    toast('&#x2705; Teams GC names saved', 'success');
+    _showMsg('gc-names-msg', '&#x2705; Saved - active now', 'var(--success)', 4000);
+    await loadAgentSettings();
+  } catch (e) {
+    toast('&#x274C; ' + e.message, 'error');
+    _showMsg('gc-names-msg', '&#x274C; ' + e.message, 'var(--danger)', 5000);
   }
 }
 

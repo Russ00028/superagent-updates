@@ -173,6 +173,98 @@ def save_agent_settings(settings: dict) -> None:
         json.dump(settings, f, indent=2, ensure_ascii=False)
     os.replace(tmp, _AGENT_SETTINGS_FILE)
 
+# ── Mystic table layout (General settings) ───────────────────────────────────
+# Column numbers (1 = first column) the Mystic scraper reads. If the website changes its table, change them in
+# Settings -> "Mystic Table Columns" (saved in agent_settings.json) - no code edit, no restart.
+MYSTIC_TABLE_DEFAULTS = {"table_id": "newwd", "ticket": 1, "website": 2, "bank": 5, "amount": 9, "status": 11, "notes": 16}
+_mystic_table_cfg = dict(MYSTIC_TABLE_DEFAULTS)
+
+def _clean_mystic_table(v) -> dict:
+    out = {}
+    if not isinstance(v, dict):
+        return out
+    tid = str(v.get("table_id", "") or "").strip().lstrip("#")
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,60}", tid or ""):
+        out["table_id"] = tid
+    for k in ("ticket", "website", "bank", "amount", "status", "notes"):
+        try:
+            n = int(str(v.get(k, "")).strip())
+            if 1 <= n <= 60:
+                out[k] = n
+        except Exception:
+            pass
+    return out
+
+def _apply_mystic_table(v):
+    global _mystic_table_cfg
+    _mystic_table_cfg = {**MYSTIC_TABLE_DEFAULTS, **_clean_mystic_table(v)}
+
+def _mystic_table() -> dict:
+    return dict(_mystic_table_cfg)
+
+def get_mystic_table() -> dict:
+    return {"current": _mystic_table(), "defaults": dict(MYSTIC_TABLE_DEFAULTS)}
+
+# ── Teams GC renames (General settings) ──────────────────────────────────────
+# SITE_DEFAULTS keeps the original GC name; agent_settings.json["teams_gc_renames"] = {original: new name}
+# lets you change a GC name from the panel when it is renamed in Teams, without editing the code.
+def _clean_gc_renames(v) -> dict:
+    out = {}
+    if isinstance(v, dict):
+        for o, n in v.items():
+            o = re.sub(r"\s+", " ", str(o or "")).strip()
+            n = re.sub(r"\s+", " ", str(n or "")).strip()
+            if o and n and n != o:
+                out[o] = n
+    return out
+
+def get_teams_gc_names() -> list:
+    """[{original, current, sites:[labels]}] - one row per distinct Teams GC name used by the sites."""
+    saved = _clean_gc_renames(load_agent_settings().get("teams_gc_renames"))
+    seen = {}
+    for sid in SITE_IDS:
+        d = SITE_DEFAULTS[sid]
+        for name in (d.get("teams_gc_map") or {}).values():
+            e = seen.setdefault(name, {"original": name, "current": saved.get(name, name), "sites": []})
+            lbl = d.get("label", sid)
+            if lbl not in e["sites"]:
+                e["sites"].append(lbl)
+    return list(seen.values())
+
+def _apply_gc_renames(renames: dict):
+    """Rebuild every site's teams_gc_map from the source defaults + renames, and move tickets that are
+    still waiting for a reply in the OLD GC name to the new one."""
+    moved = {}
+    for sid in SITE_IDS:
+        default_map = SITE_DEFAULTS[sid].get("teams_gc_map") or {}
+        cfg = site_cfg(sid)
+        old_map = cfg.get("teams_gc_map") or {}
+        new_map = {k: renames.get(v, v) for k, v in default_map.items()}
+        for k, nv in new_map.items():
+            ov = old_map.get(k)
+            if ov and ov != nv:
+                moved[ov] = nv
+        cfg["teams_gc_map"] = new_map
+    if not moved:
+        return
+    try:
+        with state_lock:
+            for info in pending_approvals.values():
+                if isinstance(info, dict) and info.get("gc_name") in moved:
+                    info["gc_name"] = moved[info["gc_name"]]
+            for old, new in moved.items():
+                if old in gc_ticket_send_order:
+                    gc_ticket_send_order[new] = gc_ticket_send_order.pop(old)
+                _gc_scan_signature.pop(old, None)
+        with screenshot_lock:
+            for info in pending_screenshot_checks.values():
+                if isinstance(info, dict) and info.get("gc_name") in moved:
+                    info["gc_name"] = moved[info["gc_name"]]
+        save_pending(); save_screenshot_pending()
+    except Exception as e:
+        logger.warning(f"GC rename: could not move waiting tickets: {e}")
+    logger.info("💬 Teams GC names changed: " + ", ".join(f"'{o}' -> '{n}'" for o, n in moved.items()))
+
 def get_bank_credential(bank: str, field: str) -> str:
     try:
         settings = load_agent_settings()
@@ -219,20 +311,114 @@ DEFAULT_OBSCURE_NOTE_KEYWORDS = ["OBSCURE", "obscure"]
 # "MANUAL BOT" + APPROVED, so a hold ticket is approved with "MANUAL" and is never picked up / paid by the bot.
 # (Banks set to method "manual" in the bank map still use "MANUAL BOT" - see _mystic_remark_for_bank.)
 HOLD_NOTE_REMARK = "MANUAL"
-OBSCURE_NOTE_MESSAGE = "HELP DOUBLE CHECK THIS ID PO THANKS"
+# HOLD_NOTE_REMARK is the INTERNAL marker that flags a ticket as held. The text actually typed in the website's
+# Remark box is the per-site "hold_remark" setting (Config -> Hold remark); empty = this default.
+
+def _clean_hold_remark(v) -> str:
+    s = re.sub(r"\s+", " ", str(v or "")).strip()[:40]
+    if s.upper() == "MANUAL BOT":      # Mpobot pays every "MANUAL BOT" + APPROVED ticket - a hold must never use it
+        return ""
+    return s
+
+def _hold_remark_for(site_id) -> str:
+    try:
+        return _clean_hold_remark(site_cfg(site_id).get("hold_remark")) or HOLD_NOTE_REMARK
+    except Exception:
+        return HOLD_NOTE_REMARK
+
+def _resolve_hold_remark(ticket_id, remark):
+    """Swap the internal hold marker for the site's chosen hold remark; any other remark is returned as is."""
+    if remark == HOLD_NOTE_REMARK:
+        try: return _hold_remark_for(_split_ticket(ticket_id)[0])
+        except Exception: return remark
+    return remark
+# Teams text for HOLD / OBSCURE / ASK tickets:  "HELP CHECK THIS <word> IF CAN WD #<last 4 of ticket id>"
+# <word> = the user's editable reason (Hold users) or the Notes word that matched (Hold notes / Ask notes).
+HELP_CHECK_TEMPLATE = "HELP CHECK THIS {word} IF CAN WD"
+HELP_WORD_MAX = 40                  # max characters of the word / reason shown in the message
+ASK_NOTE_SITES = ("mystic",)        # "Ask notes" are only active on these sites
+HOLD_USER_SITES = ("mystic",)       # "Hold users" are only active on these sites
+HOLD_USER_DEFAULT_REASON = "ACCOUNT"
 _remark_override = {}          # ticket_id -> remark forced for the website click
 _bank_method_override = {}     # ticket_id -> bank method override (used for hold notes to force "manual")
 
-def _obscure_note_message(ticket_id: str, username: str, website_name: str = "") -> str:
-    """OBSCURE / HOLD tickets: '<user> THIS ONE IS OBSCURE ... MANUAL BOT #<last 4 of ticket id>'. The #tag keeps
+def _first_kw_in(notes, keywords) -> str:
+    """The keyword (from the given list) that appears FIRST in the notes text ('' if none)."""
+    low = str(notes or "").lower()
+    best = None
+    for k in _clean_keywords(keywords):
+        i = low.find(k)
+        if i != -1 and (best is None or i < best[0] or (i == best[0] and len(k) > len(best[1]))):
+            best = (i, k)
+    return best[1] if best else ""
+
+def _clean_user_reasons(v) -> dict:
+    """{username (exactly as typed): reason}. Accepts a dict or a list of {"username":..,"reason":..}."""
+    if isinstance(v, dict):
+        items = list(v.items())
+    elif isinstance(v, (list, tuple)):
+        items = [((x or {}).get("username"), (x or {}).get("reason")) for x in v if isinstance(x, dict)]
+    else:
+        return {}
+    out = {}
+    for u, r in items:
+        u = str(u or "").strip()          # keep EXACTLY as typed (case, digits, spelling)
+        if not u:
+            continue
+        out[u] = re.sub(r"\s+", " ", str(r or "")).strip()[:HELP_WORD_MAX]
+    return out
+
+def _user_hold_reason(site_id, username):
+    """Reason text when this USERNAME is on the site's 'Hold users' list, else None."""
+    if site_id not in HOLD_USER_SITES:
+        return None
+    try:
+        m = site_cfg(site_id).get("hold_user_reasons") or {}
+        u = str(username or "").strip()   # exact match - no lowercasing
+        if u and u in m:
+            return str(m[u]).strip() or HOLD_USER_DEFAULT_REASON
+    except Exception:
+        pass
+    return None
+
+def _help_check_message(ticket_id: str, username: str, word: str, website_name: str = "") -> str:
+    """ticket id / user / 'HELP CHECK THIS <WORD> IF CAN WD' + '#tag'. The #tag (last 4 of the ticket id) keeps
     every ticket's message unique, so a returning user's reply never matches an older ticket."""
     try:
         raw_id = _split_ticket(str(ticket_id))[1] or str(ticket_id)
     except Exception:
         raw_id = str(ticket_id)
+    word = re.sub(r"\s+", " ", str(word or "")).strip()[:HELP_WORD_MAX].upper() or "OBSCURE"
     site_line = f"website : {website_name}\n" if website_name else ""   # only passed when the Teams group is shared
-    base = f"ticket id : {raw_id}\nuser {username}\n{site_line}{OBSCURE_NOTE_MESSAGE}"
+    base = f"ticket id : {raw_id}\nuser {username}\n{site_line}{HELP_CHECK_TEMPLATE.format(word=word)}"
     return _with_ticket_tag(base, ticket_id)
+
+def _obscure_note_message(ticket_id: str, username: str, website_name: str = "", notes: str = "", reason: str = "") -> str:
+    """HOLD / OBSCURE tickets. The word in the message is, in this order:
+       1) the editable reason of a 'Hold users' username   2) the Hold/Obscure note word found in the Notes."""
+    try:
+        site_id, _ = _split_ticket(str(ticket_id))
+    except Exception:
+        site_id = ""
+    word = reason or _user_hold_reason(site_id, username)
+    if not word:
+        try:
+            c = effective_cfg(site_id)
+            kws = _clean_keywords(c.get("hold_note_keywords", [])) + _clean_keywords(
+                c.get("obscure_note_keywords") or DEFAULT_OBSCURE_NOTE_KEYWORDS)
+        except Exception:
+            kws = _clean_keywords(DEFAULT_OBSCURE_NOTE_KEYWORDS)
+        word = _first_kw_in(notes, kws)
+    return _help_check_message(ticket_id, username, word or "OBSCURE", website_name)
+
+def _ask_note_message(ticket_id: str, username: str, website_name: str = "", notes: str = "") -> str:
+    """ASK tickets: same format, the word is the 'Ask notes' word found in the Notes."""
+    try:
+        site_id, _ = _split_ticket(str(ticket_id))
+        kws = effective_cfg(site_id).get("ask_note_keywords", [])
+    except Exception:
+        kws = []
+    return _help_check_message(ticket_id, username, _first_kw_in(notes, kws) or "NOTE", website_name)
 
 def _clean_keywords(v) -> list:
     """Accepts a list or a comma/newline separated string."""
@@ -268,22 +454,25 @@ def _hold_ticket_for_ui(ticket):
     new_tickets_event.set()
     logger.info(f"[Hold] ⏸️ {ticket['username']} ({tid}) held, remark forced to {HOLD_NOTE_REMARK}, checker queued.")
 
-def _notes_are_hold_or_obscure(ticket_id, notes) -> bool:
-    """LIVE check of the ticket's Notes against the CURRENT Hold / Obscure word lists.
-    Safety net for tickets whose tags were set before the words were added/changed."""
+def _notes_are_hold_or_obscure(ticket_id, notes, username="") -> bool:
+    """LIVE check: the ticket's Notes match the CURRENT Hold / Obscure word lists, OR its USERNAME is in 'Hold users'.
+    Safety net for tickets whose tags were set before the words / users were added or changed."""
     try:
         site_id, _ = _split_ticket(ticket_id)
         c = effective_cfg(site_id)
-        return (_note_has(notes, c.get("hold_note_keywords", []))
-                or _note_has(notes, c.get("obscure_note_keywords") or DEFAULT_OBSCURE_NOTE_KEYWORDS))
+        if (_note_has(notes, c.get("hold_note_keywords", []))
+                or _note_has(notes, c.get("obscure_note_keywords") or DEFAULT_OBSCURE_NOTE_KEYWORDS)):
+            return True
+        u = username or (pending_approvals.get(ticket_id) or {}).get("username", "")   # lock-free single read
+        return _user_hold_reason(site_id, u) is not None
     except Exception:
         return False
 
-def _ensure_note_overrides(ticket_id, tags, notes="") -> bool:
+def _ensure_note_overrides(ticket_id, tags, notes="", username="") -> bool:
     """HOLD / OBSCURE tickets must ALWAYS go out as MANUAL BOT (never MPay / a payment channel).
     The overrides are in-memory and set only at scrape time, so they are lost on restart and never exist for
     tickets that were not tagged yet. Re-applied right before every approval / website click."""
-    if _is_note_ticket(tags) or _notes_are_hold_or_obscure(ticket_id, notes):
+    if _is_note_ticket(tags) or _notes_are_hold_or_obscure(ticket_id, notes, username):
         _remark_override[ticket_id] = HOLD_NOTE_REMARK
         _bank_method_override[ticket_id] = "manual"
         return True
@@ -358,6 +547,8 @@ SITE_DEFAULTS = {
         "auto_send_enabled": True,
         "always_send_banks": [],
         "manual_banks": ["linkaja"],  # Banks that require manual bot processing
+        "ask_note_keywords": [],      # ASK notes: ask Teams, then approve with the normal Bank Payment Method
+        "hold_user_reasons": {},      # HOLD users: {username: reason shown in the Teams message}
         "bank_method_map": {
             "bca": "mpay", "bni": "mpay", "bri": "mpay", "bsi": "mpay",
             "cimb": "mpay", "dana": "mpay", "gopay": "mpay", "jago": "mpay",
@@ -2163,6 +2354,10 @@ def load_config():
                 config["teams_url"] = str(settings["teams_url"]).strip()
             if config.get("teams_url"):
                 TEAMS_URL = str(config["teams_url"]).strip()
+            _apply_mystic_table(settings.get("mystic_table"))
+            _gc_ren = _clean_gc_renames(settings.get("teams_gc_renames"))
+            if _gc_ren:
+                _apply_gc_renames(_gc_ren)
             for sid, cfg in config["sites"].items():
                 d = SITE_DEFAULTS.get(sid, {})
                 for k in ("big_amount", "big_for_new", "big_for_optional", "big_for_manual",
@@ -2311,7 +2506,8 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
                         url=None, list_url=None, big_amount=None, big_for_new=None,
                         big_for_optional=None, big_for_manual=None,
                         auto_approve_min_amount=None, auto_approve_max_amount=None,
-                        manual_note_keywords=None, hold_note_keywords=None, hold_note_mode=None, obscure_note_keywords=None):
+                        manual_note_keywords=None, hold_note_keywords=None, hold_note_mode=None, obscure_note_keywords=None,
+                        ask_note_keywords=None, hold_user_reasons=None, hold_remark=None):
     if site_id not in SITE_IDS and site_id not in CONTROL_SITES:
         return False
     cfg = site_cfg(site_id)
@@ -2343,6 +2539,9 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
     if manual_note_keywords is not None: cfg["manual_note_keywords"] = _clean_keywords(manual_note_keywords)
     if hold_note_keywords is not None: cfg["hold_note_keywords"] = _clean_keywords(hold_note_keywords)
     if obscure_note_keywords is not None: cfg["obscure_note_keywords"] = _clean_keywords(obscure_note_keywords)
+    if ask_note_keywords is not None: cfg["ask_note_keywords"] = _clean_keywords(ask_note_keywords)
+    if hold_user_reasons is not None: cfg["hold_user_reasons"] = _clean_user_reasons(hold_user_reasons)
+    if hold_remark is not None: cfg["hold_remark"] = _clean_hold_remark(hold_remark)
     if hold_note_mode is not None: cfg["hold_note_mode"] = "auto" if str(hold_note_mode).lower() == "auto" else "manual"
     if auto_approve_enabled is not None: cfg["auto_approve_enabled"] = bool(auto_approve_enabled)
     if skip_non_new_auto_approve is not None: cfg["skip_non_new_auto_approve"] = bool(skip_non_new_auto_approve)
@@ -2613,7 +2812,9 @@ def stop_site(site_id: str):
         return False
     update_site_config(site_id, agent_paused=True, team_paused=True)
     if not _any_active_site():
-        stop_bot()
+        # Nothing left to run: stop the workers for real (not just pause). Chrome stays open so
+        # logins survive; use hard_stop_bot() to close Chrome as well.
+        hard_stop_bot(kill_browser=False)
     return True
 
 def agent_settings():
@@ -2647,6 +2848,10 @@ def update_agent_settings(*args, **kwargs):
                     "macan_url", "teams_url"):
             if key in data and str(data[key]).strip():
                 current[key] = str(data[key]).strip()
+        if "mystic_table" in data:
+            current["mystic_table"] = _clean_mystic_table(data.get("mystic_table"))
+        if "teams_gc_renames" in data:
+            current["teams_gc_renames"] = _clean_gc_renames(data.get("teams_gc_renames"))
         creds_in = data.get("bank_credentials")
         if isinstance(creds_in, dict):
             for bank, creds in creds_in.items():
@@ -2682,6 +2887,10 @@ def update_agent_settings(*args, **kwargs):
         cfg = site_cfg("macantogel")
         key = next(iter(cfg.get("teams_gc_map", {})), "macantogel")
         cfg["teams_gc_map"] = {key: str(data["teams_gc_name"]).strip()}
+    if "mystic_table" in data:
+        _apply_mystic_table(current.get("mystic_table"))
+    if "teams_gc_renames" in data:
+        _apply_gc_renames(current.get("teams_gc_renames") or {})
     if current.get("teams_url"):
         TEAMS_URL = current["teams_url"]
         config["teams_url"] = TEAMS_URL
@@ -2753,6 +2962,9 @@ def get_bot_stats(site_id: str = None, summary: bool = False):
 
 def start_bot():
     global bot_thread
+    if bot_stop_event.is_set() and bot_thread is not None and bot_thread.is_alive():
+        logger.info("⏳ Start requested while the previous stop is still finishing - try again in a few seconds.")
+        return False
     config["running"] = True; save_config()
     if not _any_active_site():
         logger.info("⏸️ Start requested but every site is paused — bot thread stays idle.")
@@ -2770,14 +2982,42 @@ def stop_bot():
     logger.info("⏸️ Bot PAUSED — workers idling, browser alive.")
     return True
 
-def hard_stop_bot():
+def hard_stop_bot(kill_browser=True):
+    """Real stop: pause every site, signal ALL worker threads (including the per-session event the
+    workers actually watch), cancel Playwright tasks, wait for the bot thread to end, stop Playwright,
+    and (by default) kill the Chrome the agent started."""
+    global browser_global, _playwright_instance
     for sid in SITE_IDS:
         cfg = site_cfg(sid)
         cfg["agent_paused"] = True
         cfg["team_paused"] = True
     config["running"] = False; save_config(); bot_stop_event.set()
-    logger.info("🛑 HARD STOP — all sites paused, stop signal sent, Playwright loop purged...")
+    ev = _active_session_stop_event
+    if ev is not None:
+        try: ev.set()
+        except Exception: pass
+    logger.info("🛑 HARD STOP — all sites paused, stop signal sent to every worker...")
     _purge_playwright_loop()
+
+    def _finish():
+        t0 = time.time()
+        th = bot_thread
+        if th is not None and th.is_alive() and th is not threading.current_thread():
+            th.join(timeout=15)
+            if th.is_alive():
+                logger.warning("⚠️ Bot thread did not exit within 15s — forcing browser/Playwright shutdown.")
+        try:
+            if _playwright_instance is not None:
+                run_pw(_playwright_instance.stop(), timeout=10)
+        except Exception:
+            pass
+        _playwright_instance = None
+        browser_global = None
+        if kill_browser:
+            n = _kill_chrome_on_debug_port()
+            logger.info(f"🛑 Closed {n} Chrome process(es).")
+        logger.info(f"✅ Hard stop complete in {time.time() - t0:.1f}s.")
+    threading.Thread(target=_finish, daemon=True, name="HardStopFinisher").start()
     return True
 
 def update_bot_config(auto_check_reply_enabled=None, auto_screenshot_enabled=None,
@@ -2804,7 +3044,7 @@ def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
     # Normal tickets keep both gates.
     is_note_hold = (_is_note_ticket(info.get("tags", []))
                     or bool(info.get("held"))
-                    or _notes_are_hold_or_obscure(ticket_id, info.get("notes", "")))
+                    or _notes_are_hold_or_obscure(ticket_id, info.get("notes", ""), info.get("username", "")))
 
     is_ss_needed = _is_screenshot_needed(ticket_id)
     if is_ss_needed:
@@ -2823,7 +3063,7 @@ def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
     if is_note_hold:
         logger.info(f"✅ [MANUAL UI] HOLD/OBSCURE {ticket_id} ({username}): manual approve - no Teams reply needed.")
 
-    _ensure_note_overrides(ticket_id, info.get("tags", []), info.get("notes", ""))   # remark = HOLD_NOTE_REMARK ("MANUAL")
+    _ensure_note_overrides(ticket_id, info.get("tags", []), info.get("notes", ""), info.get("username", ""))   # remark = HOLD_NOTE_REMARK ("MANUAL")
 
     ticket_uuid = info.get("ticket_uuid", "")
     bank_str    = info.get("bank_str", "")
@@ -2996,7 +3236,7 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
 
     # SAFETY NET: Notes match a Hold/Obscure word NOW but the ticket was not tagged as one (tags are fixed at
     # scrape time). In Manual mode it must NEVER be approved/clicked automatically.
-    if (not _is_note_ticket(tags)) and (not _note_auto_mode(ticket_id)) and _notes_are_hold_or_obscure(ticket_id, notes_txt):
+    if (not _is_note_ticket(tags)) and (not _note_auto_mode(ticket_id)) and _notes_are_hold_or_obscure(ticket_id, notes_txt, username):
         logger.info(f"  ⏸️ [DualGate] {ticket_id} ({username}) Notes match a HOLD/OBSCURE word but ticket was not tagged - mode is MANUAL, kept in pending. Approve it yourself in the Agent UI.")
         return False
 
@@ -3015,7 +3255,7 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
         # AUTOMATIC: Teams reply + screenshot are done -> fall through to the normal path below.
         # The website is clicked ONLY if the bank is in the bank map AND the amount is inside Auto-Approve Min/Max.
 
-    _ensure_note_overrides(ticket_id, tags, notes_txt)   # HOLD/OBSCURE -> remark = MANUAL BOT, never MPay
+    _ensure_note_overrides(ticket_id, tags, notes_txt, username)   # HOLD/OBSCURE -> remark = MANUAL BOT, never MPay
 
     # If the website click will be queued for a device-paid ticket, a usable
     # Payout Source must exist BEFORE we mark it approved in memory.
@@ -3577,7 +3817,7 @@ async def _scrape_tickets_inner_tongkang(website_page) -> list:
             site_suffix = ""   # site name is only shown for mystic (shared GC)
             if is_obscure_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, notes=notes_text)
             else:
                 message = f"{username} can Withdraw ? {row['amount_text'].strip()}{site_suffix}" if is_big else f"{username} can Withdraw ?{site_suffix}"
                 message = _with_ticket_tag(message, raw_ticket_id)
@@ -4416,8 +4656,12 @@ def clean_teams_dom_text(raw_text: str) -> str:
     cleaned = re.sub(r"\s+([^\s][\w\.\'\-\s]*?[^\s])\s+\1(?:\s|$)", " ", cleaned, flags=re.IGNORECASE | re.UNICODE)
     return re.sub(r"\s+", " ", cleaned).strip()
 
+# The bot's OWN help line contains "help" / "check". Remove it first, otherwise a reply that quotes the
+# bot's message is mistaken for chit-chat and ignored.
+_HELP_FORMAT_RE = re.compile(r"\bHELP CHECK THIS .{1,80}? IF CAN WD\b|\bHELP DOUBLE CHECK THIS ID PO THANKS\b", re.IGNORECASE)
+
 def is_conversational_message(text: str) -> bool:
-    lower = text.lower()
+    lower = _HELP_FORMAT_RE.sub(" ", text.lower())
     if "help" in lower or "tolong" in lower or "bantu" in lower: return True
     bank_indicators = ["dana", "gopay", "ovo", "shopee", "bca", "bni", "bri", "mandiri"]
     if any(phrase in lower for phrase in ["check", "cek", "verify", "verif"]):
@@ -4855,7 +5099,8 @@ def _is_reply_item(raw_text: str) -> bool:
 _BOT_FORMAT_RE = re.compile(
     r"\bcan withdraw\s*\?"
     r"|\b[\w.\-']+\s+can manual\s+#[0-9a-z]{3,4}\b"
-    r"|\bHELP DOUBLE CHECK THIS ID PO THANKS\b",
+    r"|\bHELP DOUBLE CHECK THIS ID PO THANKS\b"
+    r"|\bHELP CHECK THIS .{1,80}? IF CAN WD\b",
     re.IGNORECASE)
 
 _NOTE_TICKET_TAGS = ("NOTE HOLD", "OBSCURE NOTE")
@@ -5438,7 +5683,7 @@ async def _scrape_tickets_inner_nngaming(website_page) -> list:
             site_suffix = ""   # site name is only shown for mystic (shared GC)
             if is_obscure_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, notes=notes_text)
             else:
                 message = f"{username} can Withdraw ? {amount_text.strip()}{site_suffix}" if is_big else f"{username} can Withdraw ?{site_suffix}"
                 message = _with_ticket_tag(message, raw_ticket_id)
@@ -5627,7 +5872,7 @@ async def _scrape_tickets_inner_longanwin(website_page) -> list:
             site_suffix = ""   # site name is only shown for mystic (shared GC)
             if is_obscure_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, notes=notes_text)
                 _remark_override[ticket_id] = HOLD_NOTE_REMARK      # HOLD/OBSCURE: always MANUAL BOT, never MPay
                 _bank_method_override[ticket_id] = "manual"
             else:
@@ -6053,6 +6298,7 @@ def scraper_worker(site_id, website_page, stop_event):
                     is_always_send = "ALWAYS SEND" in ticket.get("tags", [])
                     is_obscure = bool(ticket.get("obscure_note"))
                     is_hold = bool(ticket.get("is_hold_note"))
+                    is_ask = "ASK NOTE" in ticket.get("tags", [])
                     action = ticket.get("action")
                     tcfg = effective_cfg(site_id, ticket.get("website_name"))   # per-website config
 
@@ -6063,13 +6309,14 @@ def scraper_worker(site_id, website_page, stop_event):
                     # auto-approve decision. A hold ticket NEVER reaches the auto-approve branches below, whatever its
                     # bank / amount / repeat status. It always goes Teams + checker and then follows the
                     # "Hold notes - how to approve" setting (Manual = you click Approve in the Agent).
-                    if is_obscure or is_hold or _notes_are_hold_or_obscure(ticket["ticket_id"], ticket.get("notes", "")):
+                    if is_obscure or is_hold or _notes_are_hold_or_obscure(ticket["ticket_id"], ticket.get("notes", ""), ticket.get("username", "")):
                         if "OBSCURE NOTE" not in ticket.get("tags", []):
                             ticket.setdefault("tags", []).append("OBSCURE NOTE")
-                            ticket["message"] = _obscure_note_message(ticket["ticket_id"], ticket["username"])
+                            if not (is_obscure or is_hold):     # the scraper already built the message for hold tickets
+                                ticket["message"] = _obscure_note_message(ticket["ticket_id"], ticket["username"], notes=ticket.get("notes", ""))
                         ticket["obscure_note"] = True
                         ticket["action"] = "send"
-                        _ensure_note_overrides(ticket["ticket_id"], ticket["tags"], ticket.get("notes", ""))
+                        _ensure_note_overrides(ticket["ticket_id"], ticket["tags"], ticket.get("notes", ""), ticket.get("username", ""))
                         site_for_ticket = _split_ticket(ticket["ticket_id"])[0]
                         logger.info(f"[Scraper/{site_id}] ⏸️ HOLD GATE: {ticket['username']} ({ticket['ticket_id']}) notes match a HOLD/OBSCURE word - auto-approve skipped, mode={'AUTO' if _note_auto_mode(ticket['ticket_id']) else 'MANUAL'}")
                         if tcfg.get("auto_send_enabled", True):
@@ -6096,7 +6343,7 @@ def scraper_worker(site_id, website_page, stop_event):
                                 queued_tickets_global.add(ticket["ticket_id"]); sent_tickets_global.add(ticket["ticket_id"]); sent_usernames_global[ticket["username"]] = ticket["ticket_id"]
                             approve_queue.put({"type": "direct_approve", "ticket_id": ticket["ticket_id"], "ticket_uuid": ticket["ticket_uuid"], "username": ticket["username"], "bank_str": ticket["bank_str"], "amount": ticket["amount"]})
                             logger.info(f"[Scraper/{site_id}] 🤖 Auto-approve queued (no Teams): {ticket['username']} ({ticket['ticket_id']}) amount={ticket['amount']}")
-                    elif is_new_or_optional or is_always_send or is_obscure or is_hold:
+                    elif is_new_or_optional or is_always_send or is_obscure or is_hold or is_ask:
                         site_for_ticket = _split_ticket(ticket["ticket_id"])[0]
                         if False:   # HOLD now behaves exactly like OBSCURE: always Teams + checker, a reply is required
                             _hold_ticket_for_ui(ticket)
@@ -6455,14 +6702,14 @@ async def _approval_probe_datatable(page, raw_id: str, ticket_uuid: str) -> str:
 async def _approval_probe_mystic(page, raw_id: str, ticket_uuid: str) -> str:
     for _ in range(12):
         try:
-            n = await page.evaluate("() => document.querySelectorAll('#newwd tbody tr').length")
+            n = await page.evaluate("(id) => document.querySelectorAll('#' + id + ' tbody tr').length", _mystic_table()["table_id"])
             if n: break
         except Exception: pass
         await asyncio.sleep(0.4)
     try:
         return await asyncio.wait_for(page.evaluate(
             """(args) => {
-                const table = document.getElementById('newwd');
+                const table = document.getElementById(args.tid);
                 if (!table) return 'unknown';
                 const marker = document.getElementById('ticketid' + args.uuid);
                 if (!marker) {
@@ -6470,11 +6717,11 @@ async def _approval_probe_mystic(page, raw_id: str, ticket_uuid: str) -> str:
                 }
                 const row = marker.closest('tr');
                 if (!row) return 'pending';
-                const cell = row.querySelector('td:nth-child(11)');
+                const cell = row.querySelector('td:nth-child(' + args.st + ')');
                 const status = (cell ? cell.innerText : '').trim().toLowerCase();
                 if (!status) return 'pending';
                 return status === 'processing' ? 'pending' : 'not_ready';
-            }""", {"raw": raw_id, "uuid": ticket_uuid}), timeout=8)
+            }""", {"raw": raw_id, "uuid": ticket_uuid, "tid": _mystic_table()["table_id"], "st": _mystic_table()["status"]}), timeout=8)
     except Exception:
         return "unknown"
 
@@ -6891,8 +7138,51 @@ def _purge_playwright_loop():
     def _cancel_all():
         for task in asyncio.all_tasks(_playwright_loop):
             if not task.done(): task.cancel()
-    _playwright_loop.call_soon_threadsafe(_cancel_all)
+    try:
+        _playwright_loop.call_soon_threadsafe(_cancel_all)
+    except Exception:
+        return   # loop already closed / not started - nothing to cancel
     time.sleep(0.5)
+
+def _kill_chrome_on_debug_port():
+    """Kill every Chrome started by the agent (the one with --remote-debugging-port=<CHROME_DEBUG_PORT>),
+    including its child processes. Used by the hard stop so nothing is left running."""
+    marker = f"--remote-debugging-port={CHROME_DEBUG_PORT}"
+    killed = 0
+    try:
+        import psutil
+        for p in psutil.process_iter(["pid", "name", "cmdline"]):
+            try:
+                cmd = " ".join(p.info.get("cmdline") or [])
+                if marker in cmd and "chrome" in (p.info.get("name") or "").lower():
+                    for c in p.children(recursive=True):
+                        try: c.kill()
+                        except Exception: pass
+                    p.kill(); killed += 1
+            except Exception:
+                continue
+        return killed
+    except ImportError:
+        pass
+    if sys.platform == "win32":
+        try:
+            out = subprocess.run(
+                ["wmic", "process", "where", "name='chrome.exe'", "get", "ProcessId,CommandLine", "/format:csv"],
+                capture_output=True, text=True, timeout=15,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            for line in out.splitlines():
+                if marker in line:
+                    pid = line.strip().split(",")[-1]
+                    if pid.isdigit():
+                        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, timeout=10,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        killed += 1
+        except Exception as e:
+            logger.warning(f"Could not kill Chrome: {e}")
+    else:
+        try: subprocess.run(["pkill", "-f", marker], timeout=10)
+        except Exception: pass
+    return killed
 
 def is_port_in_use(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -7337,7 +7627,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
         await asyncio.sleep(0.5)
         try:
             has_rows = await asyncio.wait_for(
-                website_page.evaluate("() => document.querySelectorAll('#newwd tbody tr').length > 0"), timeout=2
+                website_page.evaluate("(id) => document.querySelectorAll('#' + id + ' tbody tr').length > 0", _mystic_table()["table_id"]), timeout=2
             )
             if has_rows: break
         except Exception:
@@ -7347,18 +7637,18 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
     # Saves ~7 seconds in timeout scenarios while still giving enough time
     try:
         rows_data = await asyncio.wait_for(
-            website_page.evaluate("""() => {
-                const rows = document.querySelectorAll('#newwd tbody tr');
+            website_page.evaluate("""(t) => {
+                const rows = document.querySelectorAll('#' + t.table_id + ' tbody tr');
                 const results = [];
                 for (const row of rows) {
                     try {
                         const usernameEl = row.querySelector('[id^="username"]');
-                        const bankEl      = row.querySelector('td:nth-child(5)');
-                        const notesEl     = row.querySelector('td:nth-child(16)');
-                        const ticketEl    = row.querySelector('td:nth-child(1) span:first-child');
-                        const websiteEl   = row.querySelector('td:nth-child(2) span:first-child');
+                        const bankEl      = row.querySelector('td:nth-child(' + t.bank + ')');
+                        const notesEl     = row.querySelector('td:nth-child(' + t.notes + ')');
+                        const ticketEl    = row.querySelector('td:nth-child(' + t.ticket + ') span:first-child');
+                        const websiteEl   = row.querySelector('td:nth-child(' + t.website + ') span:first-child');
                         const amountEl    = row.querySelector('[id^="amount"]') ||
-                                            row.querySelector('td:nth-child(9) span');
+                                            row.querySelector('td:nth-child(' + t.amount + ') span');
                         if (!usernameEl || !ticketEl || !websiteEl) continue;
                         const rawAmount = amountEl ? amountEl.innerText.trim() : '';
                         const rowFullText = row.textContent.toLowerCase();
@@ -7376,7 +7666,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
                     } catch(e) {}
                 }
                 return results;
-            }"""), timeout=8
+            }""", _mystic_table()), timeout=8
         )
     except Exception as e:
         if _is_browser_closed_error(e): raise
@@ -7422,6 +7712,13 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             is_manual_note = _note_has(notes_text, wcfg.get("manual_note_keywords", DEFAULT_MANUAL_NOTE_KEYWORDS))
             is_hold_note = _note_has(notes_text, wcfg.get("hold_note_keywords", []))
             is_obscure_note = _note_has(notes_text, wcfg.get("obscure_note_keywords", DEFAULT_OBSCURE_NOTE_KEYWORDS))
+            # HOLD USERS: this username is on the list -> behaves exactly like a Hold note (reason = editable text)
+            user_reason = _user_hold_reason(site_id, username)
+            if user_reason is not None:
+                is_hold_note = True
+            # ASK NOTES: only when it is NOT a hold ticket (HOLD always wins). Asks Teams, then approves normally.
+            is_ask_note = (site_id in ASK_NOTE_SITES and not (is_hold_note or is_obscure_note)
+                           and _note_has(notes_text, wcfg.get("ask_note_keywords", [])))
             big_threshold = int(wcfg.get("big_amount", 1000000) or 1000000)
             is_big = amount >= big_threshold and (
                 (is_new and wcfg.get("big_for_new", True))
@@ -7445,7 +7742,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             always_send_list = [str(b).lower().strip() for b in wcfg.get("always_send_banks", [])]
             is_always_send = bank_name_check.lower() in always_send_list
 
-            if is_config_manual and not (is_new or is_optional or is_manual_note or is_big or is_hold_note or is_obscure_note) and not is_always_send:
+            if is_config_manual and not (is_new or is_optional or is_manual_note or is_big or is_hold_note or is_obscure_note or is_ask_note) and not is_always_send:
                 if not wcfg.get("auto_approve_enabled", False):
                     continue
                 aa_min = wcfg.get("auto_approve_min_amount", 0)
@@ -7453,7 +7750,7 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
                 if not (aa_min <= amount <= aa_max):
                     continue
 
-            if not (is_new or is_optional or is_big or is_manual_note or is_config_manual or is_always_send or is_hold_note or is_obscure_note):
+            if not (is_new or is_optional or is_big or is_manual_note or is_config_manual or is_always_send or is_hold_note or is_obscure_note or is_ask_note):
                 continue
 
             bank_str = row["bank_str"]
@@ -7468,14 +7765,15 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             if is_manual_note: tags.append("MANUAL PROCESS")
             if is_hold_note: tags.append("NOTE HOLD")
             if is_obscure_note: tags.append("OBSCURE NOTE")
+            if is_ask_note: tags.append("ASK NOTE")    # Teams question only: no screenshot check, normal MPAY after "can"
             if is_always_send and "ALWAYS SEND" not in tags:
                 tags.append("ALWAYS SEND")
 
             is_pure_manual = (
-                is_config_manual and not (is_new or is_optional or is_manual_note or is_big or is_hold_note or is_obscure_note)
+                is_config_manual and not (is_new or is_optional or is_manual_note or is_big or is_hold_note or is_obscure_note or is_ask_note)
                 and not is_always_send
             )
-            display_tags = ["NEW" if t == "FIRST WITHDRAWAL" else t for t in tags if t not in ("MANUAL PROCESS", "ALWAYS SEND")]
+            display_tags = ["NEW" if t == "FIRST WITHDRAWAL" else t for t in tags if t not in ("MANUAL PROCESS", "ALWAYS SEND", "ASK NOTE")]
 
             clean_amount = amount_text.strip()
             if clean_amount.endswith(".00"): clean_amount = clean_amount[:-3]
@@ -7489,7 +7787,12 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             site_suffix = f" {website_name}" if is_shared else ""
             if is_obscure_note or is_hold_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username, website_name if is_shared else "")
+                message = _obscure_note_message(ticket_id, username, website_name if is_shared else "",
+                                                notes=notes_text, reason=user_reason or "")
+            elif is_ask_note:
+                message = _ask_note_message(ticket_id, username, website_name if is_shared else "", notes_text)
+                if display_tags:      # keep NEW / OPT / BIG-A info when the ticket also has those tags
+                    message += f" ( {' | '.join(_short_tags(display_tags))} )"
             else:
                 message = (
                     f"{username} can Withdraw ? {clean_amount}{site_suffix}" if is_big
@@ -7526,14 +7829,14 @@ async def _mystic_get_row_status_text(website_page, ticket_uuid: str) -> str:
     try:
         status = await asyncio.wait_for(
             website_page.evaluate(
-                """(uuid) => {
-                    const marker = document.getElementById('ticketid' + uuid);
+                """(a) => {
+                    const marker = document.getElementById('ticketid' + a.uuid);
                     if (!marker) return '';
                     const row = marker.closest('tr');
                     if (!row) return '';
-                    const statusCell = row.querySelector('td:nth-child(11)');
+                    const statusCell = row.querySelector('td:nth-child(' + a.st + ')');
                     return statusCell ? statusCell.innerText.trim() : '';
-                }""", ticket_uuid
+                }""", {"uuid": ticket_uuid, "st": _mystic_table()["status"]}
             ), timeout=8
         )
         return (status or "").strip()
@@ -7733,7 +8036,7 @@ def _mystic_remark_for_bank(cfg: dict, bank_name: str, ticket_id: str = ""):
         if method.lower() == "manual":
             remark = "MANUAL BOT"
     if ticket_id:
-        remark = _remark_override.get(ticket_id, remark)
+        remark = _resolve_hold_remark(ticket_id, _remark_override.get(ticket_id, remark))
     return method, remark
 
 
@@ -8293,7 +8596,7 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
             remark_text = method.upper()
             if method.lower() == "manual":
                 remark_text = "MANUAL BOT"
-        remark_text = _remark_override.get(ticket_id, remark_text)
+        remark_text = _resolve_hold_remark(ticket_id, _remark_override.get(ticket_id, remark_text))
         if _bank_method_override.get(ticket_id, "").lower() == "manual":
             method = "manual"
 
@@ -8301,18 +8604,18 @@ async def auto_approve_ticket_mystic(ticket_id, ticket_uuid, username, bank_str,
         # scrape time, so a note added later (or a lost override) would otherwise approve as MPAY.
         try:
             live_notes = await website_page.evaluate(
-                """(uuid) => { const u = document.getElementById('username' + uuid);
+                """(a) => { const u = document.getElementById('username' + a.uuid);
                               const tr = u ? u.closest('tr') : null;
-                              const td = tr ? tr.querySelector('td:nth-child(16)') : null;
-                              return td ? td.textContent.trim() : ''; }""", ticket_uuid)
+                              const td = tr ? tr.querySelector('td:nth-child(' + a.nt + ')') : null;
+                              return td ? td.textContent.trim() : ''; }""", {"uuid": ticket_uuid, "nt": _mystic_table()["notes"]})
         except Exception as _ln_err:
             if _is_browser_closed_error(_ln_err): raise
             live_notes = ""
-        if _notes_are_hold_or_obscure(ticket_id, live_notes):
+        if _notes_are_hold_or_obscure(ticket_id, live_notes, username):
             _remark_override[ticket_id] = HOLD_NOTE_REMARK
             _bank_method_override[ticket_id] = "manual"
-            remark_text, method = HOLD_NOTE_REMARK, "manual"
-            logger.info(f"  ✋ [WEB CLICK/mystic] {ticket_id} ({username}) live note is OBSCURE/HOLD -> remark {HOLD_NOTE_REMARK} forced (never MPay).")
+            remark_text, method = _resolve_hold_remark(ticket_id, HOLD_NOTE_REMARK), "manual"
+            logger.info(f"  ✋ [WEB CLICK/mystic] {ticket_id} ({username}) live note is OBSCURE/HOLD -> remark {remark_text} forced (never MPay).")
 
         _, raw_id = _split_ticket(ticket_id)
 
@@ -8696,7 +8999,7 @@ async def _scrape_tickets_inner_nekatwin(website_page) -> list:
 
             if is_obscure_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, notes=notes_text)
             else:
                 message = f"{username} can Withdraw ? {row.get('amount_text','').strip()}" if is_big else f"{username} can Withdraw ?"
                 message = _with_ticket_tag(message, raw_ticket_id)
@@ -9243,7 +9546,7 @@ async def _scrape_tickets_inner_macantogel(website_page) -> list:
 
             if is_obscure_note:
                 display_tags = []
-                message = _obscure_note_message(ticket_id, username)
+                message = _obscure_note_message(ticket_id, username, notes=notes_text)
             else:
                 message = f"{username} can Withdraw ? {row.get('amount_text','').strip()}" if is_big else f"{username} can Withdraw ?"
                 message = _with_ticket_tag(message, raw_ticket_id)
