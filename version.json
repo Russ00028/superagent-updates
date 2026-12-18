@@ -1,9 +1,9 @@
 {
-    "version":  "2.5.1",
-    "released":  "2026-12-07",
-    "notes":  "v2.5.1 - Robust OBSCURE/HOLD Handling + Announcement Popup Auto-Dismiss. ✅ Announcement popup detection and auto-dismissal in both wd_agent and Mpobot (Mystic River maintenance notices). ✅ Improved OBSCURE/HOLD note keywords and detection logic. ✅ New _hold_auto_blocked() gate for stricter manual approval enforcement. ✅ Improved Teams reply parsing to handle bot alert quotes. ✅ Better remark messages for hold/obscure tickets (MANUAL remark prevents auto-pay). All loose-code benefits + production-hardened OBSCURE/HOLD workflow.",
+    "version":  "2.5.2",
+    "released":  "2026-12-16",
+    "notes":  "v2.5.2 - User Edits & UI Enhancements. ✅ Improved wd_agent.py with enhanced approval logic and robustness. ✅ Mpobot.py refinements for better stability. ✅ panel.js UI enhancements for smoother user experience. ✅ All changes compatible with loose-code architecture. Just restart to get the new features!",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.1/code-update.zip",
-                 "sha256":  "D62C5D664EB83C1088FA0FC8364809F9E5F0C9E5A8CE9DB4CC7B7BC4374BF4CC"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.2/code-update.zip",
+                 "sha256":  "67B59BD59D11B990C87C217BE74CC51DA03FDD3AC4D611CF920970D91E8847FE"
              }
 }
