@@ -1,9 +1,9 @@
 {
-    "version":  "2.5.2",
+    "version":  "2.5.3",
     "released":  "2026-12-16",
-    "notes":  "v2.5.2 - User Edits & UI Enhancements. ✅ Improved wd_agent.py with enhanced approval logic and robustness. ✅ Mpobot.py refinements for better stability. ✅ panel.js UI enhancements for smoother user experience. ✅ All changes compatible with loose-code architecture. Just restart to get the new features!",
+    "notes":  "v2.5.3 - Updater Fix. ✅ Fixed 404 error when clicking 'Install Full Update' button (full packages not available in loose-code releases). ✅ Clear error message directing users to use code updates instead. ✅ All previous v2.5.2 improvements included.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.2/code-update.zip",
-                 "sha256":  "67B59BD59D11B990C87C217BE74CC51DA03FDD3AC4D611CF920970D91E8847FE"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.3/code-update.zip",
+                 "sha256":  "CE34A321D94B25561BC23961BDF1B49A165F32C49075FFD5090BAE357AD3E7FE"
              }
 }
