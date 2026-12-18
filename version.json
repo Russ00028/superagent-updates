@@ -1,9 +1,13 @@
 {
-    "version":  "2.5.3",
-    "released":  "2026-12-16",
-    "notes":  "v2.5.3 - Updater Fix. ✅ Fixed 404 error when clicking 'Install Full Update' button (full packages not available in loose-code releases). ✅ Clear error message directing users to use code updates instead. ✅ All previous v2.5.2 improvements included.",
+    "version":  "2.5.4",
+    "released":  "2026-12-19",
+    "notes":  "v2.5.4 - Update system fixes. Full update package restored: Install Full Update now downloads the complete SuperAgent package (exe + libraries + all loose files) and restarts automatically without touching your settings or data. Update Now uses the fast code update. Clear error messages instead of raw 404 errors. All previous improvements included (v2.5.3 updater fix, v2.5.2 edits, announcement popup dismissal).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.3/code-update.zip",
-                 "sha256":  "CE34A321D94B25561BC23961BDF1B49A165F32C49075FFD5090BAE357AD3E7FE"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.4/code-update.zip",
+                 "sha256":  "0E23783E5843FD1B81325EB68ADFF12856777767F90C030F08647E4E3057F4DC"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.4/superagentv2-full.zip",
+                 "sha256":  "2956E4FEA7D6CB1D1E78C2106282EEB388977835EDEDC63990469E2450687B1F"
              }
 }
