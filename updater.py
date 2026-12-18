@@ -465,6 +465,15 @@ def download_update(kind, manifest=None, log_fn=None):
         manifest = checked.get("manifest", {})
 
     url = _entry_url(manifest, kind) or _asset_url(settings, kind)
+    
+    # For loose-code releases (v2.5.1+), full updates are not provided; only code updates.
+    # Prevent 404 errors by blocking full update attempts when manifest has no "full" entry.
+    if kind == "full" and not _entry_url(manifest, "full"):
+        raise RuntimeError(
+            "Full update package is not available for this release (loose-code edition uses code-only updates). "
+            "Use 'Update Now' (code update) instead, or download the full package manually from GitHub if needed."
+        )
+    
     if not url:
         raise RuntimeError(f"No download URL configured for the {kind} update")
     if _app_name(settings) not in NODE_APP_NAMES:
