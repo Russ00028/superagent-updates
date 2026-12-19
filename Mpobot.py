@@ -2921,13 +2921,18 @@ class AutoWDServer:
                 return _update_unavailable()
             try:
                 data = request.get_json(force=True, silent=True) or {}
-                kind = (data.get('kind') or 'full').lower()
+                kind = (data.get('kind') or 'code').lower()
 
                 check = updater.check_for_update(log_fn=_update_log)
                 if not check.get('success'):
                     return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400
                 if not check.get('update_available') and kind == 'code' and not data.get('force'):
                     return jsonify({'success': True, 'result': check, 'message': 'Already up to date'})
+                if kind == 'full' and not check.get('full_available'):
+                    return jsonify({
+                        'success': False,
+                        'error': 'Full update package is not available for this release. Use Update Now for the code update.'
+                    }), 400
 
                 info = updater.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
 
@@ -4712,6 +4717,8 @@ class AutoWDServer:
                 bc = device['banks'].get('BCA', {})
                 use_device1_interbank = bc.get('use_device1_interbank', False)
                 bank_class_name = 'BCABank' if use_device1_interbank else 'BCABank2'
+                if use_device1_interbank:
+                    self.log_message(f"🔄 {device_name} BCA: Using Device1's interbank script (BCABank.py) on {device.get('ip', 'unknown IP')}", "info")
         elif target_bank == 'BNI':
             bank_class_name = 'BNIBank'
         elif target_bank == 'BRI':
@@ -4811,7 +4818,8 @@ class AutoWDServer:
                     self.log_message(f"⛔ {ticket_number} already processed — skipping", "warning")
                     return False
             
-            self.log_message(f"🔍 Processing [{ticket_number}] | Device: {device_label}:{bank_ip} | Bank: {bank_type} | Acc: {account_number} | Amt: {amount} | Player: {player_name}", "info")
+            script_info = f" [Script: {bank_class_name}]" if bank_class_name in ['BCABank', 'BCABank2'] else ""
+            self.log_message(f"🔍 Processing [{ticket_number}] | Device: {device_label}:{bank_ip} | Bank: {bank_type}{script_info} | Acc: {account_number} | Amt: {amount} | Player: {player_name}", "info")
             task = BankAutomationTask(self, f"{device_label}:{bank_ip} ({bank_type})", ticket_number, account_number, amount, player_name, is_ewallet, is_interbank, target_bank, password)
             active_popups[ticket_number] = task
             adb_manager = ADBManager(self, bank_ip)
