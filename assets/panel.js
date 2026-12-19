@@ -2111,39 +2111,131 @@ async function runMarkSent() {
 // ═══════════════════════════════════════════════════════════
 // BULK IMPORT
 // ═══════════════════════════════════════════════════════════
+
+/**
+ * Extract bank name from ticket ID string
+ * Example: "MYBCA WD" → "BCA", "BNI TRANSFER" → "BNI", "DANA TOPUP" → "DANA"
+ */
+function extractBankFromTicket(ticketId) {
+  if (!ticketId) return null;
+  const tid = ticketId.toUpperCase();
+  
+  // E-wallets (check first as they're more specific)
+  if (tid.includes('SHOPEEPAY') || tid.includes('SHOPEE')) return 'SHOPEEPAY';
+  if (tid.includes('LINKAJA')) return 'LINKAJA';
+  if (tid.includes('GOPAY')) return 'GOPAY';
+  if (tid.includes('SAKUKU')) return 'SAKUKU';
+  if (tid.includes('DANA')) return 'DANA';
+  if (tid.includes('OVO')) return 'OVO';
+  
+  // Banks (check for digital variants first)
+  if (tid.includes('BCADIGI') || tid.includes('BCA DIGI')) return 'BCADIGI';
+  if (tid.includes('BCA')) return 'BCA';
+  if (tid.includes('MANDIRI') || tid.includes('MDR')) return 'MANDIRI';
+  if (tid.includes('BNI')) return 'BNI';
+  if (tid.includes('BRI')) return 'BRI';
+  if (tid.includes('DANAMON') || tid.includes('DNM')) return 'DANAMON';
+  
+  // Generic digital/interbank
+  if (tid.includes('DIGITAL') || tid.includes('DIGI')) return 'DIGITAL';
+  
+  return null; // Bank not found
+}
+
 function parseBulk() {
   const text = document.getElementById('bulk-textarea').value.trim();
   if (!text) { toast('⚠️ Paste data first', 'info'); return; }
-  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#'));
+  
   parsedBulkRows = [];
   const errors = [];
   let skippedHeaders = 0;
 
-  lines.forEach((line, idx) => {
-    const parts = line.split('\t');
-    const col0 = (parts[0] || '').trim().toLowerCase(), col1 = (parts[1] || '').trim().toLowerCase();
-    if (col0 === 'no' || col0 === '#' || col1 === 'ticketid' || col1 === 'ticket id' || col1 === 'ticket') { skippedHeaders++; return; }
-    if (parts.length < 9) { errors.push('Line ' + (idx + 1) + ': expected 9+ columns, got ' + parts.length); return; }
+  // Auto-detect format: tabs = old 9-column format, no tabs = new simple 4-line format
+  const hasTabSeparator = text.includes('\t');
+  console.log('🔍 Bulk import format detected:', hasTabSeparator ? 'tab-separated (9-column)' : 'simple 4-line');
 
-    const ticket = (parts[1] || '').trim(), username = (parts[3] || '').trim(), bankInfo = (parts[5] || '').trim(), amtRaw = (parts[8] || '').trim();
-    if (!ticket) { errors.push('Line ' + (idx + 1) + ': missing Ticket ID'); return; }
+  if (hasTabSeparator) {
+    // === EXISTING 9-COLUMN TAB-SEPARATED FORMAT ===
+    const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#'));
 
-    const bparts = bankInfo.split(' - ');
-    const bank = (bparts[0] || '').trim(), acct = (bparts[1] || '').trim(), acctName = (bparts[2] || username || '').trim();
-    if (!bank) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: cannot parse bank'); return; }
-    if (!acct) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: cannot parse account'); return; }
+    lines.forEach((line, idx) => {
+      const parts = line.split('\t');
+      const col0 = (parts[0] || '').trim().toLowerCase(), col1 = (parts[1] || '').trim().toLowerCase();
+      if (col0 === 'no' || col0 === '#' || col1 === 'ticketid' || col1 === 'ticket id' || col1 === 'ticket') { skippedHeaders++; return; }
+      if (parts.length < 9) { errors.push('Line ' + (idx + 1) + ': expected 9+ columns, got ' + parts.length); return; }
 
-    const cleanAmt = amtRaw.replace(/,/g, '');
-    const amt = Math.floor(parseFloat(cleanAmt)) || 0;
-    if (!amt) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: invalid amount'); return; }
+      const ticket = (parts[1] || '').trim(), username = (parts[3] || '').trim(), bankInfo = (parts[5] || '').trim(), amtRaw = (parts[8] || '').trim();
+      if (!ticket) { errors.push('Line ' + (idx + 1) + ': missing Ticket ID'); return; }
 
-    const bl = bank.toLowerCase();
-    const ewallets = ['ovo', 'dana', 'gopay', 'linkaja', 'shopeepay', 'sakuku'];
-    const mainBanks = ['bca', 'bni', 'bri', 'mandiri', 'mdr', 'danamon', 'dnm'];
-    const transType = ewallets.some(e => bl.includes(e)) ? 'ewallet' : (bl.includes('bcadigi') || bl.includes('digital')) ? 'interbank' : mainBanks.some(b => bl.includes(b)) ? 'regular' : 'interbank';
+      const bparts = bankInfo.split(' - ');
+      const bank = (bparts[0] || '').trim(), acct = (bparts[1] || '').trim(), acctName = (bparts[2] || username || '').trim();
+      if (!bank) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: cannot parse bank'); return; }
+      if (!acct) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: cannot parse account'); return; }
 
-    parsedBulkRows.push({ ticket, username, name: acctName, bank, account: acct, account_name: acctName, amount: amt.toString(), type: transType });
-  });
+      const cleanAmt = amtRaw.replace(/,/g, '');
+      const amt = Math.floor(parseFloat(cleanAmt)) || 0;
+      if (!amt) { errors.push('Line ' + (idx + 1) + ' [' + ticket + ']: invalid amount'); return; }
+
+      const bl = bank.toLowerCase();
+      const ewallets = ['ovo', 'dana', 'gopay', 'linkaja', 'shopeepay', 'sakuku'];
+      const mainBanks = ['bca', 'bni', 'bri', 'mandiri', 'mdr', 'danamon', 'dnm'];
+      const transType = ewallets.some(e => bl.includes(e)) ? 'ewallet' : (bl.includes('bcadigi') || bl.includes('digital')) ? 'interbank' : mainBanks.some(b => bl.includes(b)) ? 'regular' : 'interbank';
+
+      parsedBulkRows.push({ ticket, username, name: acctName, bank, account: acct, account_name: acctName, amount: amt.toString(), type: transType });
+    });
+
+  } else {
+    // === NEW SIMPLE 4-LINE FORMAT ===
+    // Format: Ticket ID / Name / Account / Amount (separated by blank lines)
+    const entries = text.split(/\r?\n\s*\r?\n/).filter(e => e.trim()); // Split by blank lines
+
+    entries.forEach((entry, entryIdx) => {
+      const lines = entry.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+      const entryNum = entryIdx + 1;
+
+      // Validate 4 lines per entry
+      if (lines.length !== 4) {
+        errors.push('Entry ' + entryNum + ': expected 4 lines (Ticket/Name/Account/Amount), got ' + lines.length);
+        return;
+      }
+
+      const ticket = lines[0].trim();
+      const name = lines[1].trim();
+      const account = lines[2].trim();
+      const amtRaw = lines[3].trim();
+
+      // Validate required fields
+      if (!ticket) { errors.push('Entry ' + entryNum + ': missing Ticket ID'); return; }
+      if (!name) { errors.push('Entry ' + entryNum + ' [' + ticket + ']: missing name'); return; }
+      if (!account) { errors.push('Entry ' + entryNum + ' [' + ticket + ']: missing account number'); return; }
+
+      // Extract bank from ticket ID
+      const bank = extractBankFromTicket(ticket);
+      if (!bank) { errors.push('Entry ' + entryNum + ' [' + ticket + ']: cannot detect bank from ticket ID'); return; }
+
+      // Parse amount (remove commas, dots used as thousand separators)
+      const cleanAmt = amtRaw.replace(/[,\.]/g, '');
+      const amt = Math.floor(parseFloat(cleanAmt)) || 0;
+      if (!amt) { errors.push('Entry ' + entryNum + ' [' + ticket + ']: invalid amount "' + amtRaw + '"'); return; }
+
+      // Determine transaction type
+      const bl = bank.toLowerCase();
+      const ewallets = ['ovo', 'dana', 'gopay', 'linkaja', 'shopeepay', 'sakuku'];
+      const mainBanks = ['bca', 'bni', 'bri', 'mandiri', 'mdr', 'danamon', 'dnm'];
+      const transType = ewallets.some(e => bl.includes(e)) ? 'ewallet' : (bl.includes('bcadigi') || bl.includes('digital')) ? 'interbank' : mainBanks.some(b => bl.includes(b)) ? 'regular' : 'interbank';
+
+      parsedBulkRows.push({ 
+        ticket, 
+        username: name, 
+        name: name, 
+        bank, 
+        account, 
+        account_name: name, 
+        amount: amt.toString(), 
+        type: transType 
+      });
+    });
+  }
 
   renderBulkPreview();
   const errLog = document.getElementById('bulk-error-log');
@@ -2991,6 +3083,13 @@ function updSetNote(text, ok) {
   el.textContent = text;
 }
 
+function updSetFullAvailable(available) {
+  const btn = document.getElementById('upd-full-btn');
+  if (!btn || available === undefined || available === null) return;
+  btn.style.display = available ? '' : 'none';
+  btn.disabled = !available;
+}
+
 async function updLoadStatus() {
   const st = document.getElementById('upd-status-text');
   try {
@@ -3002,6 +3101,7 @@ async function updLoadStatus() {
     const badge = document.getElementById('upd-version-badge');
     if (badge) badge.textContent = 'v' + local;
     const lc = _updStatus.last_check || {};
+    if (lc.success) updSetFullAvailable(!!lc.full_available);
     if (st) {
       if (lc.checked_at) {
         st.textContent = lc.update_available
@@ -3032,6 +3132,7 @@ async function updCheck(showMsg) {
     const r = await fetch(API + '/api/update/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const j = await r.json();
     const res = j.result || {};
+    if (res.success) updSetFullAvailable(!!res.full_available);
     const lines = [];
     lines.push('🕐 Checked: ' + (res.checked_at || new Date().toLocaleString()));
     lines.push('💻 This PC: v' + (res.local_version || '?'));
@@ -3114,7 +3215,24 @@ async function updApply(kind) {
     if (msg) msg.textContent = 'Done';
     toast('✅ Update installed', 'success');
     if (kind === 'full') {
-      setTimeout(() => updShowResult('♻️ Restarting… this page will reconnect in a few seconds.', 'var(--info)'), 1500);
+      updShowResult('♻️ Restarting… this page will reconnect in a few seconds.', 'var(--info)');
+      await updLoadStatus();
+      setTimeout(() => {
+        let tries = 0;
+        const poll = setInterval(async () => {
+          tries += 1;
+          try {
+            const rr = await fetch(API + '/api/update/status');
+            if (rr.ok) {
+              clearInterval(poll);
+              location.reload();
+              return;
+            }
+          } catch (e) { /* still restarting */ }
+          if (tries > 72) clearInterval(poll);
+        }, 2500);
+      }, 7000);
+      return;
     }
     await updLoadStatus();
   } catch (e) {
