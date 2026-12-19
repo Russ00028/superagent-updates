@@ -4,6 +4,10 @@
     "notes":  "v2.5.5 - Dev1 IB logging + Dual-format bulk import. NEW: Device 2-6 now log which interbank script is being used (BCABank.py when Dev1 IB is enabled). NEW: Bulk import now supports simple 4-line format (Ticket/Name/Account/Amount) that auto-detects bank from ticket ID, while keeping the existing 9-column tab-separated format working. Both formats work simultaneously with auto-detection.",
     "code":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/code-update.zip",
-                 "sha256":  "ED0F1BE237F164F9B6DA15312C43C752F7EB193CCD94C466A31411ED3E4DE168"
+                 "sha256":  "C07E211EFD75DCB34E8135B1D6E51CFA0A6BE377FF87FB4EC7E4C21077334DF6"
+             },
+    "full":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/superagentv2-full.zip",
+                 "sha256":  "1E80F1FBADE118318A68A78A3028F11B1B13EAD199C2A00CE10502F9B891D6E8"
              }
 }
