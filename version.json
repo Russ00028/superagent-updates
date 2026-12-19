@@ -1,13 +1,9 @@
 {
-    "version":  "2.5.4",
+    "version":  "2.5.5",
     "released":  "2026-12-19",
-    "notes":  "v2.5.4 - Update system fixes. Full update package restored: Install Full Update now downloads the complete SuperAgent package (exe + libraries + all loose files) and restarts automatically without touching your settings or data. Update Now uses the fast code update. Clear error messages instead of raw 404 errors. All previous improvements included (v2.5.3 updater fix, v2.5.2 edits, announcement popup dismissal).",
+    "notes":  "v2.5.5 - Dev1 IB logging + Dual-format bulk import. NEW: Device 2-6 now log which interbank script is being used (BCABank.py when Dev1 IB is enabled). NEW: Bulk import now supports simple 4-line format (Ticket/Name/Account/Amount) that auto-detects bank from ticket ID, while keeping the existing 9-column tab-separated format working. Both formats work simultaneously with auto-detection.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.4/code-update.zip",
-                 "sha256":  "0E23783E5843FD1B81325EB68ADFF12856777767F90C030F08647E4E3057F4DC"
-             },
-    "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.4/superagentv2-full.zip",
-                 "sha256":  "2956E4FEA7D6CB1D1E78C2106282EEB388977835EDEDC63990469E2450687B1F"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/code-update.zip",
+                 "sha256":  "ED0F1BE237F164F9B6DA15312C43C752F7EB193CCD94C466A31411ED3E4DE168"
              }
 }

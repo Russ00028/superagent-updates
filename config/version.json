@@ -1,13 +1,9 @@
 {
-    "version":  "2.4.6",
-    "released":  "2026-12-07",
-    "notes":  "v2.4.6 - UI cache buster update + Teams screenshot robustness + wait/hold handling + payout-source fallback. Forces complete cache refresh across all installations.",
+    "version":  "2.5.5",
+    "released":  "2026-12-19",
+    "notes":  "v2.5.5 - Dev1 IB logging + Dual-format bulk import. NEW: Device 2-6 now log which interbank script is being used (BCABank.py when Dev1 IB is enabled). NEW: Bulk import now supports simple 4-line format (Ticket/Name/Account/Amount) that auto-detects bank from ticket ID, while keeping the existing 9-column tab-separated format working. Both formats work simultaneously with auto-detection.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.6/code-update.zip",
-                 "sha256":  "23937504DD0941766FA8DACACA7C7D61DB5CB405DD697A4E989CD2ED9DBB8557"
-             },
-    "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.6/superagentv2-full.zip",
-                 "sha256":  "FEA2CA39D795B2ACA077554E5DF7FC42F09E40BC37BA3ABFCA59A16FDE083790"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/code-update.zip",
+                 "sha256":  "ED0F1BE237F164F9B6DA15312C43C752F7EB193CCD94C466A31411ED3E4DE168"
              }
 }
