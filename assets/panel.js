@@ -5124,3 +5124,197 @@ async function settingsSaveDeviceNames() {
     _showMsg(msgId, '&#x274C; ' + e.message, 'var(--danger)', 5000);
   }
 }
+// ═══════════════════════════════════════════════════════════
+// NO-REMARK TICKETS TRACKING
+// ═══════════════════════════════════════════════════════════
+let noRemarkTickets = [];
+let noRemarkExpanded = false;
+
+async function loadNoRemarkTickets() {
+  try {
+    const res = await fetch(API + '/api/wd-agent/no-remark-tickets');
+    const j = await res.json();
+    if (j.success) {
+      noRemarkTickets = j.tickets || [];
+      updateNoRemarkUI();
+      return noRemarkTickets;
+    }
+  } catch (e) {
+    console.error('Failed to load no-remark tickets:', e);
+  }
+  return [];
+}
+
+function updateNoRemarkUI() {
+  const countBadge = document.getElementById('no-remark-count');
+  const card = document.getElementById('no-remark-card');
+  const tableBody = document.getElementById('no-remark-table-body');
+  
+  if (!card) return;
+  
+  const count = noRemarkTickets.length;
+  
+  // Update count badge
+  if (countBadge) {
+    countBadge.textContent = count;
+    countBadge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
+  
+  // Show/hide card based on count
+  if (count === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  
+  card.style.display = 'block';
+  
+  // Render table
+  if (tableBody && noRemarkExpanded) {
+    if (count === 0) {
+      tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-tertiary)">No tickets with missing remarks</td></tr>';
+    } else {
+      tableBody.innerHTML = noRemarkTickets.map((t, i) => {
+        const statusClass = (t.status || '').toLowerCase() === 'rejected' ? 'danger' : 'success';
+        const statusBadge = `<span class="badge badge-${statusClass}">${escHtml(t.status || 'Unknown')}</span>`;
+        
+        return `<tr>
+          <td style="color:var(--text-tertiary);font-weight:600">${i + 1}</td>
+          <td style="font-size:var(--text-xs);font-family:var(--font-mono)">${escHtml(t.ticket_id || '')}</td>
+          <td>${escHtml(t.username || '')}</td>
+          <td style="color:var(--success);font-weight:700">${escHtml(t.amount || '')}</td>
+          <td style="font-size:var(--text-xs)">${escHtml(t.bank || '')}</td>
+          <td>${statusBadge}</td>
+          <td style="font-size:var(--text-xs);color:var(--text-tertiary)">${escHtml(t.detected_at || '')}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="showRemarkModal('${escHtml(t.ticket_id || '')}', '${escHtml(t.username || '')}')">
+              <i class="fas fa-edit"></i> Add Remark
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+  }
+}
+
+function toggleNoRemarkList() {
+  noRemarkExpanded = !noRemarkExpanded;
+  const tbody = document.getElementById('no-remark-table-body');
+  const icon = document.getElementById('no-remark-toggle-icon');
+  
+  if (tbody) {
+    tbody.style.display = noRemarkExpanded ? 'table-row-group' : 'none';
+  }
+  
+  if (icon) {
+    icon.className = noRemarkExpanded ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+  }
+  
+  if (noRemarkExpanded) {
+    updateNoRemarkUI();
+  }
+}
+
+function showRemarkModal(ticketId, username) {
+  const modal = document.getElementById('remark-modal');
+  const overlay = document.getElementById('remark-modal-overlay');
+  const ticketIdEl = document.getElementById('remark-ticket-id');
+  const usernameEl = document.getElementById('remark-username');
+  const remarkInput = document.getElementById('remark-input');
+  
+  if (ticketIdEl) ticketIdEl.textContent = ticketId;
+  if (usernameEl) usernameEl.textContent = username;
+  if (remarkInput) remarkInput.value = '';
+  
+  if (modal) modal.style.display = 'block';
+  if (overlay) overlay.style.display = 'block';
+  
+  // Store ticket ID for save function
+  window._currentRemarkTicketId = ticketId;
+  
+  // Focus input
+  setTimeout(() => { if (remarkInput) remarkInput.focus(); }, 100);
+}
+
+function closeRemarkModal() {
+  const modal = document.getElementById('remark-modal');
+  const overlay = document.getElementById('remark-modal-overlay');
+  
+  if (modal) modal.style.display = 'none';
+  if (overlay) overlay.style.display = 'none';
+  
+  window._currentRemarkTicketId = null;
+}
+
+async function saveRemark() {
+  const ticketId = window._currentRemarkTicketId;
+  const remarkInput = document.getElementById('remark-input');
+  const remark = remarkInput ? remarkInput.value.trim() : '';
+  
+  if (!remark) {
+    toast('⚠️ Please enter a remark', 'warning');
+    return;
+  }
+  
+  if (!ticketId) {
+    toast('❌ Ticket ID not found', 'error');
+    return;
+  }
+  
+  try {
+    const res = await fetch(API + '/api/wd-agent/update-remark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: ticketId, remark })
+    });
+    
+    const j = await res.json();
+    if (j.success) {
+      toast('✅ Remark saved and ticket removed from tracking', 'success');
+      closeRemarkModal();
+      await loadNoRemarkTickets();
+    } else {
+      toast('❌ ' + (j.error || 'Failed to save remark'), 'error');
+    }
+  } catch (e) {
+    toast('❌ ' + e.message, 'error');
+  }
+}
+
+async function clearAllNoRemarkTickets() {
+  if (!confirm('Clear all no-remark tickets from tracking?')) return;
+  
+  try {
+    const res = await fetch(API + '/api/wd-agent/clear-no-remark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    const j = await res.json();
+    if (j.success) {
+      toast('✅ All no-remark tickets cleared', 'success');
+      await loadNoRemarkTickets();
+    } else {
+      toast('❌ ' + (j.error || 'Failed to clear'), 'error');
+    }
+  } catch (e) {
+    toast('❌ ' + e.message, 'error');
+  }
+}
+
+// Auto-refresh no-remark tickets every 30 seconds when WD agent tab is active
+setInterval(async () => {
+  const activeTab = document.querySelector('.tab-content.active');
+  if (activeTab && activeTab.id === 'tab-wd') {
+    await loadNoRemarkTickets();
+  }
+}, 30000);
+
+// Load no-remark tickets when WD agent tab is opened
+document.addEventListener('DOMContentLoaded', () => {
+  const wdTabBtn = document.querySelector('[data-tab="wd"]');
+  if (wdTabBtn) {
+    wdTabBtn.addEventListener('click', () => {
+      setTimeout(() => loadNoRemarkTickets(), 500);
+    });
+  }
+});

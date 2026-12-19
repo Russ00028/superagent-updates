@@ -2484,6 +2484,53 @@ class AutoWDServer:
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
 
+        # ═══════════════ NO-REMARK TICKETS API ═══════════════
+        @app.route('/api/wd-agent/no-remark-tickets', methods=['GET'])
+        def api_no_remark_tickets():
+            """Get all tickets with missing remarks"""
+            try:
+                if not WD_AGENT_AVAILABLE:
+                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
+                tickets = wd_agent.get_no_remark_tickets()
+                return jsonify({'success': True, 'tickets': list(tickets.values()), 'count': len(tickets)})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @app.route('/api/wd-agent/update-remark', methods=['POST', 'OPTIONS'])
+        def api_update_no_remark():
+            """Update remark for a ticket and remove from no-remark tracking"""
+            if request.method == 'OPTIONS': return '', 204
+            try:
+                if not WD_AGENT_AVAILABLE:
+                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
+                data = request.get_json(force=True, silent=True) or {}
+                ticket_id = str(data.get('ticket_id', '')).strip()
+                remark = str(data.get('remark', '')).strip()
+                if not ticket_id:
+                    return jsonify({'success': False, 'error': 'ticket_id required'}), 400
+                if not remark:
+                    return jsonify({'success': False, 'error': 'remark required'}), 400
+                # Remove from tracking
+                removed = wd_agent.remove_no_remark_ticket(ticket_id)
+                if removed:
+                    return jsonify({'success': True, 'message': 'Remark updated and ticket removed from tracking'})
+                else:
+                    return jsonify({'success': False, 'error': 'Ticket not found in no-remark tracking'}), 404
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @app.route('/api/wd-agent/clear-no-remark', methods=['POST', 'OPTIONS'])
+        def api_clear_no_remark():
+            """Clear all no-remark tickets"""
+            if request.method == 'OPTIONS': return '', 204
+            try:
+                if not WD_AGENT_AVAILABLE:
+                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
+                wd_agent.clear_no_remark_tickets()
+                return jsonify({'success': True, 'message': 'All no-remark tickets cleared'})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @app.route('/api/tickets/remove-bulk', methods=['POST', 'OPTIONS'])
         def api_tickets_remove_bulk():
             if request.method == 'OPTIONS': return '', 204
