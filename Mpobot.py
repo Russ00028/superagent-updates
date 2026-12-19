@@ -1198,6 +1198,12 @@ class AutoWDServer:
         self._load_processing_times_map()
         
         self._browser_lock = threading.RLock()   # guards the shared Selenium driver
+        self._no_remark_lock = threading.RLock()
+        self._no_remark_file = os.path.join(_get_base_path(), "data", "wd_agent_data", "no_remark_tickets.json")
+        self._no_remark_tickets = {}
+        self._load_no_remark_tickets()
+        self._wdlist_length_notified = False
+        self._wdlist_length_warned = False
         self._mark_jobs = {}                     # job_id -> progress dict (Mark DONE MANUAL)
         self._mark_jobs_lock = threading.Lock()
         self.target_url = self._load_agent_settings().get(
@@ -1476,6 +1482,7 @@ class AutoWDServer:
     # WDLIST_DEFAULTS["columns"] and read it with self._wdl_col(cells, "<key>").
     WDLIST_COLUMN_KEYS = ("no", "ticket", "website", "username", "bank", "currency", "wallet",
                           "amount", "created", "status", "processed", "admin", "notes", "remark")
+    WDLIST_DISPLAY_LENGTH = 100
     WDLIST_DEFAULTS = {
         "table_id": "withdrawlist",
         "search_button_id": "withdrawlistSearch",
@@ -1541,6 +1548,201 @@ class AutoWDServer:
         """The <td> for field `key`, or None if the table has fewer columns than configured."""
         i = self._wdl()["columns"][key] - 1
         return cells[i] if 0 <= i < len(cells) else None
+
+    def _load_no_remark_tickets(self):
+        """Load persisted no-remark tickets from disk."""
+        try:
+            if os.path.exists(self._no_remark_file):
+                with open(self._no_remark_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    with self._no_remark_lock:
+                        self._no_remark_tickets = {
+                            str(k): v for k, v in data.items()
+                            if isinstance(v, dict)
+                            and str(v.get("status", "")).strip().lower() == "approved"
+                        }
+        except Exception as e:
+            self._no_remark_tickets = {}
+            try:
+                self.log_message(f"⚠️ [No-Remark] Failed to load no_remark_tickets.json: {e}", "warning")
+            except Exception:
+                pass
+
+    def _save_no_remark_tickets(self):
+        """Persist no-remark tickets to disk."""
+        try:
+            with self._no_remark_lock:
+                os.makedirs(os.path.dirname(self._no_remark_file), exist_ok=True)
+                tmp = self._no_remark_file + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(self._no_remark_tickets, f, indent=2, ensure_ascii=False)
+                os.replace(tmp, self._no_remark_file)
+        except Exception as e:
+            self.log_message(f"❌ [No-Remark] Failed to save no_remark_tickets.json: {e}", "error")
+
+    def _add_no_remark_ticket(self, ticket_id, username, amount, bank, status, remark, site_id="mystic"):
+        """Add a ticket with a missing remark; returns True only when newly tracked."""
+        if str(status or "").strip().lower() != "approved":
+            return False
+        with self._no_remark_lock:
+            if ticket_id in self._no_remark_tickets:
+                return False
+            self._no_remark_tickets[ticket_id] = {
+                "ticket_id": ticket_id,
+                "username": username,
+                "amount": amount,
+                "bank": bank,
+                "status": status,
+                "detected_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "remark": remark or "",
+                "site_id": site_id,
+                "handled": False,
+                "handled_at": "",
+                "handled_note": "",
+            }
+            self._save_no_remark_tickets()
+        self.log_message(f"⚠️ [No-Remark] Added ticket {ticket_id} ({username}) - Remark: '{remark or ''}'", "warning")
+        return True
+
+    def _remove_no_remark_ticket(self, ticket_id):
+        """Remove a tracked ticket when its remark is present on the site."""
+        with self._no_remark_lock:
+            if ticket_id not in self._no_remark_tickets:
+                return False
+            del self._no_remark_tickets[ticket_id]
+            self._save_no_remark_tickets()
+        self.log_message(f"✅ [No-Remark] Removed ticket {ticket_id} from tracking", "info")
+        return True
+
+    def mark_no_remark_ticket_handled(self, ticket_id, note=""):
+        """Mark a tracked ticket as handled so it stays hidden."""
+        with self._no_remark_lock:
+            entry = self._no_remark_tickets.get(ticket_id)
+            if entry is None:
+                return False
+            entry["handled"] = True
+            entry["handled_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            entry["handled_note"] = str(note or "").strip()
+            self._save_no_remark_tickets()
+        self.log_message(f"✅ [No-Remark] Marked ticket {ticket_id} as handled", "info")
+        return True
+
+    def get_no_remark_tickets(self, include_handled=False):
+        """Return tracked tickets, only unhandled by default."""
+        with self._no_remark_lock:
+            items = [dict(v) for v in self._no_remark_tickets.values()]
+        if not include_handled:
+            items = [v for v in items if not v.get("handled")]
+        return {v["ticket_id"]: v for v in items if v.get("ticket_id")}
+
+    def clear_no_remark_tickets(self):
+        """Clear all tracked no-remark tickets."""
+        with self._no_remark_lock:
+            self._no_remark_tickets.clear()
+            self._save_no_remark_tickets()
+        self.log_message("🗑️ [No-Remark] Cleared all no-remark tickets", "info")
+
+    def _wait_for_wdlist_idle(self, driver, table_id, timeout=10):
+        """Wait until the WD-list DataTables processing overlay disappears."""
+        deadline = time.time() + timeout
+        time.sleep(0.2)
+        while time.time() < deadline:
+            try:
+                busy = driver.execute_script(
+                    """
+                    var id = arguments[0];
+                    var selectors = ['#' + id + '_processing', '#' + id + '_wrapper .dataTables_processing'];
+                    for (var i = 0; i < selectors.length; i++) {
+                        var p = document.querySelector(selectors[i]);
+                        if (!p) continue;
+                        var st = window.getComputedStyle(p);
+                        if (st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0') return true;
+                    }
+                    return false;
+                    """,
+                    table_id,
+                )
+                if not busy:
+                    time.sleep(0.25)
+                    return True
+            except Exception:
+                return False
+            time.sleep(0.25)
+        return False
+
+    def _ensure_wdlist_display_length(self, driver, length=None):
+        """Set the WD-list DataTables display length to 100 entries before scraping."""
+        length = int(length or self.WDLIST_DISPLAY_LENGTH)
+        table_id = self._wdl()["table_id"]
+        try:
+            status = driver.execute_script(
+                """
+                var tableId = arguments[0];
+                var length = arguments[1];
+                var tableEl = document.getElementById(tableId);
+                if (!tableEl) return 'no-table';
+                var want = String(length);
+                var sel = document.querySelector('#' + tableId + '_length select') ||
+                          document.querySelector('select[name="' + tableId + '_length"]');
+                var jq = window.jQuery;
+                var changed = false;
+                var controlled = false;
+                if (jq && jq.fn && jq.fn.dataTable && jq.fn.dataTable.isDataTable && jq.fn.dataTable.isDataTable(tableEl)) {
+                    controlled = true;
+                    var api = jq(tableEl).DataTable();
+                    var current = api.page && typeof api.page.len === 'function' ? String(api.page.len()) : null;
+                    if (current !== want) {
+                        api.page.len(length).draw(false);
+                        changed = true;
+                    } else if (sel && String(sel.value) !== want) {
+                        sel.value = want;
+                    }
+                }
+                if (sel) {
+                    controlled = true;
+                    if (String(sel.value) !== want) {
+                        var opt = Array.prototype.slice.call(sel.options).find(function (o) { return String(o.value) === want; });
+                        if (!opt) {
+                            opt = document.createElement('option');
+                            opt.value = want;
+                            opt.textContent = want;
+                            sel.appendChild(opt);
+                        }
+                        sel.value = want;
+                        if (!changed) {
+                            if (jq && jq.fn) jq(sel).trigger('change');
+                            else sel.dispatchEvent(new Event('change', { bubbles: true }));
+                            changed = true;
+                        }
+                    }
+                }
+                if (!controlled) return 'no-control';
+                return changed ? 'changed' : 'ok';
+                """,
+                table_id,
+                length,
+            )
+        except Exception as e:
+            self.log_message(f"⚠️ [No-Remark] WD list display length error: {e}", "warning")
+            return False
+        if status == "no-table":
+            if not getattr(self, "_wdlist_length_warned", False):
+                self.log_message(f"⚠️ [No-Remark] WD list table #{table_id} not found", "warning")
+                self._wdlist_length_warned = True
+            return False
+        if status == "no-control":
+            if not getattr(self, "_wdlist_length_warned", False):
+                self.log_message(f"⚠️ [No-Remark] No DataTables length control found for #{table_id}", "warning")
+                self._wdlist_length_warned = True
+            return False
+        if status == "changed":
+            if not self._wait_for_wdlist_idle(driver, table_id):
+                self.log_message(f"⚠️ [No-Remark] WD list still loading after switching display length to {length}", "warning")
+            if not getattr(self, "_wdlist_length_notified", False):
+                self.log_message(f"🔢 [No-Remark] WD list display length set to {length}", "info")
+                self._wdlist_length_notified = True
+        return True
 
     @property
     def search_button_id(self):
@@ -2489,9 +2691,7 @@ class AutoWDServer:
         def api_no_remark_tickets():
             """Get all tickets with missing remarks"""
             try:
-                if not WD_AGENT_AVAILABLE:
-                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
-                tickets = wd_agent.get_no_remark_tickets()
+                tickets = self.get_no_remark_tickets()
                 return jsonify({'success': True, 'tickets': list(tickets.values()), 'count': len(tickets)})
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
@@ -2502,14 +2702,12 @@ class AutoWDServer:
             """Mark a no-remark ticket as handled (persisted so it stays hidden)"""
             if request.method == 'OPTIONS': return '', 204
             try:
-                if not WD_AGENT_AVAILABLE:
-                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
                 data = request.get_json(force=True, silent=True) or {}
                 ticket_id = str(data.get('ticket_id', '')).strip()
                 note = str(data.get('remark', '') or data.get('note', '')).strip()
                 if not ticket_id:
                     return jsonify({'success': False, 'error': 'ticket_id required'}), 400
-                handled = wd_agent.mark_no_remark_ticket_handled(ticket_id, note)
+                handled = self.mark_no_remark_ticket_handled(ticket_id, note)
                 if handled:
                     return jsonify({'success': True, 'message': 'Ticket marked as handled'})
                 else:
@@ -2522,9 +2720,7 @@ class AutoWDServer:
             """Clear all no-remark tickets"""
             if request.method == 'OPTIONS': return '', 204
             try:
-                if not WD_AGENT_AVAILABLE:
-                    return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
-                wd_agent.clear_no_remark_tickets()
+                self.clear_no_remark_tickets()
                 return jsonify({'success': True, 'message': 'All no-remark tickets cleared'})
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
@@ -5795,7 +5991,6 @@ class AutoWDServer:
                 return False
 
             if self.click_search_button_manual(self.driver):
-                time.sleep(self.wait_after_click)
                 ct = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 headers, rows, new_tickets = self.scrape_table_data_manual(self.driver, ct)
                 if headers and rows:
@@ -5855,7 +6050,6 @@ class AutoWDServer:
             
             if not self.is_monitoring: return False, 0, 0
             if self.click_search_button_manual(self.driver):
-                time.sleep(self.wait_after_click)
                 ct = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 headers, rows, new_tickets = self.scrape_table_data_manual(self.driver, ct)
                 if headers and rows:
@@ -5916,7 +6110,6 @@ class AutoWDServer:
                 except Exception: pass
             
             if self.click_search_button_manual(self.driver):
-                time.sleep(self.wait_after_click)
                 ct = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 headers, rows, new_tickets = self.scrape_table_data_manual(self.driver, ct)
                 if headers and rows:
@@ -5955,13 +6148,15 @@ class AutoWDServer:
             try:
                 btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.ID, self.search_button_id)))
                 btn.click()
-                time.sleep(self.wait_after_click)
+                if not self._wait_for_wdlist_idle(driver, self._wdl()["table_id"], timeout=max(3, self.wait_after_click)):
+                    time.sleep(self.wait_after_click)
                 return True
             except Exception as e:
                 if attempt == 0:
                     try:
                         driver.refresh()
-                        time.sleep(3)
+                        if not self._wait_for_wdlist_idle(driver, self._wdl()["table_id"], timeout=5):
+                            time.sleep(self.wait_after_click)
                     except Exception: pass
                 else:
                     self.log_message(f"❌ Search button error: {e}", "error")
@@ -5990,8 +6185,26 @@ class AutoWDServer:
             self._wdl_text(cells, "remark", True), datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         ]
 
+    def _track_no_remark_row(self, cells, ticket_id, status, remark_text):
+        """Update no-remark tracking for one WD-list row; returns True when newly tracked."""
+        if not self.is_monitoring or not ticket_id:
+            return False
+        tracked_id = f"mystic:{ticket_id}"
+        if status.strip().lower() != "approved" or remark_text.strip():
+            self._remove_no_remark_ticket(tracked_id)
+            return False
+        return self._add_no_remark_ticket(
+            tracked_id,
+            self._wdl_text(cells, "username", True),
+            self._wdl_text(cells, "amount", True),
+            self._wdl_text(cells, "bank"),
+            status.strip(),
+            remark_text,
+        )
+
     def extract_selected_columns_from_current_page(self, driver, processed_tickets):
         transactions, new_tickets = [], []
+        no_remark_added = 0
         try:
             wl = self._wdl()
             WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, wl["table_id"])))
@@ -6001,12 +6214,14 @@ class AutoWDServer:
                     cells = row.find_elements(By.TAG_NAME, "td")
                     if len(cells) < wl["min_cells"]: continue
                     ticket_id = self._wdl_text(cells, "ticket")
+                    status = self._wdl_text(cells, "status", True)
+                    remark_text = self._wdl_text(cells, "remark", True)
+                    if self._track_no_remark_row(cells, ticket_id, status, remark_text):
+                        no_remark_added += 1
                     if (ticket_id in processed_tickets or ticket_id in self.existing_tickets or
                         ticket_id in self.processed_tickets or ticket_id in self.queued_tickets or
                         ticket_id in removed_tickets or ticket_id in processing_tickets):
                         continue
-                    status = self._wdl_text(cells, "status", True)
-                    remark_text = self._wdl_text(cells, "remark", True)
                     if remark_text.upper() != "MANUAL BOT" or status.upper() != "APPROVED": continue
                     tx_data = self._wdl_record(cells)
                     amount = tx_data[9]
@@ -6016,12 +6231,16 @@ class AutoWDServer:
                     self.log_message(f"✅ Found: {ticket_id} | {amount}", "success")
                 except Exception as e:
                     self.log_message(f"⚠️ Row {i + 1} error: {e}", "warning")
+            if no_remark_added:
+                open_total = len(self.get_no_remark_tickets())
+                self.log_message(f"⚠️ [No-Remark] Found {no_remark_added} new ticket(s) with no remark (Open total: {open_total})", "warning")
         except Exception as e:
             self.log_message(f"❌ Extraction error: {e}", "error")
         return transactions, new_tickets
 
     def scrape_table_data_manual(self, driver, collection_time):
         try:
+            self._ensure_wdlist_display_length(driver)
             processed_tickets = self.load_processed_tickets()
             transactions, new_tickets = self.extract_selected_columns_from_current_page(driver, processed_tickets)
             if transactions:

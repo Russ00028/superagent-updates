@@ -176,7 +176,7 @@ def save_agent_settings(settings: dict) -> None:
 # ── Mystic table layout (General settings) ───────────────────────────────────
 # Column numbers (1 = first column) the Mystic scraper reads. If the website changes its table, change them in
 # Settings -> "Mystic Table Columns" (saved in agent_settings.json) - no code edit, no restart.
-MYSTIC_TABLE_DEFAULTS = {"table_id": "newwd", "ticket": 1, "website": 2, "bank": 5, "amount": 9, "status": 11, "notes": 16, "remark": 15}
+MYSTIC_TABLE_DEFAULTS = {"table_id": "newwd", "ticket": 1, "website": 2, "bank": 5, "amount": 9, "status": 11, "notes": 16}
 _mystic_table_cfg = dict(MYSTIC_TABLE_DEFAULTS)
 
 def _clean_mystic_table(v) -> dict:
@@ -186,7 +186,7 @@ def _clean_mystic_table(v) -> dict:
     tid = str(v.get("table_id", "") or "").strip().lstrip("#")
     if re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,60}", tid or ""):
         out["table_id"] = tid
-    for k in ("ticket", "website", "bank", "amount", "status", "notes", "remark"):
+    for k in ("ticket", "website", "bank", "amount", "status", "notes"):
         try:
             n = int(str(v.get(k, "")).strip())
             if 1 <= n <= 60:
@@ -1451,101 +1451,6 @@ pending_approvals         = {}
 rejected_tickets_global   = {}
 pending_screenshot_checks = {}
 loop_count_global         = 0
-
-# ═══════════════ NO-REMARK TRACKING ═══════════════
-# Tracks withdrawal tickets that have empty/missing remarks during scraping.
-# Each entry: {ticket_id, username, amount, bank, status, detected_at, remark, site_id,
-#              handled, handled_at, handled_note}
-no_remark_tickets_global  = {}
-_no_remark_file           = _agent_path("no_remark_tickets.json")
-_no_remark_lock           = threading.RLock()
-
-def load_no_remark_tickets():
-    """Load no-remark tickets from JSON file"""
-    try:
-        if os.path.exists(_no_remark_file):
-            with open(_no_remark_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                return {k: v for k, v in data.items() if isinstance(v, dict)}
-    except Exception as e:
-        logger.warning(f"⚠️ Failed to load no_remark_tickets.json: {e}")
-    return {}
-
-def save_no_remark_tickets():
-    """Save no-remark tickets to JSON file"""
-    try:
-        tmp = _no_remark_file + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(no_remark_tickets_global, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, _no_remark_file)
-    except Exception as e:
-        logger.error(f"❌ Failed to save no_remark_tickets.json: {e}")
-
-def add_no_remark_ticket(ticket_id, username, amount, bank, status, remark, site_id):
-    """Add a ticket with missing remark to tracking. Returns True only when newly added."""
-    with _no_remark_lock:
-        if ticket_id in no_remark_tickets_global:
-            return False
-        no_remark_tickets_global[ticket_id] = {
-            "ticket_id": ticket_id,
-            "username": username,
-            "amount": amount,
-            "bank": bank,
-            "status": status,
-            "detected_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "remark": remark or "",
-            "site_id": site_id,
-            "handled": False,
-            "handled_at": "",
-            "handled_note": "",
-        }
-    save_no_remark_tickets()
-    logger.info(f"⚠️ [No-Remark] Added ticket {ticket_id} ({username}) - Remark: '{remark}'")
-    return True
-
-def remove_no_remark_ticket(ticket_id):
-    """Remove a ticket from no-remark tracking (e.g. remark now exists on the site)"""
-    with _no_remark_lock:
-        if ticket_id not in no_remark_tickets_global:
-            return False
-        del no_remark_tickets_global[ticket_id]
-    save_no_remark_tickets()
-    logger.info(f"✅ [No-Remark] Removed ticket {ticket_id} from tracking")
-    return True
-
-def mark_no_remark_ticket_handled(ticket_id, note=""):
-    """Mark a no-remark ticket as handled (persisted so the next scrape does not re-add it)."""
-    with _no_remark_lock:
-        entry = no_remark_tickets_global.get(ticket_id)
-        if entry is None:
-            return False
-        entry["handled"] = True
-        entry["handled_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        entry["handled_note"] = str(note or "").strip()
-    save_no_remark_tickets()
-    logger.info(f"✅ [No-Remark] Marked ticket {ticket_id} as handled")
-    return True
-
-def get_no_remark_tickets(include_handled=False):
-    """Get tickets with missing remarks (only unhandled by default)"""
-    with _no_remark_lock:
-        items = [dict(v) for v in no_remark_tickets_global.values()]
-    if not include_handled:
-        items = [v for v in items if not v.get("handled")]
-    return {v["ticket_id"]: v for v in items if v.get("ticket_id")}
-
-def clear_no_remark_tickets():
-    """Clear all no-remark tickets (open and handled)"""
-    with _no_remark_lock:
-        no_remark_tickets_global.clear()
-    save_no_remark_tickets()
-    logger.info("🗑️ [No-Remark] Cleared all no-remark tickets")
-
-# Load no-remark tickets on startup
-no_remark_tickets_global = load_no_remark_tickets()
-_open_no_remark = sum(1 for v in no_remark_tickets_global.values() if not v.get("handled"))
-logger.info(f"📋 [No-Remark] Loaded {len(no_remark_tickets_global)} tracked ticket(s) ({_open_no_remark} open)")
 
 from collections import OrderedDict
 
@@ -7741,7 +7646,6 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
                         const usernameEl = row.querySelector('[id^="username"]');
                         const bankEl      = row.querySelector('td:nth-child(' + t.bank + ')');
                         const notesEl     = row.querySelector('td:nth-child(' + t.notes + ')');
-                        const remarkEl    = row.querySelector('td:nth-child(' + t.remark + ') span[id^="remark"]');
                         const statusEl    = row.querySelector('td:nth-child(' + t.status + ') span');
                         const ticketEl    = row.querySelector('td:nth-child(' + t.ticket + ') span:first-child');
                         const websiteEl   = row.querySelector('td:nth-child(' + t.website + ') span:first-child');
@@ -7760,7 +7664,6 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
                             is_optional:  (bankEl ? bankEl.textContent.toLowerCase().includes('optional bank') : false) || rowFullText.includes('optional bank'),
                             bank_str:     bankEl ? bankEl.textContent.trim() : '',
                             status_text:  statusEl ? statusEl.textContent.trim() : '',
-                            remark_text:  remarkEl ? remarkEl.innerText.trim() : '',
                             notes_text:   (notesEl ? notesEl.textContent.trim() : '') || (rowFullText.includes('do manual') ? '[DO MANUAL PROCCESS]' : ''),
                         });
                     } catch(e) {}
@@ -7921,41 +7824,6 @@ async def _scrape_tickets_inner_mystic(website_page, site_id: str = "mystic") ->
             if _is_browser_closed_error(e): raise
             continue
     
-    # ═══════════════ NO-REMARK DETECTION ═══════════════
-    # Check for tickets with empty/missing remarks and track them
-    no_remark_new = 0
-    for row in rows_data:
-        try:
-            raw_ticket_id = row.get("ticket_id", "")
-            if not raw_ticket_id:
-                continue
-            ticket_id = _ns_ticket(site_id, raw_ticket_id)
-            remark_text = str(row.get("remark_text", "") or "").strip()
-            status_text = str(row.get("status_text", "") or "").strip()
-
-            # Only track approved/rejected tickets with no remark
-            if status_text.lower() in ("approved", "rejected"):
-                if not remark_text:
-                    username = row.get("username", "")
-                    amount_text = row.get("amount_text", "")
-                    bank_str = row.get("bank_str", "")
-                    if add_no_remark_ticket(ticket_id, username, amount_text, bank_str, status_text, remark_text, site_id):
-                        no_remark_new += 1
-                else:
-                    # Remark appeared on the site -> no longer a no-remark ticket
-                    with _no_remark_lock:
-                        tracked = ticket_id in no_remark_tickets_global
-                    if tracked:
-                        remove_no_remark_ticket(ticket_id)
-        except Exception as e:
-            if _is_browser_closed_error(e): raise
-            continue
-
-    if no_remark_new:
-        with _no_remark_lock:
-            open_count = sum(1 for v in no_remark_tickets_global.values() if not v.get("handled"))
-        logger.warning(f"⚠️ [No-Remark/{site_id}] Found {no_remark_new} NEW ticket(s) with no remark (Open total: {open_count})")
-
     return results
 
 # ─────────────────────────────────────────────────────────────

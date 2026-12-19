@@ -1,13 +1,13 @@
 {
-    "version":  "2.5.6",
+    "version":  "2.5.7",
     "released":  "2026-12-19",
-    "notes":  "v2.5.6 - No-Remark Tickets Tracking + Full-Update Fix. NEW: WD Agent tracks approved/rejected tickets with an empty remark and lists them on the WD overview; tickets can be marked as handled and stay hidden after restarts. FIX: Full update now exits the supervisor cleanly so SuperAgent.exe can be replaced (new exe; compatible with older installs).",
+    "notes":  "v2.5.7 - WD No-Remark + Faster Scan. NEW: No-remark tracking now reads real withdraw/list monitor rows (Approved + empty remark only), sets DataTables to 100 rows, and shows a persistent popup + Monitoring-tab list (manual dismiss/remove; auto-clears when remark is added). FIX: Faster WD scans by waiting for DataTables idle and removing duplicate post-search delays.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/code-update.zip",
-                 "sha256":  "235ACABE1FFDAD8ECD4F7F2A098BFA341777C32E9934F8B0A9BF0BC91AED7331"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.7/code-update.zip",
+                 "sha256":  "D4473E6A03F12687511CF9E427F466902034C4A33AA399490164D77DE9ED2E71"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/superagentv2-full.zip",
-                 "sha256":  "DEBA963F24D477CC429627C892CF44D012FEB93BF75E01AD38BD341260CC9CBC"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.7/superagentv2-full.zip",
+                 "sha256":  "31B19B6087480831547991AE69159A0C380EFE910CAF866F88CC7C1A0AD765CA"
              }
 }

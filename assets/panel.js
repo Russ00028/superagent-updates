@@ -5129,6 +5129,17 @@ async function settingsSaveDeviceNames() {
 // ═══════════════════════════════════════════════════════════
 let noRemarkTickets = [];
 let noRemarkExpanded = false;
+let _noRemarkDismissed = new Set();
+let _noRemarkPopupQueue = [];
+try { _noRemarkDismissed = new Set(JSON.parse(localStorage.getItem('no_remark_dismissed') || '[]')); } catch (e) { _noRemarkDismissed = new Set(); }
+try { _noRemarkPopupQueue = JSON.parse(localStorage.getItem('no_remark_popup_queue') || '[]') || []; } catch (e) { _noRemarkPopupQueue = []; }
+
+function _saveNoRemarkDismissed() {
+  try { localStorage.setItem('no_remark_dismissed', JSON.stringify(Array.from(_noRemarkDismissed))); } catch (e) {}
+}
+function _saveNoRemarkPopupQueue() {
+  try { localStorage.setItem('no_remark_popup_queue', JSON.stringify(_noRemarkPopupQueue.slice(0, 50))); } catch (e) {}
+}
 
 async function loadNoRemarkTickets() {
   try {
@@ -5136,7 +5147,19 @@ async function loadNoRemarkTickets() {
     const j = await res.json();
     if (j.success) {
       noRemarkTickets = j.tickets || [];
+      const activeIds = new Set(noRemarkTickets.map(t => t.ticket_id));
+      noRemarkTickets.forEach(t => {
+        if (!t.ticket_id || _noRemarkDismissed.has(t.ticket_id)) return;
+        if (!_noRemarkPopupQueue.find(x => x.ticket_id === t.ticket_id)) {
+          _noRemarkPopupQueue.push({ ticket_id: t.ticket_id, username: t.username || '', amount: t.amount || '', status: t.status || '', detected_at: t.detected_at || '' });
+        }
+      });
+      _noRemarkPopupQueue = _noRemarkPopupQueue.filter(x => activeIds.has(x.ticket_id) && !_noRemarkDismissed.has(x.ticket_id));
+      _saveNoRemarkPopupQueue();
+      _noRemarkDismissed = new Set(Array.from(_noRemarkDismissed).filter(id => activeIds.has(id)));
+      _saveNoRemarkDismissed();
       updateNoRemarkUI();
+      maybeShowNoRemarkPopup();
       return noRemarkTickets;
     }
   } catch (e) {
@@ -5149,26 +5172,13 @@ function updateNoRemarkUI() {
   const countBadge = document.getElementById('no-remark-count');
   const card = document.getElementById('no-remark-card');
   const tableBody = document.getElementById('no-remark-table-body');
-  
-  if (!card) return;
-  
   const count = noRemarkTickets.length;
-  
-  // Update count badge
+
   if (countBadge) {
     countBadge.textContent = count;
     countBadge.style.display = count > 0 ? 'inline-block' : 'none';
   }
-  
-  // Show/hide card based on count
-  if (count === 0) {
-    card.style.display = 'none';
-    return;
-  }
-  
-  card.style.display = 'block';
-  
-  // Render table
+  if (card) card.style.display = count > 0 ? 'block' : 'none';
   if (tableBody && noRemarkExpanded) {
     if (count === 0) {
       tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-tertiary)">No tickets with missing remarks</td></tr>';
@@ -5176,7 +5186,6 @@ function updateNoRemarkUI() {
       tableBody.innerHTML = noRemarkTickets.map((t, i) => {
         const statusClass = (t.status || '').toLowerCase() === 'rejected' ? 'danger' : 'success';
         const statusBadge = `<span class="badge badge-${statusClass}">${escHtml(t.status || 'Unknown')}</span>`;
-        
         return `<tr>
           <td style="color:var(--text-tertiary);font-weight:600">${i + 1}</td>
           <td style="font-size:var(--text-xs);font-family:var(--font-mono)">${escHtml(t.ticket_id || '')}</td>
@@ -5185,15 +5194,31 @@ function updateNoRemarkUI() {
           <td style="font-size:var(--text-xs)">${escHtml(t.bank || '')}</td>
           <td>${statusBadge}</td>
           <td style="font-size:var(--text-xs);color:var(--text-tertiary)">${escHtml(t.detected_at || '')}</td>
-          <td>
-            <button class="btn btn-sm btn-primary" onclick="showRemarkModal('${escHtml(t.ticket_id || '')}', '${escHtml(t.username || '')}')">
-              <i class="fas fa-check"></i> Mark Handled
-            </button>
-          </td>
+          <td><button class="btn btn-sm btn-primary" onclick="showRemarkModal('${escHtml(t.ticket_id || '')}', '${escHtml(t.username || '')}')"><i class="fas fa-check"></i> Mark Handled</button></td>
         </tr>`;
       }).join('');
     }
   }
+  renderNoRemarkDashboard();
+}
+
+function renderNoRemarkDashboard() {
+  const body = document.getElementById('no-remark-dashboard-body');
+  const count = document.getElementById('no-remark-dashboard-count');
+  if (count) count.textContent = noRemarkTickets.length;
+  if (!body) return;
+  if (!noRemarkTickets.length) {
+    body.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:14px;color:var(--text-tertiary);font-size:12px">No active no-remark tickets</td></tr>';
+    return;
+  }
+  body.innerHTML = noRemarkTickets.map((t) => {
+    const raw = (t.ticket_id || '').includes(':') ? (t.ticket_id || '').split(':').pop() : (t.ticket_id || '');
+    return `<tr>
+      <td style="font-size:var(--text-xs);font-family:var(--font-mono)">${escHtml(raw)}</td>
+      <td>${escHtml(t.username || '')}</td>
+      <td style="text-align:right"><button class="btn btn-sm btn-danger" style="padding:2px 8px;font-size:11px" onclick="removeNoRemarkTicket('${escHtml(t.ticket_id || '')}')">Remove</button></td>
+    </tr>`;
+  }).join('');
 }
 
 function toggleNoRemarkList() {
@@ -5243,6 +5268,86 @@ function closeRemarkModal() {
   if (overlay) overlay.style.display = 'none';
   
   window._currentRemarkTicketId = null;
+}
+
+function maybeShowNoRemarkPopup() {
+  const pending = _noRemarkPopupQueue.filter(t => !_noRemarkDismissed.has(t.ticket_id));
+  if (!pending.length) {
+    closeNoRemarkPopup();
+    return;
+  }
+  const t = pending[0];
+  window._currentNoRemarkPopupTicketId = t.ticket_id;
+  const modal = document.getElementById('no-remark-popup');
+  const overlay = document.getElementById('no-remark-popup-overlay');
+  const count = document.getElementById('no-remark-popup-count');
+  const ticket = document.getElementById('no-remark-popup-ticket');
+  const username = document.getElementById('no-remark-popup-username');
+  const amount = document.getElementById('no-remark-popup-amount');
+  const status = document.getElementById('no-remark-popup-status');
+  const detected = document.getElementById('no-remark-popup-detected');
+  if (count) count.textContent = pending.length;
+  if (ticket) ticket.textContent = t.ticket_id || '-';
+  if (username) username.textContent = t.username || '-';
+  if (amount) amount.textContent = t.amount || '-';
+  if (status) status.textContent = t.status || '-';
+  if (detected) detected.textContent = t.detected_at || '-';
+  const msg = document.getElementById('no-remark-popup-msg');
+  if (msg) msg.textContent = 'Approved ticket has no remark. Dismiss manually, or it will disappear when remark is added.';
+  if (overlay) overlay.style.display = 'block';
+  if (modal) modal.style.display = 'block';
+}
+
+function closeNoRemarkPopup() {
+  const modal = document.getElementById('no-remark-popup');
+  const overlay = document.getElementById('no-remark-popup-overlay');
+  if (modal) modal.style.display = 'none';
+  if (overlay) overlay.style.display = 'none';
+  window._currentNoRemarkPopupTicketId = null;
+}
+
+function dismissNoRemarkPopup() {
+  if (window._currentNoRemarkPopupTicketId) {
+    _noRemarkDismissed.add(window._currentNoRemarkPopupTicketId);
+    _noRemarkPopupQueue = _noRemarkPopupQueue.filter(x => x.ticket_id !== window._currentNoRemarkPopupTicketId);
+    _saveNoRemarkDismissed();
+    _saveNoRemarkPopupQueue();
+  }
+  maybeShowNoRemarkPopup();
+}
+
+async function removeNoRemarkTicket(ticketId) {
+  if (!ticketId) return;
+  try {
+    const res = await fetch(API + '/api/wd-agent/mark-handled', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: ticketId, note: 'manual remove' })
+    });
+    const j = await res.json();
+    if (j.success) {
+      _noRemarkDismissed.add(ticketId);
+      _noRemarkPopupQueue = _noRemarkPopupQueue.filter(x => x.ticket_id !== ticketId);
+      _saveNoRemarkDismissed();
+      _saveNoRemarkPopupQueue();
+      await loadNoRemarkTickets();
+    } else {
+      toast('❌ ' + (j.error || 'Failed to remove'), 'error');
+    }
+  } catch (e) { toast('❌ ' + e.message, 'error'); }
+}
+
+function openNoRemarkFromPopup() {
+  closeNoRemarkPopup();
+  switchTab('wd');
+  noRemarkExpanded = true;
+  const tbody = document.getElementById('no-remark-table-body');
+  const icon = document.getElementById('no-remark-toggle-icon');
+  if (tbody) tbody.style.display = 'table-row-group';
+  if (icon) icon.className = 'fas fa-chevron-up';
+  updateNoRemarkUI();
+  const card = document.getElementById('no-remark-card');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function saveRemark() {
@@ -5296,13 +5401,8 @@ async function clearAllNoRemarkTickets() {
   }
 }
 
-// Auto-refresh no-remark tickets every 30 seconds when WD agent tab is active
-setInterval(async () => {
-  const activeTab = document.querySelector('.tab-content.active');
-  if (activeTab && activeTab.id === 'tab-wd') {
-    await loadNoRemarkTickets();
-  }
-}, 30000);
+// Auto-refresh no-remark tickets (poll so popup appears on any tab)
+setInterval(() => { loadNoRemarkTickets(); }, 10000);
 
 // Load no-remark tickets when WD agent tab is opened
 document.addEventListener('DOMContentLoaded', () => {
@@ -5312,4 +5412,5 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => loadNoRemarkTickets(), 500);
     });
   }
+  setTimeout(() => loadNoRemarkTickets(), 1500);
 });
