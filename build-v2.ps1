@@ -120,7 +120,7 @@ if (Test-Path (Join-Path $dist "$name.exe")) {
 }
 
 # Core files (editable next to the exe)
-foreach ($f in "launcher.py", "Mpobot.py", "bank_methods.txt", "bank_aliases.txt", "wd_agent.py", "updater.py", "auth.py", "node_identity.py", "sheet_logger.py", "remote_config.py", "device_hints.py", "config.py", "server.py") {
+foreach ($f in "launcher.py", "Mpobot.py", "bank_methods.txt", "bank_aliases.txt", "wd_agent.py", "updater.py", "auth.py", "node_identity.py", "sheet_logger.py", "remote_config.py", "device_hints.py", "config.py", "server.py", "cleanup.ps1") {
     if (Test-Path $f) { 
         Copy-Item $f "$dist\$f" -Force 
         Write-Host "  ✅ $f" -ForegroundColor Green
@@ -307,6 +307,19 @@ Write-Host "[5/5] Creating release packages..." -ForegroundColor Yellow
 $release = "release"
 New-Item -ItemType Directory -Force $release | Out-Null
 
+# Read version manifest early so release URLs always use the correct tag.
+$versionSource = $null
+if (Test-Path "version.json") { $versionSource = "version.json" }
+elseif (Test-Path "config\version.json") { $versionSource = "config\version.json" }
+
+$versionManifest = $null
+if ($versionSource) {
+    $versionManifest = Get-Content $versionSource -Raw | ConvertFrom-Json
+}
+$releaseVersion = if ($versionManifest -and $versionManifest.version) { [string]$versionManifest.version } else { "0.0.0" }
+$releaseTag = "v$releaseVersion"
+$releaseBaseUrl = "https://github.com/Russ00028/superagent-updates/releases/download/$releaseTag"
+
 # Code update package
 $stage = "$release\code-staging"
 
@@ -370,17 +383,20 @@ $protectedNames = @(
     "authorized_ips.json", "device_locks.json", "sheet_config.json",
     "ui_state.json", "balances_map.json", "screenshots_map.json",
     "screenshot_pending.json", "pending_approvals.json", "approved_tickets.json",
-    "rejected_tickets.json", "processed_tickets.txt", "processing_times_map.json",
-    "withdrawal_monitoring.csv", "transactions.db", "transactions.db-wal", "transactions.db-shm",
+    "rejected_tickets.json", "sent_tickets.json", "processed_tickets.txt", "processing_times_map.json",
+    "withdrawal_monitoring.csv", "phone_ips.json", "transactions.db", "transactions.db-wal", "transactions.db-shm",
     "updater_settings.json", "master_updater_settings.json", "remote_config_settings.json",
     "users.json", "audit.log", "secret.key", "_apply_update.bat",
     "auth_data", "master_data", "node_config.json", "master_config.json",
-    "screenshots", "logs", "thumbnails", "backup", "archive", "bankup", "updates", "__pycache__"
+    "config", "data", "data_files", "configs",
+    "manual_transactions", "screenshots", "logs", "thumbnails", "backup", "archive", "bankup", "updates",
+    "source", "sites", "__pycache__"
 )
 
 $protectedPatterns = @(
     "node_config.json*", "master_config.json*", "users.json*", "secret.key*",
-    "audit.log*", "*.bak", "*.bak_*", "*.backup", "*.db", "*.db-wal", "*.db-shm"
+    "phone_ips.json*", "sent_tickets.json*", "audit.log*",
+    "*.bak", "*.bak_*", "*.backup", "*.db", "*.db-wal", "*.db-shm"
 )
 
 foreach ($item in (Get-ChildItem "$dist" -Force)) {
@@ -414,27 +430,48 @@ if (Test-Path "$dist\node_config.json") {
 # Include updater settings for fresh installs
 [System.IO.File]::WriteAllText((Join-Path $fullStage "updater_settings.json"), $seedUpdaterSettings, (New-Object System.Text.UTF8Encoding($false)))
 
+# Fresh installs need a local version.json. Keep it minimal (version/released/notes only)
+# because the full zip cannot contain a manifest that hashes itself.
+if ($versionManifest) {
+    $localVersion = [ordered]@{
+        version = [string]$versionManifest.version
+        released = [string]$versionManifest.released
+        notes = [string]$versionManifest.notes
+    } | ConvertTo-Json -Depth 5
+    [System.IO.File]::WriteAllText((Join-Path $fullStage "version.json"), $localVersion, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 $fullZip = "$release\superagentv2-full.zip"
 if (Test-Path $fullZip) { Remove-Item $fullZip -Force }
 Compress-Archive -Path "$fullStage\*" -DestinationPath $fullZip -Force
-Write-Host "  � Full package created" -ForegroundColor Green
+Write-Host "  ? Full package created" -ForegroundColor Green
 
-# Update version.json with hashes
+# Update version.json with both code + full entries and hashes
 $codeHash = (Get-FileHash $codeZip -Algorithm SHA256).Hash
 $fullHash = (Get-FileHash $fullZip -Algorithm SHA256).Hash
 
-$versionSource = $null
-if (Test-Path "config\version.json") { $versionSource = "config\version.json" }
-elseif (Test-Path "version.json") { $versionSource = "version.json" }
-
-if ($versionSource) {
-    $manifest = Get-Content $versionSource -Raw | ConvertFrom-Json
-    $manifest.code.sha256 = $codeHash
-    $manifest.full.sha256 = $fullHash
-    $json = $manifest | ConvertTo-Json -Depth 10
-    [System.IO.File]::WriteAllText((Join-Path $root $versionSource), $json, (New-Object System.Text.UTF8Encoding($false)))
+if ($versionManifest) {
+    $outManifest = [ordered]@{
+        version = [string]$versionManifest.version
+        released = [string]$versionManifest.released
+        notes = [string]$versionManifest.notes
+        code = [ordered]@{
+            url = "$releaseBaseUrl/code-update.zip"
+            sha256 = $codeHash
+        }
+        full = [ordered]@{
+            url = "$releaseBaseUrl/superagentv2-full.zip"
+            sha256 = $fullHash
+        }
+    }
+    $json = $outManifest | ConvertTo-Json -Depth 10
+    [System.IO.File]::WriteAllText((Join-Path $root "version.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
+    $configVersionDir = Join-Path $root "config"
+    if (Test-Path $configVersionDir) {
+        [System.IO.File]::WriteAllText((Join-Path $configVersionDir "version.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
+    }
     [System.IO.File]::WriteAllText((Join-Path $release "version.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
-    Copy-Item (Join-Path $root $versionSource) (Join-Path $dist "version.json") -Force
+    Copy-Item (Join-Path $root "version.json") (Join-Path $dist "version.json") -Force
 }
 
 Write-Host "`n������������������������������������������������������������" -ForegroundColor Green

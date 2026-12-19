@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.5",
-    "released":  "2025-01-10",
-    "notes":  "v2.4.5 - Bug fixes: Fixed bulk withdrawal approval logic for consecutive 'can Withdraw?' questions. Screenshot alerts no longer break bulk approvals. UI files now properly update across all PCs.",
+    "version":  "2.5.6",
+    "released":  "2026-12-19",
+    "notes":  "v2.5.6 - No-Remark Tickets Tracking + Full-Update Fix. NEW: WD Agent tracks approved/rejected tickets with an empty remark and lists them on the WD overview; tickets can be marked as handled and stay hidden after restarts. FIX: Full update now exits the supervisor cleanly so SuperAgent.exe can be replaced (new exe; compatible with older installs).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/code-update.zip",
-                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/code-update.zip",
+                 "sha256":  "235ACABE1FFDAD8ECD4F7F2A098BFA341777C32E9934F8B0A9BF0BC91AED7331"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.5/superagentv2-full.zip",
-                 "sha256":  "2D2BA846CA6B20D5DEAFBA3A0FE0EF6194835BE1530DDF41FFB24AB56313CE91"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/superagentv2-full.zip",
+                 "sha256":  "DEBA963F24D477CC429627C892CF44D012FEB93BF75E01AD38BD341260CC9CBC"
              }
 }

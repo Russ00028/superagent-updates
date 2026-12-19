@@ -1,13 +1,13 @@
 {
-    "version":  "2.5.5",
+    "version":  "2.5.6",
     "released":  "2026-12-19",
-    "notes":  "v2.5.5 - Dev1 IB logging + Dual-format bulk import. NEW: Device 2-6 now log which interbank script is being used (BCABank.py when Dev1 IB is enabled). NEW: Bulk import now supports simple 4-line format (Ticket/Name/Account/Amount) that auto-detects bank from ticket ID, while keeping the existing 9-column tab-separated format working. Both formats work simultaneously with auto-detection.",
+    "notes":  "v2.5.6 - No-Remark Tickets Tracking + Full-Update Fix. NEW: WD Agent tracks approved/rejected tickets with an empty remark and lists them on the WD overview; tickets can be marked as handled and stay hidden after restarts. FIX: Full update now exits the supervisor cleanly so SuperAgent.exe can be replaced (new exe; compatible with older installs).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/code-update.zip",
-                 "sha256":  "C07E211EFD75DCB34E8135B1D6E51CFA0A6BE377FF87FB4EC7E4C21077334DF6"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/code-update.zip",
+                 "sha256":  "235ACABE1FFDAD8ECD4F7F2A098BFA341777C32E9934F8B0A9BF0BC91AED7331"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.5/superagentv2-full.zip",
-                 "sha256":  "1E80F1FBADE118318A68A78A3028F11B1B13EAD199C2A00CE10502F9B891D6E8"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.6/superagentv2-full.zip",
+                 "sha256":  "DEBA963F24D477CC429627C892CF44D012FEB93BF75E01AD38BD341260CC9CBC"
              }
 }

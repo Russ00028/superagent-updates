@@ -25,6 +25,8 @@ import importlib.util
 import traceback
 
 RESTART_CODE = 3          # exit code the app uses to ask for a restart
+FULL_UPDATE_CODE = 4      # exit code for full update - supervisor must exit so .exe can be replaced
+SUPERVISOR_PROTOCOL = "2"  # passed to child; lets new Mpobot use FULL_UPDATE_CODE only on new exes
 MIN_HEALTHY_SECS = 30     # a run shorter than this counts as a "fast crash"
 MAX_FAST_CRASHES = 8      # give up after this many fast crashes in a row
 
@@ -137,7 +139,9 @@ def run_supervisor():
         started = time.monotonic()
         print(f"[LAUNCHER] Starting app (run #{run_no})...", flush=True)
         try:
-            proc = subprocess.Popen(_child_cmd(), cwd=os.getcwd())
+            child_env = os.environ.copy()
+            child_env["SUPERVISOR_PROTOCOL"] = SUPERVISOR_PROTOCOL
+            proc = subprocess.Popen(_child_cmd(), cwd=os.getcwd(), env=child_env)
         except Exception as e:
             print(f"[LAUNCHER] Could not start the app: {e}", flush=True)
             time.sleep(5)
@@ -155,6 +159,10 @@ def run_supervisor():
 
         if code == 0:
             print("[LAUNCHER] App exited normally - stopping.", flush=True)
+            return
+
+        if code == FULL_UPDATE_CODE:
+            print("[LAUNCHER] Full update pending - supervisor exiting so .exe can be replaced...", flush=True)
             return
 
         if code == RESTART_CODE:

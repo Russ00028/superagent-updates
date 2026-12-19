@@ -2497,23 +2497,21 @@ class AutoWDServer:
                 return jsonify({'success': False, 'error': str(e)}), 500
 
         @app.route('/api/wd-agent/update-remark', methods=['POST', 'OPTIONS'])
+        @app.route('/api/wd-agent/mark-handled', methods=['POST', 'OPTIONS'])
         def api_update_no_remark():
-            """Update remark for a ticket and remove from no-remark tracking"""
+            """Mark a no-remark ticket as handled (persisted so it stays hidden)"""
             if request.method == 'OPTIONS': return '', 204
             try:
                 if not WD_AGENT_AVAILABLE:
                     return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
                 data = request.get_json(force=True, silent=True) or {}
                 ticket_id = str(data.get('ticket_id', '')).strip()
-                remark = str(data.get('remark', '')).strip()
+                note = str(data.get('remark', '') or data.get('note', '')).strip()
                 if not ticket_id:
                     return jsonify({'success': False, 'error': 'ticket_id required'}), 400
-                if not remark:
-                    return jsonify({'success': False, 'error': 'remark required'}), 400
-                # Remove from tracking
-                removed = wd_agent.remove_no_remark_ticket(ticket_id)
-                if removed:
-                    return jsonify({'success': True, 'message': 'Remark updated and ticket removed from tracking'})
+                handled = wd_agent.mark_no_remark_ticket_handled(ticket_id, note)
+                if handled:
+                    return jsonify({'success': True, 'message': 'Ticket marked as handled'})
                 else:
                     return jsonify({'success': False, 'error': 'Ticket not found in no-remark tracking'}), 404
             except Exception as e:
@@ -2986,7 +2984,10 @@ class AutoWDServer:
                 if kind == 'full':
                     updater.apply_full_update(info['staging'], log_fn=_update_log)
                     updater.record_installed_version(check.get('manifest', {}))
-                    threading.Timer(2.0, lambda: os._exit(0)).start()
+                    # Exit codes: new supervisor listens for 4, old supervisors treat anything
+                    # other than 0/3 as a crash, so old installs must keep exiting with 0.
+                    full_exit_code = 4 if os.environ.get('SUPERVISOR_PROTOCOL') == '2' else 0
+                    threading.Timer(2.0, lambda c=full_exit_code: os._exit(c)).start()
                     return jsonify({
                         'success': True, 'result': check,
                         'message': 'Restarting now to finish the full update…',

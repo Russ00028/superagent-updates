@@ -5187,7 +5187,7 @@ function updateNoRemarkUI() {
           <td style="font-size:var(--text-xs);color:var(--text-tertiary)">${escHtml(t.detected_at || '')}</td>
           <td>
             <button class="btn btn-sm btn-primary" onclick="showRemarkModal('${escHtml(t.ticket_id || '')}', '${escHtml(t.username || '')}')">
-              <i class="fas fa-edit"></i> Add Remark
+              <i class="fas fa-check"></i> Mark Handled
             </button>
           </td>
         </tr>`;
@@ -5248,12 +5248,7 @@ function closeRemarkModal() {
 async function saveRemark() {
   const ticketId = window._currentRemarkTicketId;
   const remarkInput = document.getElementById('remark-input');
-  const remark = remarkInput ? remarkInput.value.trim() : '';
-  
-  if (!remark) {
-    toast('⚠️ Please enter a remark', 'warning');
-    return;
-  }
+  const note = remarkInput ? remarkInput.value.trim() : '';
   
   if (!ticketId) {
     toast('❌ Ticket ID not found', 'error');
@@ -5261,19 +5256,19 @@ async function saveRemark() {
   }
   
   try {
-    const res = await fetch(API + '/api/wd-agent/update-remark', {
+    const res = await fetch(API + '/api/wd-agent/mark-handled', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticket_id: ticketId, remark })
+      body: JSON.stringify({ ticket_id: ticketId, note })
     });
     
     const j = await res.json();
     if (j.success) {
-      toast('✅ Remark saved and ticket removed from tracking', 'success');
+      toast('✅ Ticket marked as handled', 'success');
       closeRemarkModal();
       await loadNoRemarkTickets();
     } else {
-      toast('❌ ' + (j.error || 'Failed to save remark'), 'error');
+      toast('❌ ' + (j.error || 'Failed to mark ticket as handled'), 'error');
     }
   } catch (e) {
     toast('❌ ' + e.message, 'error');
