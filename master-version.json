@@ -1,13 +1,13 @@
 {
-    "version":  "2.5.3",
+    "version":  "2.5.8",
     "released":  "2026-12-21",
-    "notes":  "v2.5.3 - Master dashboard shows node versions; includes SSO/screenshot-viewer fixes and update-flow reliability. Pairs with node v2.6.3.",
+    "notes":  "v2.5.8 - Master dashboard shows node versions; includes SSO/screenshot-viewer fixes and update-flow reliability. Pairs with node v2.6.3.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.3/MPOMasterv2-code.zip",
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.8/MPOMasterv2-code.zip",
                  "sha256":  "291221B637ED7133E169EEA0BD9CE1C5EC8D18CA218D992538DFF88E4F0EAFC1"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.3/MPOMasterv2-full.zip",
-                 "sha256":  "BF4119D06D512A44D743C24C61E483E5058AA624D64DA8A1BF7ED2F64D31A791"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.8/MPOMasterv2-full.zip",
+                 "sha256":  "7798FCAB5DFEB28400775AA3D90C252B41A1B545F4CE9410E70D366352E3ED73"
              }
 }
