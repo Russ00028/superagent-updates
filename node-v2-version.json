@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.4",
-    "released":  "2026-12-04",
-    "notes":  "v2.4.4 - Checker: DANA checked through the interbank flow now selects the bank with 3x TAB + ENTER. Full package rebuilt with the latest HTML/UI files included.",
+    "version":  "2.6.3",
+    "released":  "2026-12-20",
+    "notes":  "v2.6.3 - WD agent: fail-closed screenshot gate (missing/stale SS record no longer auto-approves), require VALID SS for flagged tickets, and queue SS check before Teams send to avoid race.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/code-update.zip",
-                 "sha256":  "AEAEFF9A0694A62BFE9C6B4CB1640A289DCC4D61CBC5FC872064549FE54E08A0"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/code-update.zip",
+                 "sha256":  "F1A9C0B5AF8920BD428999A30A6F8FA8A8413A61627DB5FB666D25305FAF50D9"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.4/superagentv2-full.zip",
-                 "sha256":  "DB2F16872876D181206C6C67A72F4C1689FBD97C621BCA3FE3AEF6A87A3F9F84"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/superagentv2-full.zip",
+                 "sha256":  "5FF463AD8421E501DBEFB0933CDE1FF2B715319F07A29765D84DCB1134B5CD88"
              }
 }

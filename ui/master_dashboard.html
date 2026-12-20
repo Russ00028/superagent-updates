@@ -352,7 +352,8 @@ function nodeMatch(n){const q=((document.getElementById('node-q')||{}).value||''
 function nodeCard(n){
   const online=!!n.online,paused=!!n.paused,wd=n.wd_agent||{},wdRun=wd.running||wd.is_running||wd.status==='running',busy=Number(n.processing_now||0)>0||Number(n.active_tasks||0)>0;
   const au=(n.active_users||[]).map(String),id=attr(n.node_id),name=nodeAlias(n),tags=[];
-  if(n.module)tags.push(`<span class="tag">${esc(n.module)} ${esc(n.module_version||n.version||'')}</span>`);
+  const ver=n.module_version||n.version||'';
+  if(n.module||ver)tags.push(`<span class="tag">${esc(n.module||'SuperAgent')}${ver?' v'+esc(ver):''}</span>`);
   if(paused)tags.push('<span class="tag warn">Queue paused</span>');
   if(busy)tags.push('<span class="tag warn">Bot working</span>');else if(n.is_monitoring)tags.push('<span class="tag warn">Monitoring</span>');
   tags.push(n.wd_available?`<span class="tag ${wdRun?'ok':''}">WD ${wdRun?'running':'idle'}</span>`:'<span class="tag bad">WD n/a</span>');
