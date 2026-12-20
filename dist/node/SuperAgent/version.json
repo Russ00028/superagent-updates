@@ -1,13 +1,13 @@
 {
-    "version":  "2.5.0",
-    "released":  "2026-12-05",
-    "notes":  "v2.5.0 - LOOSE-CODE EDITION: Revolutionary 24/7 Operation Model. All .py files now LOOSE and editable next to exe. No rebuilds needed for code updates! Just edit and restart. Supervisor+Child process architecture with auto-restart, crash detection, and graceful shutdown. Smaller exe (~50-100MB vs 200MB). Instant code-to-test cycle (5 sec vs 10 min). Perfect for 24/7 production environments.",
+    "version":  "2.6.4",
+    "released":  "2026-12-21",
+    "notes":  "v2.6.4 - WD agent: strict single-word name match (no partial/extra-letter match for one-word names).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/code-update.zip",
-                 "sha256":  "9921e865e123975acd4f8dda01d4177a677c0074c7b0a78961e0f20111f242db"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.4/code-update.zip",
+                 "sha256":  "4A1CB368AD644572512769C0F835957209680A81578A7C3D949D2556DF7AA7D0"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/superagentv2-full.zip",
-                 "sha256":  "d3607b62be6408a7da5b6b970fcf7d1579bcedd3bbefe2dc705a489b5a5f1f58"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.4/superagentv2-full.zip",
+                 "sha256":  "43F0AC0B7AE3305002009E7177D2FCABDB8291B363A83CB24EE5C4D7CB799F6F"
              }
 }

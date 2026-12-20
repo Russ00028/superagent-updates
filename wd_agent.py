@@ -871,6 +871,9 @@ _ADDRESSING_WORDS = {"sir", "maam", "ma'am", "mam", "madam", "boss", "bos", "bro
 _NON_USERNAME_PREFIXES = {"i", "you", "he", "she", "we", "they", "it", "this", "that", "who", "what", "which"}
 
 SCREENSHOT_ERROR_MAX_RETRIES = 2
+# STRICT: when either name is a SINGLE word (e.g. "SUPRIYADI"), it must match 100% (same letters, case/punctuation ignored).
+# No missing/extra letter forgiven and no extra words allowed -> otherwise NO MATCH. Multi-word names keep the normal smart matching.
+SINGLE_NAME_EXACT_MATCH = True
 NAME_MATCH_THRESHOLD = 0.72  # fuzzy-match ratio (0-1) below which an extracted
                               # bank-account name is treated as NOT matching the
                               # withdrawal's registered holder name -> downgraded
@@ -1950,6 +1953,9 @@ def name_matches(extracted_name: str, bank_holder_name: str, threshold: float = 
         return False
     if "".join(ew) == "".join(bw):                    # s.arman == s arman == sarman
         return True
+    # Single-word name on either side: only an exact match (handled just above) counts.
+    if SINGLE_NAME_EXACT_MATCH and (len(ew) == 1 or len(bw) == 1) and not ("*" in extracted_name or is_masked_name(extracted_name)):
+        return False
     short, long_ = (ew, bw) if len(ew) <= len(bw) else (bw, ew)
     if _words_in_order(short, long_):
         return True
