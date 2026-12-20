@@ -3214,13 +3214,20 @@ class AutoWDServer:
                     name in ('wd_agent.py', 'updater.py', 'auth.py', 'remote_config.py')
                     for name in applied
                 )
+                should_restart = (getattr(sys, 'frozen', False)
+                                  and os.environ.get('SUPERVISOR_PROTOCOL') == '2')
+                if should_restart:
+                    threading.Timer(2.0, lambda: os._exit(3)).start()
                 return jsonify({
                     'success': True,
                     'result': check,
                     'applied': applied,
                     'reload_messages': reload_msgs,
                     'restart_recommended': restart_recommended,
-                    'message': 'Update installed. Restart the app if you updated wd_agent.py or updater.py.',
+                    'restarting': should_restart,
+                    'message': ('Update installed. Restarting now to load the new code…'
+                                if should_restart else
+                                'Update installed. Restart the app if you updated wd_agent.py or updater.py.'),
                 })
             except Exception as e:
                 self.log_message(f"❌ Update failed: {e}", "error")

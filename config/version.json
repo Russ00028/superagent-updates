@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.0",
+    "version":  "2.6.1",
     "released":  "2026-12-20",
-    "notes":  "v2.6.0 - Hybrid Flow Config + Master SSO. NEW: Markisa, QQDewa and Macan scrape table/column settings saved per flow; shared bank loader with DNMbank fix; DANA 3-tab interbank transfer selection; Device1 interbank fee for flagged BCA devices; Master one-click Node sign-in (SSO), cross-Node screenshot browser/search, and Open Node; safer updater downloads with 404/full-package checks and restart-exe selection. FIX: Unicode console logging and bank class load errors.",
+    "notes":  "v2.6.1 - One-click code update restarts. FIX: Update Now restarts the Node automatically under launcher after code update so new code/capabilities load immediately (prevents stale \"Node needs an update\" after install). Master dashboard node action layout tweak included.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.0/code-update.zip",
-                 "sha256":  "A1EC0878E48BDF06B2E6294AFC4B6C55D024A35F8AE7A849D8C8797E40A0E093"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.1/code-update.zip",
+                 "sha256":  "7CB0CF35AF0E5FF0FF1C4F540291C43EF0B347567E748642A5897D64B252C592"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.0/superagentv2-full.zip",
-                 "sha256":  "BB0D7FCEE84586C4113E51B041ADD33BD72FD5C7DD6FE6779C38D6BE09A699C8"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.1/superagentv2-full.zip",
+                 "sha256":  "65413462719E1B32B71F0B72F45D5906A3BEAAC3E1D7436237B45493B7E98EE0"
              }
 }

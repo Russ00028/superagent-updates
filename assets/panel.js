@@ -3183,6 +3183,22 @@ async function updUpdateNow() {
     if (!j2.success) throw new Error(j2.error || 'Update failed');
     const lines = ['✅ ' + (j2.message || 'Update installed.')];
     if (j2.applied && j2.applied.length) lines.push('\nUpdated files:\n  ' + j2.applied.join('\n  '));
+    if (j2.restarting) {
+      lines.push('\n♻️ Restarting… the page will reconnect automatically.');
+      updShowResult(lines.join('\n'), 'var(--info)');
+      if (msg) msg.textContent = 'Restarting…';
+      toast('✅ Update installed — restarting', 'success');
+      let tries = 0;
+      const poll = setInterval(async () => {
+        tries += 1;
+        try {
+          const rr = await fetch(API + '/api/update/status');
+          if (rr.ok) { clearInterval(poll); location.reload(); return; }
+        } catch (e) { /* still restarting */ }
+        if (tries > 72) clearInterval(poll);
+      }, 2500);
+      return;
+    }
     if (j2.restart_recommended) lines.push('\n⚠️ Restart the app (or press Restart) to finish applying the changes.');
     updShowResult(lines.join('\n'), 'var(--success)');
     if (msg) msg.textContent = 'Done';
