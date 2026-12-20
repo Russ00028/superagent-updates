@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.1",
+    "version":  "2.6.3",
     "released":  "2026-12-20",
-    "notes":  "v2.6.1 - One-click code update restarts. FIX: Update Now restarts the Node automatically under launcher after code update so new code/capabilities load immediately (prevents stale \"Node needs an update\" after install). Master dashboard node action layout tweak included.",
+    "notes":  "v2.6.3 - WD agent: fail-closed screenshot gate (missing/stale SS record no longer auto-approves), require VALID SS for flagged tickets, and queue SS check before Teams send to avoid race.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.1/code-update.zip",
-                 "sha256":  "7CB0CF35AF0E5FF0FF1C4F540291C43EF0B347567E748642A5897D64B252C592"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/code-update.zip",
+                 "sha256":  "F1A9C0B5AF8920BD428999A30A6F8FA8A8413A61627DB5FB666D25305FAF50D9"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.1/superagentv2-full.zip",
-                 "sha256":  "65413462719E1B32B71F0B72F45D5906A3BEAAC3E1D7436237B45493B7E98EE0"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/superagentv2-full.zip",
+                 "sha256":  "5FF463AD8421E501DBEFB0933CDE1FF2B715319F07A29765D84DCB1134B5CD88"
              }
 }

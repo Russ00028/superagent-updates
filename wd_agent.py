@@ -1712,8 +1712,10 @@ def _maintenance_worker(stop_event: threading.Event):
             if dropped_s:
                 save_tickets()
                 logger.info(f"🧹 [Maintenance] Trimmed sent_tickets: -{dropped_s}")
+            with state_lock:
+                _still_pending = set(pending_approvals.keys())   # never trim the SS result of a ticket still waiting
             with screenshot_lock:
-                resolved_ids = [tid for tid, info in pending_screenshot_checks.items() if info.get("remark_filled")]
+                resolved_ids = [tid for tid, info in pending_screenshot_checks.items() if info.get("remark_filled") and tid not in _still_pending]
                 dropped_ss = 0
                 if len(resolved_ids) > MAX_RESOLVED_SCREENSHOT_CHECKS:
                     resolved_ids.sort(key=lambda t: pending_screenshot_checks[t].get("created_at", ""))
@@ -3242,12 +3244,29 @@ def _try_dual_gate_approve(ticket_id: str) -> bool:
         return False
 
     ss_result = _get_screenshot_result(ticket_id); is_ss_needed = _is_screenshot_needed(ticket_id)
+    # FAIL-CLOSED: the ticket's own tags say a screenshot check is REQUIRED, but its check record is gone
+    # (trimmed / lost file). Missing record used to read as "NOT_NEEDED" and let INVALID tickets through.
+    if _needs_ss_check(tags) and not is_ss_needed:
+        logger.warning(f"  ⛔ [DualGate] {ticket_id} ({username}) requires a screenshot check but its record is missing - BLOCKED, re-running the check.")
+        try:
+            _enqueue_ss_check({"ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username,
+                "bank_holder_name": info.get("bank_holder_name", ""), "tags": tags, "bank_str": bank_str, "amount": amount,
+                "account_number": info.get("account_number", ""), "website_name": info.get("website_name", ""),
+                "gc_name": gc_name}, _split_ticket(ticket_id)[0])
+        except Exception as _e:
+            logger.error(f"  [DualGate] could not re-queue screenshot check for {ticket_id}: {_e}")
+        return False
     if is_ss_needed:
         if ss_result == "":
             return False
         if ss_result != "VALID":
             logger.info(f"  ⏸️ Dual-gate: {ticket_id} ({username}) reply=✅ screenshot={ss_result} → kept in pending for manual review")
             return False
+
+    # STRICT: FIRST WITHDRAWAL / OPTIONAL BANK / OBSCURE NOTE / NOTE HOLD must have screenshot status exactly VALID.
+    if _needs_ss_check(tags) and _get_screenshot_result(ticket_id) != "VALID":
+        logger.info(f"  ⛔ [DualGate] {ticket_id} ({username}) screenshot status is not VALID - BLOCKED.")
+        return False
 
     if _is_note_ticket(tags):
         if not _note_auto_mode(ticket_id):
@@ -6322,9 +6341,10 @@ def scraper_worker(site_id, website_page, stop_event):
                         logger.info(f"[Scraper/{site_id}] ⏸️ HOLD GATE: {ticket['username']} ({ticket['ticket_id']}) notes match a HOLD/OBSCURE word - auto-approve skipped, mode={'AUTO' if _note_auto_mode(ticket['ticket_id']) else 'MANUAL'}")
                         if tcfg.get("auto_send_enabled", True):
                             with state_lock: queued_tickets_global.add(ticket["ticket_id"])
-                            send_queue.put(ticket)
                         if _needs_ss_check(ticket.get("tags", [])):
-                            _enqueue_ss_check(ticket, site_for_ticket)
+                            _enqueue_ss_check(ticket, site_for_ticket)   # record FIRST, so a fast Teams reply can't beat it
+                        if tcfg.get("auto_send_enabled", True):
+                            send_queue.put(ticket)
                     elif is_paused_repeat:
                         # Repeat auto-approve is PAUSED for this site — skip entirely.
                         # Does NOT fall back to Teams. Ticket stays unprocessed and
@@ -6352,9 +6372,10 @@ def scraper_worker(site_id, website_page, stop_event):
                             # NEW / OPT / ALWAYS SEND / OBSCURE / HOLD -> Teams + checker, wait for reply
                             if tcfg.get("auto_send_enabled", True):
                                 with state_lock: queued_tickets_global.add(ticket["ticket_id"])
-                                send_queue.put(ticket)
                             if _needs_ss_check(ticket.get("tags", [])):   # includes OBSCURE
-                                _enqueue_ss_check(ticket, site_for_ticket)
+                                _enqueue_ss_check(ticket, site_for_ticket)   # record FIRST, so a fast Teams reply can't beat it
+                            if tcfg.get("auto_send_enabled", True):
+                                send_queue.put(ticket)
                     elif action == "auto_approve":
                         if tcfg.get("auto_approve_enabled", True):
                             _src_ok, _src_why = _mystic_source_precheck(ticket["ticket_id"], ticket["bank_str"], cfg=tcfg)
