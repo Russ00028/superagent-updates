@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import html
 import json
 import os
 import socket
@@ -27,6 +28,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -40,10 +42,10 @@ try:
 except Exception:
     pass
 
-from flask import Flask, Response, g, jsonify, request, send_file
+from flask import Flask, Response, g, jsonify, redirect, request, send_file
 
 APP_NAME = 'MPOPLAY MASTER'
-APP_VERSION = '2.4.0'
+APP_VERSION = '2.5.0'
 DEFAULT_PORT = 9091
 
 CONFIG_FILE = os.path.join('config', 'master_config.json')
@@ -774,6 +776,231 @@ def dashboard():
         return (f'<h2 style="font-family:sans-serif">{DASHBOARD_FILE} is missing</h2>'
                 f'<p style="font-family:sans-serif">Put it next to MasterDashboard.py / exe.</p>'), 500
     return send_file(DASHBOARD_PATH)
+
+
+# ── Open a Node already signed in (no second login) ─────────────────────────────
+def _node_allowed(node: dict) -> bool:
+    user = getattr(g, 'user', None) or {}
+    allowed = user.get('nodes') or ['*']
+    return (user.get('role') == 'admin' or '*' in allowed
+            or str(node.get('node_id') or '') in [str(n) for n in allowed])
+
+
+def _go_node_notice(title: str, detail: str, base: str = '') -> Response:
+    link = ''
+    if base:
+        link = (f'<p><a href="{html.escape(base)}" target="_blank" rel="noopener">'
+                'Open the Node directly</a></p>')
+    page = ('<!doctype html><html><head><meta charset="utf-8">'
+            f'<title>{html.escape(title)}</title></head>'
+            '<body style="font-family:system-ui,Segoe UI,sans-serif;max-width:640px;'
+            'margin:48px auto;padding:0 18px;line-height:1.55;color:#1f2937">'
+            f'<h2>{html.escape(title)}</h2><p>{html.escape(detail)}</p>{link}</body></html>')
+    return Response(page, mimetype='text/html')
+
+
+@app.route('/go/node/<path:node_id>')
+def go_node(node_id):
+    node = _find_node(_load_nodes(), node_id=node_id)
+    base = _normalize_url(node.get('url')) if node else ''
+    if not node or not base:
+        return Response('Node not found or has no URL.', 404)
+    if not _node_allowed(node):
+        return Response('This account is not assigned to that Node.', 403)
+    user = getattr(g, 'user', None) or {}
+    ticket = auth.make_sso_ticket(str(user.get('username') or ''))
+    if not ticket:
+        return Response('Cannot sign you in on the Node: the Master has no sync token.', 500)
+    cfg = load_config()
+    token = str(cfg.get('sync_token') or '')
+    timeout = max(1.5, min(3.0, float(cfg.get('request_timeout_sec') or 4)))
+    try:
+        info = _http_json(base + '/api/node/info', timeout=timeout)
+    except Exception as e:
+        return _go_node_notice('Node is not reachable',
+                               f'{base} did not answer ({e}). Check that the Node is running '
+                               'and its URL is correct.', base)
+    caps = [str(c) for c in (info.get('capabilities') or [])] if isinstance(info, dict) else []
+    if not isinstance(info, dict) or info.get('_http_status') or 'sso' not in caps:
+        return _go_node_notice('Node needs an update',
+                               'This Node is running an older build without one-click Master '
+                               'sign-in. Update the Node, then open it from the Master again.', base)
+    try:
+        st = _http_json(base + '/api/sync/status', token=token, timeout=timeout)
+    except Exception as e:
+        return _go_node_notice('Node is not reachable',
+                               f'{base} did not answer ({e}).', base)
+    if not isinstance(st, dict) or st.get('_http_status'):
+        if isinstance(st, dict) and st.get('_http_status') == 403:
+            return _go_node_notice('Sync token mismatch',
+                                   "This Node's sync_token does not match the Master's. Put the "
+                                   'same token in node_config.json on the Node and try again.', base)
+        return _go_node_notice('Cannot check Node sign-in',
+                               'The Node did not accept the single sign-on check. Make sure the '
+                               'Node is updated and reachable.', base)
+    nxt = request.args.get('next', '/') or '/'
+    if not nxt.startswith('/') or nxt.startswith('//'):
+        nxt = '/'
+    auth.log_action(f'Opened Node {_node_display_name(node)} from the Master',
+                    target_node=str(node.get('node_id') or ''))
+    return redirect(f"{base}/sso?t={urllib.parse.quote(ticket)}&next={urllib.parse.quote(nxt)}")
+
+
+# ── Screenshot viewer: search every Node, show the images here ─────────────────
+# A Node serves screenshots from its main flow and from each flow blueprint.
+_SS_FLOWS = ('', '/markisa', '/qqdewa', '/macan')
+_SS_MAX_BYTES = 15 * 1024 * 1024
+
+
+def _ss_nodes(node_filter: str = ''):
+    out = []
+    for n in _load_nodes():
+        if not _normalize_url(n.get('url')) or not _node_allowed(n):
+            continue
+        if node_filter and str(n.get('node_id') or '') != node_filter:
+            continue
+        out.append(n)
+    return out
+
+
+@app.route('/api/master/screenshots/list')
+def master_screenshots_list():
+    """Folder browser: every Node's screenshot folders in one list."""
+    cfg = load_config()
+    token = cfg.get('sync_token', '')
+    timeout = max(8, int(cfg.get('request_timeout_sec') or 4) * 2)
+    nodes = _ss_nodes(str(request.args.get('node') or ''))
+    jobs = [(n, flow) for n in nodes for flow in _SS_FLOWS]
+    folders, node_status = [], {}
+
+    def work(n, flow):
+        try:
+            res = _http_json(_normalize_url(n.get('url')) + flow + '/api/screenshots/list',
+                             token=token, timeout=timeout)
+        except Exception:
+            res = {'success': False, 'error': 'offline', '_http_status': 0}
+        return n, flow, res
+
+    if jobs:
+        with ThreadPoolExecutor(max_workers=min(16, len(jobs))) as pool:
+            for fut in as_completed([pool.submit(work, n, f) for n, f in jobs]):
+                try:
+                    n, flow, res = fut.result()
+                except Exception:
+                    continue
+                nid = str(n.get('node_id') or '')
+                st = node_status.setdefault(nid, {'node_id': nid, 'name': _node_display_name(n),
+                                                  'ok': False, 'error': ''})
+                # a Node answers with a plain list of {site, images, count}
+                items = res if isinstance(res, list) else None
+                if items is None:
+                    if flow == '' and not st['ok']:
+                        st['error'] = str(res.get('error') or res.get('_http_status') or '')[:120] if isinstance(res, dict) else ''
+                    continue
+                st['ok'] = True
+                for it in items:
+                    imgs = []
+                    for im in (it.get('images') or [])[:100]:
+                        url = str(im.get('url') or '')
+                        if not url.startswith('/api/screenshots'):
+                            continue
+                        imgs.append({'name': im.get('name', ''), 'size': im.get('size', 0),
+                                     'modified': im.get('modified') or 0,
+                                     'src': '/api/master/screenshots/image?node=' + urllib.parse.quote(nid)
+                                            + '&p=' + urllib.parse.quote(flow + url, safe='')})
+                    if imgs:
+                        folders.append({'node_id': nid, 'node': _node_display_name(n),
+                                        'flow': flow.strip('/') or 'main', 'site': it.get('site', ''),
+                                        'count': it.get('count', len(imgs)), 'images': imgs})
+    folders.sort(key=lambda f: (f['node'], f['flow'], f['site']))
+    return jsonify({'success': True, 'folders': folders, 'nodes': list(node_status.values())})
+
+
+@app.route('/api/master/screenshots/search')
+def master_screenshots_search():
+    q = (request.args.get('q') or '').strip()
+    if len(q) < 3:
+        return jsonify({'success': False, 'error': 'Type at least 3 characters'}), 400
+    cfg = load_config()
+    token = cfg.get('sync_token', '')
+    timeout = max(6, int(cfg.get('request_timeout_sec') or 4) * 2)
+    nodes = _ss_nodes(str(request.args.get('node') or ''))
+    jobs = [(n, flow) for n in nodes for flow in _SS_FLOWS]
+    results, node_status = [], {}
+
+    def work(n, flow):
+        base = _normalize_url(n.get('url'))
+        try:
+            res = _http_json(f"{base}{flow}/api/screenshots/search?q={urllib.parse.quote(q)}",
+                             token=token, timeout=timeout)
+        except Exception as e:
+            res = {'success': False, 'error': 'offline' if flow == '' else '', '_http_status': 0}
+        return n, flow, res
+
+    if jobs:
+        with ThreadPoolExecutor(max_workers=min(16, len(jobs))) as pool:
+            futures = [pool.submit(work, n, f) for n, f in jobs]
+            for fut in as_completed(futures):
+                try:
+                    n, flow, res = fut.result()
+                except Exception as e:
+                    continue
+                nid = str(n.get('node_id') or '')
+                st = node_status.setdefault(nid, {'node_id': nid, 'name': _node_display_name(n),
+                                                  'ok': False, 'count': 0, 'error': ''})
+                if res.get('success') and isinstance(res.get('results'), list):
+                    st['ok'] = True
+                    for r in res['results']:
+                        url = str(r.get('url') or '')
+                        if not url.startswith('/api/screenshots'):
+                            continue
+                        st['count'] += 1
+                        results.append({
+                            'node_id': nid, 'node': _node_display_name(n),
+                            'flow': flow.strip('/') or 'main',
+                            'name': r.get('name', ''), 'folder': r.get('folder_label') or r.get('folder') or '',
+                            'size': r.get('size', 0), 'mtime': r.get('mtime') or 0,
+                            'src': '/api/master/screenshots/image?node=' + urllib.parse.quote(nid)
+                                   + '&p=' + urllib.parse.quote(flow + url, safe=''),
+                        })
+                elif flow == '' and not st['ok']:
+                    st['error'] = str(res.get('error') or res.get('_http_status') or '')[:120]
+    results.sort(key=lambda r: (r['mtime'] or 0, r['name']), reverse=True)
+    auth.log_action(f'Screenshot search "{q[:40]}" across {len(nodes)} node(s): {len(results)} found')
+    return jsonify({'success': True, 'query': q, 'count': len(results),
+                    'results': results[:300], 'truncated': len(results) > 300,
+                    'nodes': list(node_status.values())})
+
+
+@app.route('/api/master/screenshots/image')
+def master_screenshots_image():
+    nid = str(request.args.get('node') or '')
+    path = urllib.parse.unquote(str(request.args.get('p') or ''))
+    node = _find_node(_load_nodes(), node_id=nid)
+    parts = (path + '/' + urllib.parse.unquote(path)).replace('\\', '/').split('/')
+    ok_prefix = any(path.startswith(f + '/api/screenshots/') or path.startswith(f + '/api/screenshots_thumb/')
+                    for f in _SS_FLOWS)
+    if (not node or not _node_allowed(node) or not ok_prefix or '..' in parts
+            or '://' in path or not path.startswith('/')):
+        return Response('Not allowed', 403)
+    req = urllib.request.Request(_normalize_url(node.get('url')) + urllib.parse.quote(path, safe="/%:@"),
+                                 headers={'X-Master-Token': load_config().get('sync_token', ''),
+                                          'User-Agent': f'MpoplayMaster/{APP_VERSION}'})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = resp.read(_SS_MAX_BYTES + 1)
+            if len(data) > _SS_MAX_BYTES:
+                return Response('Image too large', 413)
+            ctype = resp.headers.get('Content-Type', 'image/png')
+            if not ctype.lower().startswith('image/'):
+                return Response('Not an image', 415)
+    except urllib.error.HTTPError as e:
+        return Response('Screenshot not found on the Node' if e.code == 404 else 'Node error', e.code)
+    except Exception as e:
+        return Response(f'Node unreachable: {e}', 502)
+    out = Response(data, mimetype=ctype)
+    out.headers['Cache-Control'] = 'private, max-age=3600'
+    return out
 
 
 @app.route('/api/master/overview')

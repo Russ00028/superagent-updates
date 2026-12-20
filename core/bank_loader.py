@@ -31,11 +31,17 @@ class BankModuleLoader:
     
     def _log(self, msg: str) -> None:
         """Log message to console.
-        
+
         Args:
             msg: Message to log
         """
-        print(f"[BankLoader] {msg}", flush=True)
+        try:
+            print(f"[BankLoader] {msg}", flush=True)
+        except UnicodeEncodeError:
+            # Windows consoles often default to cp1252 and cannot render emoji.
+            enc = getattr(sys.stdout, "encoding", None) or "ascii"
+            safe = msg.encode(enc, errors="replace").decode(enc, errors="replace")
+            print(f"[BankLoader] {safe}", flush=True)
     
     def _load_fresh(self, class_name: str, filepath: str):
         """Load module from file.

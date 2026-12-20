@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEPUHPLAY AUTO WD — Web Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/sepuh/sepuh.png?v=2">
+<link rel="stylesheet" href="assets/panel.css?v=1">
+<style>
+.sepuh-maint{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(85% 85% at 50% 18%,rgba(239,68,68,.20),transparent 62%),rgba(4,6,14,.95);backdrop-filter:blur(10px);overflow-y:auto}
+.sepuh-maint-card{width:100%;max-width:640px;background:var(--bg-elevated,#14161f);border:1px solid var(--border-secondary,rgba(255,255,255,.12));border-radius:24px;padding:40px 34px;text-align:center;box-shadow:0 40px 90px -30px rgba(0,0,0,.9)}
+.sepuh-maint-logo{width:136px;height:136px;object-fit:contain;margin:0 auto 18px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55))}
+.sepuh-maint-flag{display:inline-flex;align-items:center;gap:9px;padding:7px 16px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#ffb4b4;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45)}
+.sepuh-maint-flag::before{content:"";width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.18);animation:sepuhPulse 1.8s ease-in-out infinite}
+@keyframes sepuhPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.sepuh-maint-card h1{font-size:29px;font-weight:800;margin:18px 0 10px;letter-spacing:-.4px;color:var(--text-primary,#eef0f6)}
+.sepuh-maint-card p{font-size:14px;line-height:1.7;color:var(--text-tertiary,#98a2b3);margin:0 auto 24px;max-width:470px}
+.sepuh-maint-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.sepuh-maint-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--border-secondary,rgba(255,255,255,.14));background:var(--bg-secondary,#151824);color:var(--text-primary,#eef0f6);font-family:var(--font-sans,system-ui,sans-serif);transition:transform .15s,border-color .15s,background .15s}
+.sepuh-maint-btn:hover{transform:translateY(-2px);border-color:#ef4444}
+.sepuh-maint-btn.primary{background:linear-gradient(135deg,#ef4444,#b91c1c);border-color:transparent;color:#fff}
+.sepuh-maint-meta{margin-top:24px;font-size:11px;font-family:var(--font-mono,monospace);color:var(--text-tertiary,#98a2b3);letter-spacing:.4px}
+</style>
+
+<style id="octo-theme">
+/* SEPUH THEME - blood crimson, matches sepuh.png (wolf king / red moon) */
+:root{
+  --bg-primary:#0a0204;--bg-secondary:#170608;--bg-tertiary:#1f0b0e;--bg-elevated:#2a1014;
+  --bg-glass:rgba(20,5,8,.85);--bg-hover:rgba(239,68,68,.10);--surface-glass:rgba(12,2,4,.75);
+  --border-primary:rgba(239,68,68,.32);--border-secondary:rgba(239,68,68,.17);
+  --border-focus:rgba(252,129,129,.85);--border-glow:rgba(239,68,68,.38);
+  --primary:#e11d2e;--primary-hover:#f43f4f;--primary-solid:#c1121f;--primary-solid-2:#8f0a17;
+  --primary-glow:rgba(225,29,46,.45);--primary-soft:rgba(225,29,46,.15);
+  --text-primary:#fde8e8;--text-secondary:#ecc9c9;--text-tertiary:#c69a9a;--text-muted:#a07777;--text-inverse:#1a0305;
+  --aurora-1:rgba(225,29,46,.30);--aurora-2:rgba(251,113,133,.13);--aurora-3:rgba(159,18,57,.34);--grid-line:rgba(239,68,68,.05);
+  --brand-grad:linear-gradient(90deg,#ffffff 0%,#ffd9d9 45%,#ef4444 100%);
+  --octo-opacity:.16;
+}
+[data-theme="light"]{
+  --bg-primary:#f7ebe8;--bg-secondary:#ffffff;--bg-tertiary:#f3e1de;--bg-elevated:#ffffff;
+  --bg-glass:rgba(255,255,255,.90);--bg-hover:rgba(185,28,28,.07);--surface-glass:rgba(255,255,255,.80);
+  --border-primary:rgba(185,28,28,.32);--border-secondary:rgba(185,28,28,.16);
+  --border-focus:rgba(185,28,28,.70);--border-glow:rgba(185,28,28,.25);
+  --primary:#b91c1c;--primary-hover:#7f1d1d;--primary-solid:#b91c1c;--primary-solid-2:#7f1d1d;
+  --primary-glow:rgba(185,28,28,.30);--primary-soft:rgba(185,28,28,.10);
+  --text-primary:#3b0a0a;--text-secondary:#571d1d;--text-tertiary:#7a3b3b;--text-muted:#966060;--text-inverse:#ffffff;
+  --aurora-1:rgba(252,165,165,.45);--aurora-2:rgba(254,215,215,.50);--aurora-3:rgba(254,202,202,.45);--grid-line:rgba(185,28,28,.06);
+  --brand-grad:linear-gradient(90deg,#3b0a0a 0%,#b91c1c 50%,#dc2626 100%);
+  --octo-opacity:.10;
+}
+
+/* Low-opacity wolf watermark behind the whole app */
+.octo-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:url("/sepuh/sepuh.png") center 58% / min(78vmin,820px) no-repeat;
+  opacity:var(--octo-opacity);
+  -webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);
+  mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);
+  filter:saturate(1.2) contrast(1.05)}
+[data-theme="light"] .octo-bg{mix-blend-mode:multiply}
+
+/* Header logo */
+.logo{gap:16px}
+.logo-mark{width:62px;height:62px;border-radius:0;background:none;border:0;box-shadow:none;overflow:visible}
+.logo-mark::before{display:none}
+.logo-img{width:62px;height:62px;object-fit:contain;display:block;
+  filter:drop-shadow(0 0 12px rgba(239,68,68,.60)) drop-shadow(0 2px 4px rgba(0,0,0,.6));
+  animation:bob 3.6s ease-in-out infinite;transition:transform .3s}
+.logo:hover .logo-img{transform:scale(1.1) rotate(-4deg)}
+.logo-text .brand{font-size:22px;letter-spacing:.8px}
+.logo-text .sub{color:var(--primary);opacity:.9;font-size:11px}
+header{border-bottom-color:var(--border-primary)}
+header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),#fecaca,var(--primary-solid),transparent);background-size:200% 100%}
+
+/* Red accent leftovers */
+.badge-purple,.wd-tag-big,.wd-reason-quoted,.wd-ss-invalid{background:var(--primary-soft);color:var(--primary);border-color:var(--border-primary)}
+[data-theme="light"] .wd-tag-big,[data-theme="light"] .wd-reason-quoted,[data-theme="light"] .wd-ss-invalid{color:#7f1d1d}
+
+/* Let the watermark show through the big panels */
+.logo{min-width:auto}
+.table-wrap{background:color-mix(in srgb,var(--bg-elevated) 55%,transparent)}
+.fixed-task-sidebar{background:color-mix(in srgb,var(--bg-secondary) 50%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(max-width:820px){.logo-mark,.logo-img{width:46px;height:46px}.octo-bg{background-size:96vmin}}
+</style>
+</head>
+<body>
+
+<div class="octo-bg" aria-hidden="true"></div>
+<!-- STATUS OVERLAY -->
+<div id="status-overlay" onclick="closeStatusPopup()"></div>
+<div class="status-popup" id="status-popup">
+  <div class="status-popup-item" onclick="applyStatus('pending')"><span class="dot" style="background:var(--info)"></span>PENDING</div>
+  <div class="status-popup-item" onclick="applyStatus('queued')"><span class="dot" style="background:var(--warning)"></span>QUEUED</div>
+  <div class="status-popup-item" onclick="applyStatus('processing')"><span class="dot" style="background:var(--primary)"></span>PROCESSING</div>
+  <div class="status-popup-item" onclick="applyStatus('success')"><span class="dot" style="background:var(--success)"></span>SUCCESS</div>
+  <div class="status-popup-item" onclick="applyStatus('failure')"><span class="dot" style="background:var(--danger)"></span>FAILED</div>
+  <div class="status-popup-item" onclick="applyStatus('cancelled')"><span class="dot" style="background:var(--text-muted)"></span>CANCELLED</div>
+  <div class="status-popup-item" onclick="applyStatus('removed')"><span class="dot" style="background:var(--text-muted)"></span>REMOVED</div>
+  <div class="status-popup-item" onclick="applyStatus('baseline')"><span class="dot" style="background:var(--text-muted)"></span>BASELINE</div>
+</div>
+
+<!-- HOVER PREVIEW MODAL -->
+<div id="hover-preview-modal" onclick="closeHoverPreview()">
+  <div class="preview-inner" onclick="event.stopPropagation()">
+    <button onclick="closeHoverPreview()" style="position:absolute;top:16px;right:16px;z-index:10;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.2);color:white;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;">✕</button>
+    <div style="padding:16px 28px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;display:flex;justify-content:space-between;align-items:center;">
+      <span id="preview-folder" style="background:rgba(255,255,255,0.2);padding:6px 18px;border-radius:25px;font-size:var(--text-sm);"></span>
+      <span id="preview-filename" style="max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;"></span>
+    </div>
+    <div style="position:relative;width:100%;background:#111;display:flex;align-items:flex-start;justify-content:center;" onclick="togglePreviewZoom(this)">
+      <img id="preview-image" src="" style="width:100%;height:auto;display:block;object-fit:contain;transition:transform 0.2s ease;">
+      <div style="position:absolute;top:28px;right:28px;background:rgba(0,0,0,0.7);color:white;padding:6px 14px;border-radius:20px;font-size:var(--text-xs);pointer-events:none;">🔍 Click to zoom</div>
+    </div>
+    <div style="padding:16px 28px;background:var(--bg-secondary);border-top:1px solid var(--border-secondary);display:flex;justify-content:space-between;align-items:center;font-size:var(--text-sm);">
+      <div id="preview-dimensions" style="color:var(--text-tertiary);display:flex;align-items:center;gap:16px;"></div>
+      <div id="preview-size" style="color:var(--primary);font-weight:600;background:var(--bg-tertiary);padding:6px 22px;border-radius:25px;"></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"><img class="logo-img" src="/sepuh/sepuh.png" alt="SEPUHPLAY logo"></div>
+    <div class="logo-text">
+      <div class="brand">SEPUHPLAY AUTO WD</div>
+      <div class="sub">WEB CONTROL PANEL v2.0.9 — HEADLESS</div>
+    </div>
+  </div>
+  <div class="live-stats">
+    <div class="stat-pill"><span class="dot dot-red"></span><span id="stat-total">0</span>&nbsp;TOTAL</div>
+    <div class="stat-pill"><span class="dot dot-green"></span><span id="stat-success">0</span>&nbsp;SUCCESS</div>
+    <div class="stat-pill"><span class="dot dot-yellow"></span><span id="stat-queued">0</span>&nbsp;QUEUED</div>
+    <div class="stat-pill"><span class="dot" style="background:var(--info)"></span><span id="stat-pending">0</span>&nbsp;PENDING</div>
+    <div class="stat-pill"><span class="dot dot-red"></span><span id="stat-failed">0</span>&nbsp;FAILED</div>
+    <div class="stat-pill"><span class="dot" style="background:var(--text-muted)"></span><span id="stat-baseline">0</span>&nbsp;BASELINE</div>
+    <div class="stat-pill"><span class="dot dot-green"></span><span id="stat-qsize">0</span>&nbsp;IN QUEUE</div>
+    <div class="stat-pill"><span class="dot dot-purple"></span><span id="stat-tasks">0</span>&nbsp;ACTIVE</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="port-access">
+      <button class="port-btn" onclick="launchChromeViaAPI()"><span>🔍</span><span>Open Browser</span></button>
+      <button class="port-btn primary" onclick="window.location.href='/flow-selector'"><span>🔀</span><span>Switch Flow</span></button>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Dark/Light Mode">
+      <span id="theme-icon">🌙</span><span id="theme-label">Dark</span>
+    </button>
+    <div class="auth-chip" id="auth-chip" style="display:none">
+      <span class="auth-av" id="auth-av"></span><b id="auth-name"></b>
+      <span class="auth-role" id="auth-role"></span>
+      <a href="#" class="auth-lnk" id="auth-pwd-link" onclick="openChangePassword();return false" title="Change your password">Password</a>
+      <a href="/audit" class="auth-lnk auth-audit" title="Who did what">Audit log</a>
+      <a href="/logout" class="auth-lnk auth-out" title="Log out">Log out</a>
+    </div>
+    <div class="conn-badge conn-err" id="conn-badge">
+      <span class="loading-spinner" id="conn-spinner"></span>
+      <span id="conn-text">Connecting…</span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="tab-btn active" data-tab="all-tx" onclick="switchTab('all-tx')">📊 Transactions <span class="tab-badge badge-blue" id="badge-all">0</span></div>
+  <div class="tab-btn" data-tab="manual" onclick="switchTab('manual')">✍️ Manual Entry</div>
+  <div class="tab-btn" data-tab="marksent" onclick="switchTab('marksent')">✅ Mark Sent</div>
+  <div class="tab-btn" data-tab="bulk" onclick="switchTab('bulk')">📋 Bulk Import</div>
+  <div class="tab-btn" data-tab="monitoring" onclick="switchTab('monitoring')">🖥️ Monitoring <span class="tab-badge badge-green" id="badge-tasks">0</span></div>
+  <div class="tab-btn" data-tab="devices" onclick="switchTab('devices')">📱 Devices</div>
+  <div class="tab-btn" data-tab="sheet" onclick="switchTab('sheet')">📊 Google Sheet</div>
+  <div class="tab-btn" data-tab="wd" onclick="switchTab('wd')">🤖 AGENT R<span class="tab-badge badge-purple" id="badge-wd">0</span></div>
+  <div class="tab-btn" data-tab="admin" onclick="switchTab('admin')">🔒 Admin</div>
+  <div class="tab-btn" data-tab="log" onclick="switchTab('log')">📝 Activity Log</div>
+  <div class="tab-btn" data-tab="screenshots" onclick="switchTab('screenshots')">📸 Screenshots</div>
+  <div class="tab-btn" data-tab="sssearch" onclick="switchTab('sssearch')">🔍 SS Search</div>
+  <div class="tab-btn" data-tab="simplewd" onclick="switchTab('simplewd')" id="simplewd-tab-btn">📊 😀 <span class="tab-badge badge-blue" id="badge-simplewd">0</span></div>
+  <div class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️ Settings</div>
+  <div class="tab-btn" data-tab="help" onclick="switchTab('help')">❓ Help / Guide</div>
+  <div class="nav-right">
+    <button class="btn-sm simplewd-toggle" id="simplewd-toggle" onclick="toggleSimpleWD()" aria-pressed="false" title="😀">😀: Off</button>
+    <span class="auto-refresh-indicator" id="refresh-timer">3s</span>
+    <button class="btn-sm btn-pause" id="pause-btn" onclick="toggleQueuePause()">⏸ Pause</button>
+    <button class="btn-sm btn-refresh" onclick="forceResort()">⟳ Refresh</button>
+  </div>
+</nav>
+
+<div class="app-body">
+  <!-- TRANSACTIONS TAB -->
+  <div class="tab-content active" id="tab-all-tx">
+    <div class="toolbar">
+      <div class="search-box">🔍 <input id="search-input" placeholder="Search ticket, username, account…"></div>
+      <select class="filter-select" id="status-filter" onchange="filterTable()">
+        <option value="">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="queued">Queued</option>
+        <option value="processing">Processing</option>
+        <option value="success">Success</option>
+        <option value="failure">Failed</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="removed">Removed</option>
+        <option value="baseline">Baseline</option>
+      </select>
+      <select class="filter-select" id="bank-filter" onchange="filterTable()">
+        <option value="">All Banks</option>
+        <option>BCA</option><option>BNI</option><option>BRI</option><option>MDR</option><option>DNM</option>
+        <option>OVO</option><option>DANA</option><option>GOPAY</option><option>SHOPEEPAY</option><option>LINKAJA</option>
+      </select>
+      <button class="btn btn-danger" onclick="removeSelected()">🗑 Remove Selected</button>
+      <span class="sel-count" id="sel-count">0 selected</span>
+      <div class="spacer"></div>
+      <button class="btn btn-info" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table id="tx-table">
+        <thead>
+          <tr>
+            <th class="check-col"><input type="checkbox" id="chk-all" onchange="toggleAllCheck(this)"></th>
+            <th>#</th><th>Ticket ID</th><th>Username</th><th>Bank</th><th>Account No</th>
+            <th>Account Name</th><th>Balance</th><th>Amount</th><th>Status ✏️</th>
+            <th>Remark</th><th class="time-header" style="min-width:220px;white-space:nowrap;">Time</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tx-tbody">
+          <tr><td colspan="13" style="text-align:center;padding:60px">
+            <div class="loading-state"><div class="spinner"></div><div style="margin-top:16px;font-family:var(--font-sans);font-size:var(--text-base)">Loading transactions…</div></div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MANUAL TAB -->
+  <div class="tab-content" id="tab-manual">
+    <div style="overflow-y:auto;flex:1;">
+      <div class="form-grid">
+        <div class="form-group required"><label>Ticket Number</label><input id="m-ticket" placeholder="MANUAL-…"></div>
+        <div class="form-group required"><label>Username / Member ID</label><input id="m-username" placeholder="Member username"></div>
+        <div class="form-group required"><label>Amount (IDR)</label><input id="m-amount" placeholder="e.g. 500000" type="text"></div>
+        <div class="form-group required"><label>Account Number</label><input id="m-account" placeholder="Bank/E-Wallet number"></div>
+        <div class="form-group required"><label>Account Name</label><input id="m-name" placeholder="Account holder name"></div>
+      </div>
+      <div class="bank-grid"><label>🏦 Bank / E-Wallet</label><div class="bank-pills" id="bank-pills"></div></div>
+      <div class="type-row">
+        <label>💳 Transaction Type:</label>
+        <div class="type-pills">
+          <div class="type-pill selected" data-type="regular" onclick="selectType(this)">💰 Regular</div>
+          <div class="type-pill" data-type="ewallet" onclick="selectType(this)">📱 E-Wallet</div>
+          <div class="type-pill" data-type="interbank" onclick="selectType(this)">🏦 Interbank</div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-info" onclick="generateTicketId()">🆕 Generate Ticket ID</button>
+        <button class="btn" onclick="clearManualForm()">🗑 Clear Form</button>
+        <button class="btn btn-primary" onclick="addManualToQueue()">📥 Add to Queue</button>
+        <button class="btn btn-warning" onclick="processManualNow()">🚀 Process Immediately</button>
+      </div>
+      <div class="section-title">Recent Manual Entries</div>
+      <div class="table-wrap" style="max-height:240px;margin:0 var(--container-padding) var(--container-padding)">
+        <table>
+          <thead><tr><th>#</th><th>Ticket</th><th>Username</th><th>Account</th><th>Name</th><th>Bank</th><th>Amount</th><th>Type</th><th>Status</th><th class="time-header" style="min-width:220px;white-space:nowrap;">Time</th></tr></thead>
+          <tbody id="manual-history-body"><tr><td colspan="10" style="text-align:center;padding:28px;color:var(--text-tertiary)">No entries yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARK ALREADY SEND TAB -->
+  <div class="tab-content" id="tab-marksent">
+    <div style="overflow-y:auto;flex:1;">
+      <div class="section-title">Mark ticket remark as "&lt;today&gt; <span id="ms-title-text">DONE MANUAL</span>"</div>
+      <div style="margin:0 var(--container-padding) 12px;color:var(--text-tertiary);font-size:var(--text-sm);line-height:1.6">
+        Paste one or more Ticket IDs (one per line, or separated by spaces/commas). The bot opens the withdraw list,
+        sets <b>Submitted Date = This Month</b>, <b>Filter = Ticket ID</b>, searches each ticket, edits the remark
+        and submits it.
+      </div>
+      <div style="margin:0 var(--container-padding) 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label for="ms-remark-text" style="color:var(--text-secondary);font-size:var(--text-sm);font-weight:600">Remark text:</label>
+        <input id="ms-remark-text" type="text" maxlength="60" value="DONE MANUAL" oninput="updateMarkSentLabels()"
+               style="flex:1;min-width:200px;max-width:320px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:8px 12px;font-size:var(--text-sm);outline:none;">
+        <button class="btn" onclick="saveMarkRemark()">💾 Save</button>
+        <button class="btn" onclick="resetMarkRemark()">↩ Reset to DONE MANUAL</button>
+        <span id="ms-preview" style="color:var(--text-tertiary);font-size:var(--text-xs)"></span>
+      </div>
+      <div style="margin:0 var(--container-padding)">
+        <textarea id="ms-tickets" style="width:100%;height:140px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;resize:vertical;" placeholder="1793629597967426468&#10;1793629597967426469"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn" onclick="document.getElementById('ms-tickets').value='';renderMarkSent([])">🗑 Clear</button>
+        <button class="btn btn-success" id="ms-run-btn" onclick="runMarkSent()">✅ Mark as DONE MANUAL and AUTO SEND</button>
+        <span id="ms-progress" style="color:var(--text-tertiary);font-size:var(--text-sm)"></span>
+      </div>
+      <div class="section-title">Results</div>
+      <div class="table-wrap" style="max-height:380px;margin:0 var(--container-padding) var(--container-padding)">
+        <table>
+          <thead><tr><th>#</th><th>Ticket</th><th>Status</th><th>Remark / Message</th></tr></thead>
+          <tbody id="ms-results-body"><tr><td colspan="4" style="text-align:center;padding:28px;color:var(--text-tertiary)">No results yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK TAB -->
+  <div class="tab-content" id="tab-bulk">
+    <div class="bulk-layout">
+      <div class="bulk-pane">
+        <div class="bulk-pane-title">📋 Paste Data<span class="hint">• Tab-separated • 9 columns</span></div>
+        <textarea class="bulk-input" id="bulk-textarea" placeholder="BULK FORMAT (Tab-separated, 9 columns):&#10;No | TicketID | USERNAME | Website | Bank | BankInfo | Currency | Wallet | Amount&#10;────────────────────────────&#10;Example:&#10;1	TK-001	user_john	WebX	BCA	BCA - 1234567890 - John Doe	IDR	WalletX	500000&#10;• Col 6 format: Bank - AccountNo - AccountName&#10;• Header rows auto-skipped  • Lines starting with # = comments"></textarea>
+        <div id="bulk-error-log" class="bulk-errors"></div>
+        <div class="bulk-actions">
+          <span class="bulk-hint">Format: No · Ticket · USERNAME · Website · Bank · BankInfo · Currency · Wallet · Amount</span>
+          <button class="btn btn-info" onclick="parseBulk()">🔍 Parse Data</button>
+          <button class="btn" onclick="clearBulk()">🗑 Clear</button>
+        </div>
+      </div>
+      <div class="bulk-pane" style="border-right:none">
+        <div class="bulk-pane-title" id="preview-title">👁 Preview — <span id="preview-count">0</span> Rows <button class="btn btn-success" onclick="addBulkToQueue()" id="bulk-add-btn" disabled style="font-size:12px;padding:6px 16px">📥 Add All to Queue</button></div>
+        <div class="table-wrap" style="flex:1;margin:0">
+          <table>
+            <thead><tr><th>#</th><th>Ticket</th><th>Username</th><th>Bank</th><th>Account</th><th>Amount</th><th>Type</th></tr></thead>
+            <tbody id="bulk-preview-body"><tr><td colspan="7" style="text-align:center;padding:44px;color:var(--text-tertiary)">Parse data to preview entries</td></tr></tbody>
+          </table>
+        </div>
+        <div class="bulk-actions"><span class="bulk-hint" id="bulk-status">Awaiting input…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONITORING TAB -->
+  <div class="tab-content" id="tab-monitoring">
+    <div class="ctrl-grid">
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">🌐 Browser Monitoring</div>
+        <div class="monitor-status-row"><div class="monitor-status-dot" id="mon-dot"></div><span id="mon-status-text">Not monitoring</span></div>
+        <div class="ctrl-btns">
+          <button class="btn btn-success" id="mon-start-btn" onclick="startMonitoring()">▶ Start Monitoring</button>
+          <button class="btn btn-danger" id="mon-stop-btn" onclick="stopMonitoring()" disabled>⏹ Stop</button>
+          <button class="btn btn-info" onclick="singleScan()">🔍 Single Scan</button>
+        </div>
+          <div style="font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono);line-height:var(--leading-normal);margin-top:6px">
+            NNGaming flow — browser monitoring uses the shared WD Agent.<br>
+            <span style="color:var(--warning);font-weight:600">No Chrome instance is launched for this flow.</span>
+          </div>
+      </div>
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">⚙️ Queue Control</div>
+        <div class="ctrl-btns">
+          <button class="btn btn-warning" id="pause-btn2" onclick="toggleQueuePause()">⏸ Pause Queue</button>
+          <button class="btn btn-danger" onclick="clearQueue()">🗑 Clear Queue</button>
+        </div>
+        <div class="monitor-status-row">
+          <div class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--success)"></div>
+          <span id="queue-status-text">Queue: Running</span>
+        </div>
+      </div>
+    </div>
+    <div class="monitor-layout" style="flex:1">
+      <div class="monitor-pane" style="border-right:none">
+        <div class="monitor-pane-title">📊 Monitor Statistics</div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:16px;flex:1;overflow-y:auto">
+          <div id="monitor-stats-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEVICES TAB -->
+  <div class="tab-content" id="tab-devices">
+    <div class="devices-scroll">
+      <div class="devices-header">
+        <div class="devices-header-content">
+          <div class="devices-header-icon">📱</div>
+          <div class="devices-header-text">
+            <h2>Device Configuration</h2>
+            <p>Manage 6 devices for automated withdrawal processing</p>
+          </div>
+        </div>
+        <div class="devices-header-actions">
+          <button class="btn btn-info" onclick="findDeviceIPs()"><span>🔍</span><span>Find ADB IPs</span></button>
+          <button class="btn btn-success" onclick="saveDeviceConfig()"><span>💾</span><span>Save Configuration</span></button>
+        </div>
+        <div id="adb-devices-list" class="adb-devices-list" style="display:none;margin-top:14px;width:100%;">
+          <div style="font-size:var(--text-xs);color:var(--text-tertiary);margin-bottom:8px;font-family:var(--font-mono);">📱 Detected Device IDs:</div>
+          <div id="adb-device-ids" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+        </div>
+      </div>
+      <div class="devices-grid" id="devices-grid"></div>
+      <div class="interbank-section">
+        <div class="interbank-header">
+          <div class="interbank-header-icon">🏦</div>
+          <div class="interbank-header-text">
+            <h3>Interbank Supported Banks</h3>
+            <p>Available banks for interbank transfer processing</p>
+          </div>
+        </div>
+        <div id="interbank-list" class="interbank-tags"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT R TAB -->
+  <div class="tab-content" id="tab-wd">
+    <div class="toolbar">
+      <button class="btn btn-success" id="wd-start-btn" onclick="wdStart()">▶ Start Bot</button>
+      <button class="btn btn-danger" id="wd-stop-btn" onclick="wdStop()" disabled>⏹ Stop Bot</button>
+      <button class="btn btn-info" onclick="loadWDBotStatus()">⟳ Refresh</button>
+      <span class="sel-count" id="wd-status-text" style="color:var(--danger)">○ Stopped</span>
+      <div class="spacer"></div>
+      <div class="stat-pill"><span class="dot dot-red"></span><span id="wd-stat-sent">0</span>&nbsp;SENT</div>
+      <div class="stat-pill"><span class="dot dot-green"></span><span id="wd-stat-approved">0</span>&nbsp;APPROVED</div>
+      <div class="stat-pill"><span class="dot dot-red"></span><span id="wd-stat-rejected">0</span>&nbsp;REJECTED</div>
+      <div class="stat-pill"><span class="dot dot-yellow"></span><span id="wd-stat-pending">0</span>&nbsp;PENDING</div>
+      <div class="stat-pill"><span class="dot dot-purple"></span><span id="wd-stat-ss">0</span>&nbsp;SS CHECKS</div>
+    </div>
+    <div style="display:flex;gap:0;padding:0 var(--container-padding);background:var(--bg-tertiary);border-bottom:1px solid var(--border-primary);flex-shrink:0;overflow-x:auto;scrollbar-width:none;">
+      <button class="wd-subtab active" data-wdtab="wd-overview" onclick="switchWDTab('wd-overview',this)">📊 Overview</button>
+      <button class="wd-subtab" data-wdtab="wd-pending" onclick="switchWDTab('wd-pending',this)">⏳ Pending <span id="wd-pending-badge" style="background:var(--warning-soft);color:var(--warning);border:1px solid rgba(251,191,36,.3);border-radius:99px;font-size:10px;font-weight:700;padding:2px 8px;margin-left:5px">0</span></button>
+      <button class="wd-subtab" data-wdtab="wd-screenshots" onclick="switchWDTab('wd-screenshots',this)">📸 Screenshots <span id="wd-ss-badge" style="background:var(--primary-soft);color:var(--primary);border:1px solid rgba(239,68,68,.35);border-radius:99px;font-size:10px;font-weight:700;padding:2px 8px;margin-left:5px">0</span></button>
+      <button class="wd-subtab" data-wdtab="wd-approved" onclick="switchWDTab('wd-approved',this)">✅ Approved</button>
+      <button class="wd-subtab" data-wdtab="wd-rejected" onclick="switchWDTab('wd-rejected',this)">❌ Rejected</button>
+      <button class="wd-subtab" data-wdtab="wd-sserrors" onclick="switchWDTab('wd-sserrors',this)">⚠️ SS Errors <span id="badge-sserrors" style="background:var(--danger-soft);color:var(--danger);border:1px solid rgba(248,113,113,0.3);padding:1px 8px;border-radius:99px;font-size:10px;font-weight:700;margin-left:4px">0</span></button>
+      <button class="wd-subtab" data-wdtab="wd-config" onclick="switchWDTab('wd-config',this)">⚙️ Config</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:22px var(--container-padding)">
+      <!-- WD Overview -->
+      <div class="wd-subtab-content active" id="wd-overview">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-bottom:22px">
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Loop Count</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--primary)" id="wd-loop-count">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">SS Checks</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--warning)" id="wd-ss-count">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Sent</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--info)" id="wd-ov-sent">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Approved</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--success)" id="wd-ov-approved">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Rejected</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--danger)" id="wd-ov-rejected">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Pending</div>
+            <div style="font-size:var(--text-2xl);font-family:var(--font-mono);font-weight:800;color:var(--warning)" id="wd-ov-pending">0</div>
+          </div>
+          <div class="glass-card" style="padding:18px;text-align:center">
+            <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:8px">Auto Approve</div>
+            <div style="font-size:var(--text-lg);font-family:var(--font-mono);font-weight:800;margin-top:6px">
+              <span id="wd-aa-status" class="badge badge-regular" style="font-size:10px;padding:3px 10px">ACTIVE</span>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card" style="padding:22px">
+          <div style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-tertiary);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;">
+            ⏳ Active Pending
+            <button class="btn btn-info" style="font-size:11px;padding:5px 12px" onclick="switchWDTab('wd-pending',document.querySelector('[data-wdtab=wd-pending]'))">View All →</button>
+          </div>
+          <div id="wd-overview-pending-wrap">
+            <div class="empty-state" style="padding:30px">
+              <div class="icon" style="font-size:40px">📭</div>
+              <div class="title" style="font-size:var(--text-sm)">No pending approvals</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD Pending -->
+      <div class="wd-subtab-content" id="wd-pending" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-secondary);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-tertiary);display:flex;align-items:center;justify-content:space-between">
+            ⏳ Pending Approvals
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('pending')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:750px">
+              <thead><tr><th>Ticket ID</th><th>Username</th><th>GC / Channel</th><th>Tags</th><th>Result</th><th>Amount (IDR)</th><th>Sent At</th><th style="text-align:center;min-width:120px">Actions</th></tr></thead>
+              <tbody id="wd-pending-tbody">
+                <tr><td colspan="8" style="text-align:center;padding:50px;color:var(--text-tertiary)">
+                  <div class="empty-state" style="padding:12px"><div class="icon" style="font-size:40px">📭</div><div class="title" style="font-size:var(--text-sm)">No pending approvals</div></div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD Screenshots -->
+      <div class="wd-subtab-content" id="wd-screenshots" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-secondary);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-tertiary);display:flex;align-items:center;justify-content:space-between">
+            📸 Screenshot Verification Queue
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('screenshots')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:750px">
+              <thead><tr><th>Ticket ID</th><th>Username</th><th>Bank Holder</th><th>Tags</th><th>Result</th><th style="text-align:center">Retries</th><th>Next Check</th></tr></thead>
+              <tbody id="wd-screenshots-tbody">
+                <tr><td colspan="7" style="text-align:center;padding:50px;color:var(--text-tertiary)">
+                  <div class="empty-state" style="padding:12px"><div class="icon" style="font-size:40px">📷</div><div class="title" style="font-size:var(--text-sm)">No screenshot checks</div></div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD Approved -->
+      <div class="wd-subtab-content" id="wd-approved" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-secondary);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-tertiary);display:flex;align-items:center;justify-content:space-between">
+            ✅ Approved Tickets (last 50)
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('approved')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:800px">
+              <thead><tr><th>Ticket ID</th><th>Username</th><th>GC</th><th>Reply</th><th>Replied By</th><th>Type</th><th class="time-header" style="min-width:220px;white-space:nowrap;">Time</th></tr></thead>
+              <tbody id="wd-approved-tbody">
+                <tr><td colspan="7" style="text-align:center;padding:50px;color:var(--text-tertiary)">
+                  <div class="empty-state" style="padding:12px"><div class="icon" style="font-size:40px">✅</div><div class="title" style="font-size:var(--text-sm)">No approved tickets yet</div></div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD Rejected -->
+      <div class="wd-subtab-content" id="wd-rejected" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-secondary);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-tertiary);display:flex;align-items:center;justify-content:space-between">
+            ❌ Rejected Tickets (last 50)
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('rejected')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:800px">
+              <thead><tr><th>Ticket ID</th><th>Username</th><th>GC</th><th>Reply</th><th>Replied By</th><th>Type</th><th>Amount (IDR)</th></tr></thead>
+              <tbody id="wd-rejected-tbody">
+                <tr><td colspan="7" style="text-align:center;padding:50px;color:var(--text-tertiary)">
+                  <div class="empty-state" style="padding:12px"><div class="icon" style="font-size:40px">❌</div><div class="title" style="font-size:var(--text-sm)">No rejected tickets yet</div></div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD SS Errors -->
+      <div class="wd-subtab-content" id="wd-sserrors" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:14px 20px;border-bottom:1px solid var(--border-secondary);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.5px">⚠️ SS Errors (moved out of Pending)</span>
+            <div class="search-box" style="max-width:240px">🔍 <input id="sserr-search" placeholder="Filter ticket, user, name…" oninput="renderSSErrors()"></div>
+            <select id="sserr-filter" class="btn" onchange="renderSSErrors()" style="padding:6px 10px">
+              <option value="ALL">All</option>
+              <option value="NO MATCH">NO MATCH</option>
+              <option value="SS ERROR">SS ERROR</option>
+              <option value="INVALID">INVALID</option>
+            </select>
+            <span style="flex:1"></span>
+            <span class="sel-count" id="sserr-count">0 ticket(s)</span>
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('sserrors')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:960px">
+              <thead><tr><th>Time</th><th>Ticket ID</th><th>Username</th><th>Result</th><th>Expected (Holder)</th><th>Extracted (Screen)</th><th>GC</th><th>Amount (IDR)</th></tr></thead>
+              <tbody id="sserr-body"><tr><td colspan="8" style="text-align:center;color:var(--text-tertiary);padding:50px">No SS errors 🎉</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD Config -->
+      <div class="wd-subtab-content" id="wd-config" style="display:none">
+        <!-- Checker Config -->
+        <div class="glass-card" style="padding:18px;margin-bottom:22px;border-left:4px solid var(--warning)">
+          <h3 style="font-size:var(--text-sm);font-weight:700;margin-bottom:14px;color:var(--warning);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:9px">
+            📱 Screenshot Checker Device
+            <span id="checker-status-badge" class="badge badge-pending" style="font-size:10px;padding:3px 10px">IDLE</span>
+          </h3>
+          <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+            <div style="flex:1;min-width:180px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Device IP / ID</label>
+              <input type="text" id="checker-device-ip" placeholder="192.168.1.10:5555" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+            </div>
+            <div style="flex:1;min-width:180px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Interbank Flow For</label>
+              <input type="text" id="checker-interbank-targets" placeholder="dana, ovo" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+            </div>
+            <div style="min-width:160px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Bank(s)</label>
+              <div style="display:flex;gap:10px;margin-top:5px">
+                <label style="display:flex;align-items:center;gap:5px;font-size:var(--text-xs);cursor:pointer;background:var(--bg-elevated);padding:7px 12px;border-radius:8px;border:1px solid var(--border-secondary)">
+                  <input type="checkbox" id="checker-bank-bca" style="width:auto;height:auto"> BCA
+                </label>
+                <label style="display:flex;align-items:center;gap:5px;font-size:var(--text-xs);cursor:pointer;background:var(--bg-elevated);padding:7px 12px;border-radius:8px;border:1px solid var(--border-secondary)">
+                  <input type="checkbox" id="checker-bank-bni" style="width:auto;height:auto"> BNI
+                </label>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveCheckerConfig()" style="height:40px">💾 Save</button>
+          </div>
+          <div style="margin-top:12px;font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono);display:flex;gap:18px">
+            <span>Queue: <strong id="checker-queue-count" style="color:var(--primary)">0</strong> jobs</span>
+            <span>Device: <strong id="checker-device-status" style="color:var(--success)">● Ready</strong></span>
+          </div>
+        </div>
+
+        <!-- Manual Checker Test -->
+        <div class="glass-card" style="padding:18px;margin-bottom:22px;border-left:4px solid var(--primary)">
+          <h3 style="font-size:var(--text-sm);font-weight:700;margin-bottom:14px;color:var(--primary);text-transform:uppercase;letter-spacing:.6px">
+            🧪 Test Checker (Manual Input)
+          </h3>
+          <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+            <div style="flex:1.4;min-width:180px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Account Holder Name</label>
+              <input type="text" id="ctest-name" placeholder="BUDI SANTOSO" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+            </div>
+            <div style="flex:1.2;min-width:160px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Account Number</label>
+              <input type="text" id="ctest-account" placeholder="1234567890" inputmode="numeric" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+            </div>
+            <div style="flex:.8;min-width:120px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Bank</label>
+              <input type="text" id="ctest-bank" list="ctest-bank-list" placeholder="bca" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+              <datalist id="ctest-bank-list">
+                <option value="bca"><option value="bni"><option value="bri"><option value="mandiri"><option value="dnm"><option value="danamon">
+                <option value="cimb"><option value="bsi"><option value="dana"><option value="ovo"><option value="gopay">
+              </datalist>
+            </div>
+            <div style="flex:.8;min-width:120px">
+              <label style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase">Website (optional)</label>
+              <input type="text" id="ctest-website" placeholder="mpo888" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono);font-size:var(--text-sm);outline:none;margin-top:5px">
+            </div>
+            <button class="btn btn-primary" id="ctest-btn" onclick="runCheckerTest()" style="height:40px">▶ Run Test</button>
+          </div>
+          <div id="ctest-result" style="margin-top:14px;display:none"></div>
+        </div>
+
+        <div id="sc-mount"></div>
+        <!-- Old UI kept hidden on purpose: assets/panel.js still reads these ids. Delete this block once you are happy with the new Config card above. -->
+        <div id="legacy-wd-config" style="display:none" aria-hidden="true"><div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+          <!-- General Settings -->
+          <div class="glass-card" style="padding:22px">
+            <h3 style="font-size:var(--text-sm);font-weight:700;margin-bottom:18px;color:var(--primary);text-transform:uppercase;letter-spacing:.6px">⚙️ General Settings</h3>
+            <div class="form-group" style="margin-bottom:16px;padding:14px;border:1px solid rgba(239,68,68,.35);border-radius:var(--radius-sm);background:rgba(239,68,68,.07)">
+              <label style="color:#ef4444;font-weight:700">🟣 BIG-A Rules</label>
+              <label style="margin-top:8px">BIG-A Amount (IDR) — tag as BIG-A when amount is this or more</label>
+              <input type="text" id="wd-big-amount" value="1,000,000" style="font-family:var(--font-mono)">
+              <div style="font-size:11px;color:var(--text-tertiary);margin:5px 0 10px;font-family:var(--font-mono)" id="wd-big-amount-display"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;display:none"><!-- unused legacy Min Amount -->
+              <label>Min Amount (IDR)</label>
+              <input type="text" id="wd-min-amount" value="2,000,000" style="font-family:var(--font-mono)">
+              <div style="font-size:11px;color:var(--text-tertiary);margin-top:5px;font-family:var(--font-mono)" id="wd-min-amount-display"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;font-size:var(--text-sm)">
+                <input type="checkbox" id="wd-aa-enabled" style="width:auto;height:auto"> Enable Auto-Approve
+              </label>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;font-size:var(--text-sm)">
+                <input type="checkbox" id="auto_send_enabled" style="width:auto;height:auto"> Auto Send to Teams
+              </label>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;font-size:var(--text-sm)">
+                <input type="checkbox" id="auto_check_reply_enabled" style="width:auto;height:auto"> Auto Check Reply
+              </label>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:9px;text-transform:none;letter-spacing:0;font-size:var(--text-sm)">
+                <input type="checkbox" id="auto_screenshot_enabled" style="width:auto;height:auto"> Auto Screenshot (Checker)
+              </label>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label>Auto-Approve Min (IDR)</label>
+              <input type="text" id="wd-aa-min" value="0" style="font-family:var(--font-mono)">
+              <div style="font-size:11px;color:var(--text-tertiary);margin-top:5px;font-family:var(--font-mono)" id="wd-aa-min-display"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:18px">
+              <label>Auto-Approve Max (IDR)</label>
+              <input type="text" id="wd-aa-max" value="999,999,999" style="font-family:var(--font-mono)">
+              <div style="font-size:11px;color:var(--text-tertiary);margin-top:5px;font-family:var(--font-mono)" id="wd-aa-max-display"></div>
+            </div>
+            <button class="btn btn-primary" onclick="wdSaveConfig()">💾 Save Config</button>
+          </div>
+
+          <!-- Bank Payment Methods -->
+          <div class="glass-card" style="padding:22px">
+            <h3 style="font-size:var(--text-sm);font-weight:700;margin-bottom:18px;color:var(--primary);text-transform:uppercase;letter-spacing:.6px">🏦 Bank Payment Methods</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px">
+              <!-- MPay Column -->
+              <div>
+                <div style="font-size:var(--text-xs);font-weight:700;color:var(--success);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px">🤖 MPay (Automated)</div>
+                <div id="wd-mpay-list" style="display:flex;flex-wrap:wrap;gap:7px;min-height:44px;padding:12px;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:var(--radius-sm);margin-bottom:12px;align-content:flex-start"></div>
+                <div style="display:flex;gap:9px">
+                  <input type="text" id="wd-add-mpay" placeholder="Add bank (e.g. bca)" style="flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddBank('mpay')">
+                  <button class="btn btn-success" style="padding:9px 18px" onclick="wdAddBank('mpay')">Add</button>
+                </div>
+              </div>
+              <!-- Manual Column -->
+              <div>
+                <div style="font-size:var(--text-xs);font-weight:700;color:var(--warning);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px">👤 Manual Processing</div>
+                <div id="wd-manual-list" style="display:flex;flex-wrap:wrap;gap:7px;min-height:44px;padding:12px;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:var(--radius-sm);margin-bottom:12px;align-content:flex-start"></div>
+                <div style="display:flex;gap:9px">
+                  <input type="text" id="wd-add-manual" placeholder="Add bank (e.g. seabank)" style="flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddBank('manual')">
+                  <button class="btn btn-warning" style="padding:9px 18px" onclick="wdAddBank('manual')">Add</button>
+                </div>
+              </div>
+              <!-- Always Send Column -->
+              <div>
+                <div style="font-size:var(--text-xs);font-weight:700;color:var(--info);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px">📢 Always Send to Teams</div>
+                <div id="wd-always-send-list" style="display:flex;flex-wrap:wrap;gap:7px;min-height:44px;padding:12px;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:var(--radius-sm);margin-bottom:12px;align-content:flex-start"></div>
+                <div style="display:flex;gap:9px">
+                  <input type="text" id="wd-add-always-send" placeholder="Add bank (e.g. mandiri)" style="flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddBank('always_send')">
+                  <button class="btn btn-info" style="padding:9px 18px" onclick="wdAddBank('always_send')">Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN TAB -->
+  <!-- GOOGLE SHEET TAB -->
+  <div class="tab-content" id="tab-sheet">
+    <div class="toolbar">
+      <h3 style="margin:0">📊 Google Sheet</h3>
+      <div class="spacer"></div>
+      <button class="btn btn-info" onclick="testSheet()"><span>🔌</span><span>Test connection</span></button>
+      <button class="btn btn-success" onclick="saveSheetConfig()"><span>💾</span><span>Save</span></button>
+    </div>
+    <div class="sx-wrap"><div class="sx-col">
+
+      <div class="sx-hero">
+        <div class="sx-hero-ico">📊</div>
+        <div class="sx-hero-main">
+          <h2>Auto-write withdrawals to Google Sheet</h2>
+          <p>Every finished withdrawal is added to your sheet automatically — free, no Google API.</p>
+        </div>
+        <div class="sx-master">
+          <b id="sheet-master-label" class="off">OFF</b>
+          <label class="toggle-switch"><input type="checkbox" id="sheet-enabled" onchange="sheetMasterChanged()"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <div id="sheet-status" class="sx-status"><span class="ic">⏳</span><div>Loading…</div></div>
+
+      <div class="sx-step">
+        <div class="sx-num">1</div>
+        <div class="sx-card">
+          <h3>Connect</h3>
+          <p class="sub">Paste the link and the secret code from your sheet’s script (Extensions → Apps Script → Deploy).</p>
+          <div class="sx-grid" style="grid-template-columns:1fr">
+            <div class="sx-field">
+              <label>Web App link</label>
+              <div class="sx-in"><span class="ico">🔗</span><input type="text" class="mono" id="sheet-url" placeholder="https://script.google.com/macros/s/…/exec"></div>
+              <div class="hint">Must end with <b>/exec</b></div>
+            </div>
+            <div class="sx-field">
+              <label>Secret code (TOKEN)</label>
+              <div class="sx-in"><span class="ico">🔑</span><input type="password" class="mono" id="sheet-token" autocomplete="new-password" placeholder="The same text you typed in the script"><button type="button" class="eye" onclick="sheetToggleToken(this)" title="Show / hide">👁</button></div>
+              <div class="hint" id="sheet-token-hint"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sx-step">
+        <div class="sx-num">2</div>
+        <div class="sx-card">
+          <h3>Where to write</h3>
+          <p class="sub">The bot always writes into the next empty row at or after the start row.</p>
+          <div class="sx-grid">
+            <div class="sx-field"><label>Tab name</label><div class="sx-in"><span class="ico">🗂</span><input type="text" id="sheet-name" placeholder="WD"></div><div class="hint">Shown at the bottom of the sheet</div></div>
+            <div class="sx-field"><label>Start row</label><div class="sx-in"><span class="ico">#</span><input type="number" id="sheet-start" min="1" placeholder="578"></div><div class="hint">First row the bot may use</div></div>
+            <div class="sx-field"><label>Staff name</label><div class="sx-in"><span class="ico">👤</span><input type="text" id="sheet-staff" placeholder="BOT"></div><div class="hint">Written in column C if empty</div></div>
+          </div>
+          <div class="sx-grid" style="margin-top:16px">
+            <div class="sx-field"><label>When a withdrawal SUCCEEDS</label><div class="sx-in"><span class="ico">✅</span><select id="sheet-succ-neg" onchange="sheetPreviewNotes()"><option value="1">Write  -50,000  (negative number)</option><option value="0">Write  50,000  (positive number)</option></select></div><div class="hint">A real number, so your sheet totals still work.</div></div>
+            <div class="sx-field"><label>When a withdrawal FAILS</label><div class="sx-in"><span class="ico">❌</span><input type="text" id="sheet-note-fail" maxlength="40" placeholder="-{amount}-" oninput="sheetPreviewNotes()"></div><div class="hint"><b>{amount}</b> becomes 50,000. Written as text, so totals ignore it. The reason is saved in the <b>_BOTLOG</b> tab.</div></div>
+          </div>
+          <div class="sx-grid" style="margin-top:16px">
+            <div class="sx-field"><label>BIAYA (fee) — interbank transfer</label><div class="sx-in"><span class="ico">💸</span><input type="number" id="sheet-fee-inter" min="0" step="100" placeholder="2500"></div><div class="hint">Only <b>interbank</b> withdrawals get a BIAYA row (<b>-this amount</b>, user ID <b>-</b>) under them. Normal transfers and failed ones never do. Use <b>0</b> to turn fee rows off.</div></div>
+            <div class="sx-field"><label>BIAYA (fee) — interbank on Device 1</label><div class="sx-in"><span class="ico">💸</span><input type="number" id="sheet-fee-device1" min="0" step="100" placeholder="6500"></div><div class="hint">Used instead of the box on the left when the interbank transfer is done by <b>Device 1</b>.</div></div>
+          </div>
+          <div class="sx-switchrow">
+            <div class="t"><b>Columns the bot never touches</b>D (name), E (note) and G (total) are left alone because they use formulas. The bot only fills <b>C</b> (staff), <b>F</b> (user ID) and the bank column.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sx-step">
+        <div class="sx-num">3</div>
+        <div class="sx-card">
+          <h3>Which sheet column does each bank use?</h3>
+          <p class="sub">Click <b>Test connection</b> to load your sheet’s columns, then pick one for each bank. Names come from the <b>Devices</b> tab (the Name box on every bank row).</p>
+          <div class="sx-maphead"><div>Bank &amp; name</div><div></div><div>Sheet column</div><div>Result</div></div>
+          <div class="sx-rows" id="sheet-map-body"><div class="sx-empty">Loading…</div></div>
+        </div>
+      </div>
+
+      <div class="sx-card">
+        <h3>What gets written</h3>
+        <p class="sub">Example of one finished withdrawal in your sheet:</p>
+        <div class="sx-preview">
+          <table>
+            <thead><tr><th>DATE</th><th>STAFF</th><th>NAMA REKENING</th><th>KETERANGAN</th><th>USER ID</th><th>TOTAL</th><th>BNI (col K)</th></tr></thead>
+            <tbody>
+              <tr><td colspan="7" class="lbl">✅ Success</td></tr>
+              <tr><td>2-Nov-26</td><td>BOT</td><td>formula</td><td>formula</td><td>aping0</td><td>formula</td><td class="amt" id="sx-prev-ok">-60,000</td></tr>
+              <tr><td colspan="7" class="lbl">❌ Failed</td></tr>
+              <tr><td>2-Nov-26</td><td>BOT</td><td>formula</td><td>formula</td><td>aping0</td><td>formula</td><td class="okc" id="sx-prev-fail">-60,000-</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub" style="margin:14px 0 0">🔁 The same ticket is never written twice. Every attempt is also listed in a sheet tab called <b>_BOTLOG</b>.</p>
+      </div>
+
+    </div></div>
+  </div>
+
+  <div class="tab-content" id="tab-admin">
+    <div class="toolbar">
+      <h3 style="margin:0">🔒 Remote Access Authorization</h3>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="saveAuthorizedIPs()">💾 Save IPs</button>
+    </div>
+    <div style="padding: 22px var(--container-padding); flex: 1; overflow-y: auto;">
+      <div class="glass-card" style="padding: 22px; margin-bottom: 22px;">
+        <h4 style="margin-top:0; color: var(--primary);">Authorized IPs for Write Operations</h4>
+        <p style="color: var(--text-tertiary); font-size: var(--text-sm); margin-bottom: 16px;">
+          Add IP addresses that are allowed to perform write operations (POST, PUT, DELETE) remotely.
+          If this list is empty, all remote write operations are blocked (read-only mode).
+          Localhost (127.0.0.1) is always allowed.
+        </p>
+        <textarea id="authorized-ips-textarea" style="width: 100%; height: 160px; background: var(--bg-elevated); border: 1px solid var(--border-secondary); color: var(--text-primary); border-radius: 8px; padding: 14px; font-family: var(--font-mono); font-size: var(--text-sm); outline: none; resize: vertical;" placeholder="192.168.1.100&#10;10.0.0.50&#10;172.16.1.100"></textarea>
+        <div style="margin-top: 12px; font-size: var(--text-xs); color: var(--text-tertiary);">
+          Enter one IP address per line.
+        </div>
+      </div>
+
+      <div class="glass-card" id="user-admin-card" style="display:none; padding:22px; margin-bottom:22px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <h4 style="margin:0; color: var(--primary);">User Management</h4>
+            <p id="user-admin-note" style="margin:6px 0 0; color: var(--text-tertiary); font-size: var(--text-sm);">
+              Only admins can create, disable, delete, re-role, assign Nodes or reset passwords. Only admins need a password; operators and viewers sign in with just their username.
+            </p>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="user-add-btn" onclick="openUserForm()" style="padding:9px 16px">+ Add user</button>
+            <button class="btn btn-primary" id="user-push-btn" onclick="pushUsersToNodes()" style="padding:9px 16px">Sync to Nodes</button>
+            <button class="btn btn-primary" onclick="loadUsers()" style="padding:9px 16px">Refresh</button>
+          </div>
+        </div>
+        <div id="user-form" style="display:none;margin-top:18px;padding:16px;border:1px solid var(--border-secondary);border-radius:var(--radius-md);background:var(--bg-elevated)">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+            <input id="new-user-username" placeholder="Username (3-40 chars)" autocomplete="off" style="padding:10px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+            <input id="new-user-name" placeholder="Display name" autocomplete="off" style="padding:10px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+            <input id="new-user-password" type="password" placeholder="Password (admin only, min 8 chars)" autocomplete="new-password" style="padding:10px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+            <select id="new-user-role" class="filter-select" style="padding:10px 12px">
+              <option value="viewer">viewer</option>
+              <option value="operator">operator</option>
+              <option value="admin">admin</option>
+            </select>
+            <input id="new-user-nodes" placeholder="Nodes: * or node-abc,node-def" autocomplete="off" style="padding:10px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn btn-primary" onclick="createUser()" style="width:auto;padding:9px 18px">Create user</button>
+            <button class="btn btn-primary" onclick="closeUserForm()" style="width:auto;padding:9px 18px;background:var(--bg-tertiary);color:var(--text-secondary)">Cancel</button>
+          </div>
+        </div>
+        <div id="user-list" style="margin-top:16px"></div>
+      </div>
+
+      <!-- Config editing moved to Settings tab -->
+      <div class="glass-card" style="padding:20px 24px;margin-bottom:22px;border:1px solid rgba(239,68,68,.22)">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:28px">&#x2699;&#xFE0F;</div>
+          <div>
+            <div style="font-size:var(--text-base);font-weight:700;color:var(--primary)">Bank Methods, Bank Aliases &amp; Bot Links</div>
+            <div style="font-size:var(--text-sm);color:var(--text-tertiary);margin-top:4px">These settings have moved to the <strong style="color:var(--text-primary)">&#x2699;&#xFE0F; Settings</strong> tab — no GitHub needed, edit directly in the browser.</div>
+          </div>
+          <button class="btn btn-primary" onclick="switchTab('settings')" style="margin-left:auto;padding:9px 18px;white-space:nowrap">Go to Settings &#x2192;</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="tab-content" id="tab-log">
+    <div class="toolbar">
+      <div class="search-box">🔍 <input id="log-search" placeholder="Filter log messages…"></div>
+      <select class="filter-select" id="log-level-filter" onchange="filterLog()">
+        <option value="">All Levels</option>
+        <option value="info">Info</option>
+        <option value="success">Success</option>
+        <option value="warning">Warning</option>
+        <option value="error">Error</option>
+      </select>
+      <button class="btn btn-danger" onclick="clearLog()">🗑 Clear Log</button>
+      <label style="display:flex;align-items:center;gap:8px;font-size:var(--text-xs);color:var(--text-tertiary);cursor:pointer">
+        <input type="checkbox" id="log-autoscroll" checked> Auto-scroll
+      </label>
+      <div class="spacer"></div>
+      <span id="log-count" style="font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono);padding:5px 14px;background:var(--bg-elevated);border-radius:var(--radius-full);border:1px solid var(--border-secondary);">0 entries</span>
+    </div>
+    <div class="log-area" id="log-area">
+      <div style="text-align:center;padding:60px;color:var(--text-tertiary);font-family:var(--font-sans)">
+        <div style="font-size:44px;opacity:0.35;margin-bottom:16px">📋</div>
+        <div style="font-size:var(--text-lg);font-weight:700;color:var(--text-primary);margin-bottom:8px">Activity Log</div>
+        <div>Log entries will appear here as system events occur</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENSHOTS TAB -->
+  <div class="tab-content" id="tab-screenshots">
+    <div class="toolbar sm-toolbar">
+      <div class="sm-source-toggle">
+        <button class="sm-source-btn active" data-source="screenshots">📸 Screenshots</button>
+        <button class="sm-source-btn" data-source="backup">📦 Backup</button>
+      </div>
+      <div class="sm-path-bar" id="smPathBar">
+        <button class="back-btn" id="smBackBtn" style="display:none">⬅ Back</button>
+        <span id="smSourceLabel">Screenshots</span>
+        <span id="smFolderPath" class="sm-current-folder"></span>
+      </div>
+      <div class="sm-search-box">
+        <input type="text" id="smSearchInput" placeholder="🔍 Search folders/images..." autocomplete="off">
+        <span class="sm-search-clear" id="smSearchClear">✖</span>
+      </div>
+      <button class="btn btn-info" onclick="smLoad()">⟳ Refresh</button>
+      <button class="btn btn-warning" onclick="testCreateScreenshotTab()">📸 Create Test</button>
+      <button id="smBackupAllBtn" class="btn btn-success btn-backup" onclick="backupAllScreenshotsTab()" disabled>📦 Backup All</button>
+      <button id="smEmptyBackupBtn" class="btn btn-danger btn-backup" onclick="clearAllBackupTab()" disabled>🗑 Empty Backup</button>
+      <span class="backup-restricted-notice" id="smRestrictedNotice" style="font-size:var(--text-xs);color:var(--warning);padding:7px 14px;background:var(--warning-soft);border-radius:8px;display:none;border:1px solid rgba(251,191,36,.4)">🔒 Access Restricted</span>
+    </div>
+    <div class="sm-stats-bar">
+      <span class="sm-folder-stats"><span>📁</span><span id="smFolderCount">Loading...</span></span>
+      <span class="sm-image-stats"><span>🖼️</span><span id="smImageCount">0 images</span></span>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:0 var(--container-padding) var(--container-padding)">
+      <div id="smContainer" class="sm-filename-list"></div>
+    </div>
+  </div>
+
+  <!-- Simple WD View Tab -->
+  <div class="tab-content" id="tab-simplewd">
+    <div class="wd-view-card" style="margin:22px var(--container-padding);display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="wd-view-header">
+        <h3>📊 Simple Withdrawal View</h3>
+        <div class="wd-view-controls">
+          <button onclick="loadSimpleWDView()" class="btn btn-sm btn-primary">⟳ Refresh</button>
+          <button onclick="downloadSimpleWDCSV()" class="btn btn-sm btn-info">⬇ Download CSV</button>
+          <button onclick="clearSimpleWDView()" class="btn btn-sm btn-danger">🗑 Clear</button>
+          <button onclick="resetSimpleWDClear()" class="btn btn-sm" title="Undo clear — show everything again">♻️ Reset Clear</button>
+          <select id="simpleWDFilter" onchange="loadSimpleWDView()" class="filter-select" style="min-width:180px;">
+            <option value="all">All Transactions</option>
+            <option value="today">Today Only</option>
+            <option value="success">Success Only</option>
+          </select>
+          <select id="simpleWDDeviceFilter" onchange="loadSimpleWDView()" class="filter-select" style="min-width:160px;">
+            <option value="all">All Devices</option>
+            <option value="Device 1" id="wdDevOption1">Device 1</option>
+            <option value="Device 2" id="wdDevOption2">Device 2</option>
+            <option value="Device 3" id="wdDevOption3">Device 3</option>
+            <option value="Device 4" id="wdDevOption4">Device 4</option>
+            <option value="Device 5" id="wdDevOption5">Device 5</option>
+            <option value="Device 6" id="wdDevOption6">Device 6</option>
+          </select>
+          <div style="display:flex;align-items:center;gap:7px;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:var(--radius-full);padding:5px 10px;">
+            <button onclick="simpleWDZoomOut()" class="btn-sm" style="padding:5px 12px;" title="Zoom out">－</button>
+            <span id="simpleWDZoomLabel" style="font-family:var(--font-mono);font-size:var(--text-xs);min-width:42px;text-align:center;">100%</span>
+            <button onclick="simpleWDZoomIn()" class="btn-sm" style="padding:5px 12px;" title="Zoom in">＋</button>
+            <button onclick="simpleWDZoomReset()" class="btn-sm" style="padding:5px 12px;" title="Reset zoom">⟲</button>
+          </div>
+        </div>
+      </div>
+      <div class="wd-table-scroll">
+        <table id="simpleWDTable">
+          <thead>
+            <tr class="wd-title-row">
+              <th class="wd-brand" colspan="6">⚡ WITHDRAW LEDGER</th>
+              <th class="wd-device-h" id="wdDevHeader1" colspan="6">Device 1</th>
+              <th class="wd-device-h alt" id="wdDevHeader2" colspan="6">Device 2</th>
+              <th class="wd-device-h" id="wdDevHeader3" colspan="6">Device 3</th>
+              <th class="wd-device-h alt" id="wdDevHeader4" colspan="6">Device 4</th>
+              <th class="wd-device-h" id="wdDevHeader5" colspan="6">Device 5</th>
+              <th class="wd-device-h alt" id="wdDevHeader6" colspan="6">Device 6</th>
+            </tr>
+            <tr class="wd-col-row">
+              <th style="width:40px;">No.</th>
+              <th class="time-header" style="min-width:220px;white-space:nowrap;">Time</th>
+              <th>Date</th>
+              <th style="width:90px;">Status</th>
+              <th style="width:100px;">Bank</th>
+              <th style="text-align:left;padding-left:16px!important;">User ID</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+              <th class="wd-bank-col">BCA</th><th class="wd-bank-col">BNI</th><th class="wd-bank-col">BRI</th><th class="wd-bank-col">MDR</th><th class="wd-bank-col">DNM</th><th class="wd-bank-col">OTHER</th>
+            </tr>
+          </thead>
+          <tbody id="simpleWDTbody">
+            <tr><td colspan="36" style="text-align:center;padding:60px;color:var(--text-tertiary)">Click Refresh to load data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="simpleWDStats"></div>
+    </div>
+  </div>
+
+  <!-- SS SEARCH TAB -->
+  <div class="tab-content" id="tab-sssearch">
+    <div class="toolbar">
+      <div class="search-box" style="max-width:460px">🎫 <input id="ss-search-input" placeholder="Enter Ticket ID (e.g. WD-20250806-001)…" onkeypress="if(event.key==='Enter')runSSSearch()"></div>
+      <button class="btn btn-primary" onclick="runSSSearch()">🔍 Search</button>
+      <button class="btn" onclick="clearSSSearch()">🗑 Clear</button>
+      <div class="spacer"></div>
+      <span class="sel-count" id="ss-search-count">0 screenshot(s)</span>
+    </div>
+    <div id="ss-search-results" style="flex:1;overflow-y:auto;padding:22px var(--container-padding);display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;align-content:start;">
+      <div style="grid-column:1/-1;text-align:center;color:var(--text-tertiary);padding:90px 0;font-size:var(--text-sm);">
+        <div style="font-size:52px;opacity:.35;margin-bottom:16px;">📸</div>
+        Enter a ticket ID and hit Search<br>
+        <span style="font-size:var(--text-xs)">Searches both <b>screenshots/</b> and <b>banks/screenshots/</b> folders</span>
+      </div>
+    </div>
+  </div>
+
+<!-- SETTINGS TAB -->
+<div class="tab-content" id="tab-settings">
+<div style="width:100%;max-width:900px;margin:0 auto;padding:28px var(--container-padding);display:flex;flex-direction:column;gap:26px;flex:1;min-height:0;overflow-y:auto;box-sizing:border-box;">
+
+  <!-- header -->
+  <div style="display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--border-secondary)">
+    <div style="width:48px;height:48px;border-radius:14px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">&#x2699;&#xFE0F;</div>
+    <div>
+      <div style="font-size:var(--text-xl);font-weight:800;color:var(--text-primary)">Bot Settings</div>
+      <div style="font-size:var(--text-sm);color:var(--text-tertiary);margin-top:3px">Everything in one place &mdash; no code editing, no GitHub, no restart needed for most changes.</div>
+    </div>
+    <button class="btn" onclick="settingsLoadAll()" style="margin-left:auto;padding:9px 18px;font-size:var(--text-sm)">&#x21BA; Reload All</button>
+  </div>
+
+  <!-- info -->
+  <div style="background:var(--info-soft);border:1px solid rgba(56,189,248,.22);border-radius:var(--radius-md);padding:14px 18px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.75">
+    <strong style="color:var(--info)">Quick guide</strong><br>
+    &#x1F6A7; <strong>NNGaming settings</strong> &mdash; managed from the WD Agent tab.<br>
+    &#x1F510; <strong>Passwords &amp; PINs</strong> &mdash; type the new value, save. Leave blank = keep current. No restart needed.<br>
+    &#x1F3E6; <strong>Bank Methods</strong> &mdash; MPay = bot handles automatically. Manual = human does it. Click a bank to move it, &times; to delete.<br>
+    &#x1F500; <strong>Bank Aliases</strong> &mdash; map a mis-spelled name from the site to the correct bank code. Saves instantly.
+  </div>
+
+  <!-- ===== SECTION 1: Links ===== -->
+  <div id="agent-links-card" style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:16px">
+    <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+      &#x1F517; Website Links
+      <span style="font-size:11px;font-weight:400;color:var(--text-muted);background:var(--bg-elevated);padding:2px 9px;border-radius:99px">saved in agent_settings.json</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr;gap:12px">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">&#x1F3AE; Mystic &mdash; New Withdrawal Page <span style="font-weight:400;text-transform:none;color:var(--text-muted)">(what Agent R watches)</span></div>
+        <input id="set-mystic-url" type="url" placeholder="https://mystic-river.launchframer.com/transactions/withdraw/new"
+          style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:var(--radius-sm);padding:10px 13px;color:var(--text-primary);font-size:var(--text-sm);font-family:var(--font-mono);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'">
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">&#x1F4CB; Mystic &mdash; Withdrawal List Page <span style="font-weight:400;text-transform:none;color:var(--text-muted)">(used for Mark DONE MANUAL)</span></div>
+        <input id="set-mystic-list-url" type="url" placeholder="https://mystic-river.launchframer.com/transactions/withdraw/list"
+          style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:var(--radius-sm);padding:10px 13px;color:var(--text-primary);font-size:var(--text-sm);font-family:var(--font-mono);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'">
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">&#x1F4AC; Microsoft Teams URL <span style="font-weight:400;text-transform:none;color:var(--text-muted)">(rarely needs changing)</span></div>
+        <input id="set-teams-url" type="url" placeholder="https://teams.live.com/v2/"
+          style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:var(--radius-sm);padding:10px 13px;color:var(--text-primary);font-size:var(--text-sm);font-family:var(--font-mono);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'">
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn btn-primary" onclick="saveAgentSettings()" style="padding:10px 28px;font-weight:700">&#x1F4BE; Save Links</button>
+      <span id="settings-links-msg" style="font-size:12px;color:var(--text-tertiary)"></span>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 2: Bank Methods ===== -->
+  <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+        &#x1F3E6; Bank Methods
+        <span style="font-size:11px;font-weight:400;color:var(--text-muted);background:var(--bg-elevated);padding:2px 9px;border-radius:99px">MPay = auto &nbsp;|&nbsp; Manual = human</span>
+      </div>
+      <button class="btn" onclick="settingsLoadMethods()" style="padding:6px 14px;font-size:12px">&#x21BA; Reload</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div style="flex:1;min-width:130px">
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;font-weight:600;text-transform:uppercase">Bank name</div>
+        <input id="bm-new-bank" placeholder="e.g. gopay" style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:8px;padding:9px 12px;color:var(--text-primary);font-size:var(--text-sm);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'"
+          onkeypress="if(event.key==='Enter')bmAddBank()">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;font-weight:600;text-transform:uppercase">Method</div>
+        <select id="bm-new-method" style="background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:8px;padding:9px 12px;color:var(--text-primary);font-size:var(--text-sm)">
+          <option value="mpay">MPay (Auto)</option>
+          <option value="manual">Manual</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="bmAddBank()" style="padding:9px 18px;font-size:var(--text-sm)">+ Add</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div style="background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:10px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">&#x26A1; MPay &mdash; Bot handles automatically</div>
+        <div id="bm-mpay-list" style="display:flex;flex-direction:column;gap:6px;min-height:32px"></div>
+      </div>
+      <div style="background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:10px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">&#x270D;&#xFE0F; Manual &mdash; Human does it</div>
+        <div id="bm-manual-list" style="display:flex;flex-direction:column;gap:6px;min-height:32px"></div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted)">Click a bank name to switch it between MPay and Manual. Click &times; to remove it entirely.</div>
+  </div>
+
+  <!-- ===== SECTION 3: Bank Aliases ===== -->
+  <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+        &#x1F500; Bank Aliases
+        <span style="font-size:11px;font-weight:400;color:var(--text-muted);background:var(--bg-elevated);padding:2px 9px;border-radius:99px">fix mis-spelled names the site sends</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="baRestoreDefaults()" style="padding:6px 14px;font-size:12px" title="Wipe the list and write the built-in default back">&#x21B9; Reset to defaults</button>
+        <button class="btn" onclick="settingsLoadAliases()" style="padding:6px 14px;font-size:12px">&#x21BA; Reload</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px">
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;font-weight:600;text-transform:uppercase">Website sends this text</div>
+        <input id="ba-new-find" placeholder='e.g. "Bank Central Asia"' style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:8px;padding:9px 12px;color:var(--text-primary);font-size:var(--text-sm);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'"
+          onkeypress="if(event.key==='Enter')baAddAlias()">
+      </div>
+      <div style="flex:1;min-width:110px">
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;font-weight:600;text-transform:uppercase">Map to bank code</div>
+        <input id="ba-new-replace" placeholder='e.g. "bca"' style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-primary);border-radius:8px;padding:9px 12px;color:var(--text-primary);font-size:var(--text-sm);box-sizing:border-box"
+          onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border-primary)'"
+          onkeypress="if(event.key==='Enter')baAddAlias()">
+      </div>
+      <button class="btn btn-primary" onclick="baAddAlias()" style="padding:9px 18px;font-size:var(--text-sm)">+ Add</button>
+    </div>
+    <div id="ba-list" style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow-y:auto"><!-- built by JS --></div>
+  </div>
+
+  <!-- ===== SECTION 4: Live Scrape Table ===== -->
+  <div id="agent-scrape-card" style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">
+        &#x1F4CB; Live Mystic Scrape Table
+        <span style="font-size:11px;font-weight:400;color:var(--text-muted);background:var(--bg-elevated);padding:2px 9px;border-radius:99px;margin-left:8px">what Agent R reads from Mystic right now</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="scrape-table-count" style="font-size:var(--text-sm);color:var(--text-tertiary)">&#x2014;</span>
+        <button class="btn btn-info" onclick="loadScrapeTable()" style="font-size:12px;padding:6px 16px">&#x27F3; Refresh</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;border-radius:10px;border:1px solid var(--border-secondary)">
+      <table style="width:100%;border-collapse:collapse;font-size:var(--text-sm)">
+        <thead>
+          <tr style="background:var(--bg-elevated);border-bottom:1px solid var(--border-primary)">
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">#</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Ticket</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Site</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Username</th>
+            <th style="padding:9px 13px;text-align:right;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Amount</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Bank</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">SS</th>
+            <th style="padding:9px 13px;text-align:left;color:var(--text-tertiary);font-weight:600;font-size:11px;text-transform:uppercase">Reply</th>
+          </tr>
+        </thead>
+        <tbody id="scrape-table-body">
+          <tr><td colspan="8" style="padding:36px;text-align:center;color:var(--text-muted)">Click Refresh to load</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== SECTION: Updates ===== -->
+  <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+        &#x1F504; Updates
+        <span id="upd-version-badge" style="font-size:11px;font-weight:600;color:var(--text-muted);background:var(--bg-elevated);padding:2px 9px;border-radius:99px">v&mdash;</span>
+      </div>
+      <span id="upd-status-text" style="font-size:12px;color:var(--text-tertiary);margin-left:auto">Loading&hellip;</span>
+    </div>
+
+    <div id="upd-result" style="display:none;font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:10px;padding:12px 14px;line-height:1.6"></div>
+
+    <div id="upd-up-to-date-note" style="display:none;border-radius:10px;padding:10px 14px;font-size:var(--text-sm);font-weight:600"></div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-info" onclick="updCheck(true)" style="padding:9px 22px;font-weight:700" title="Check GitHub for a newer version">&#x1F50E; Check for Updates</button>
+      <button class="btn btn-primary" onclick="updUpdateNow()" style="padding:9px 22px;font-weight:700" title="Checks for and installs the latest code update (fast, recommended)">&#x1F680; Update Now</button>
+      <button class="btn btn-danger" id="upd-full-btn" onclick="updApply('full')" style="padding:9px 18px" title="Downloads the complete package, replaces all program files and restarts">&#x267B;&#xFE0F; Install Full Update</button>
+      <span id="upd-msg" style="font-size:12px;color:var(--text-tertiary)"></span>
+    </div>
+
+    <div style="font-size:11px;color:var(--text-muted);line-height:1.7">
+      <strong>How it works:</strong> updates are manual only &mdash; nothing runs in the background. Press <strong>Check for Updates</strong> to compare this PC with GitHub, <strong>Update Now</strong> to download and install the newest code update, or <strong>Install Full Update</strong> to download the complete package, replace all program files and restart automatically.
+      <strong>Your passwords, settings, screenshots and logs are never overwritten.</strong>
+    </div>
+  </div>
+
+</div>
+</div><!-- /tab-settings -->
+
+<!-- HELP / GUIDE TAB -->
+<div class="tab-content" id="tab-help">
+  <div style="width:100%;max-width:960px;margin:0 auto;padding:28px var(--container-padding);display:flex;flex-direction:column;gap:22px;flex:1;min-height:0;overflow-y:auto;box-sizing:border-box;">
+
+    <div style="display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--border-secondary)">
+      <div style="width:48px;height:48px;border-radius:14px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">&#x2753;</div>
+      <div>
+        <div style="font-size:var(--text-xl);font-weight:800;color:var(--text-primary)">Help &amp; Guide</div>
+        <div style="font-size:var(--text-sm);color:var(--text-tertiary);margin-top:3px">Plain-language instructions &mdash; no programming knowledge needed.</div>
+      </div>
+      <button class="btn" onclick="switchTab('settings')" style="margin-left:auto;padding:9px 18px;font-size:var(--text-sm)">&#x2699;&#xFE0F; Open Settings</button>
+    </div>
+
+    <div style="background:var(--info-soft);border:1px solid rgba(56,189,248,.22);border-radius:var(--radius-md);padding:16px 20px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.8">
+      <strong style="color:var(--info);font-size:var(--text-base)">What is this panel?</strong><br>
+      This is the control room for the withdrawal bot. It shows every withdrawal ticket, lets you approve or reject, takes screenshots from the phones, and runs <strong>Agent R</strong> (the automation that reads Mystic and talks in Teams). Everything is done from this browser page &mdash; you do not edit any code.
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F680; Quick start checklist (first time)</div>
+      <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:9px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.7">
+        <li><strong>Connect the phones.</strong> Plug each phone in by USB and enable USB debugging. Open the <strong>Devices</strong> tab and press refresh until the phone appears as &ldquo;online&rdquo;.</li>
+        <li><strong>Set the websites.</strong> Go to <strong>Settings &#x2192; Website Links</strong>, paste the Mystic withdrawal page and the Teams link, then press <strong>Save Links</strong>.</li>
+        <li><strong>Enter bank passwords &amp; PINs.</strong> On the same page, type the password and PIN for each bank, then press <strong>Save Credentials</strong>. The values are stored on the server PC and are never shown back in the browser.</li>
+        <li><strong>Choose who pays.</strong> In <strong>Bank Methods</strong>, mark a bank as <em>MPay</em> if the bot should transfer automatically, or <em>Manual</em> if a person will do it.</li>
+        <li><strong>Start Agent R.</strong> Open the <strong>AGENT R</strong> tab and press <strong>Start</strong>. Leave it running in the background.</li>
+        <li><strong>Watch the Transactions tab.</strong> New tickets appear here automatically. Approve the good ones, reject the rest.</li>
+      </ol>
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:14px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F4D8; What each tab does</div>
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:10px 18px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.65">
+        <strong>&#x1F4CA; Transactions</strong><span>Every ticket. Search, filter, approve, reject, export to CSV.</span>
+        <strong>&#x270D;&#xFE0F; Manual Entry</strong><span>Add a withdrawal by hand when it is not in Mystic yet.</span>
+        <strong>&#x2705; Mark Sent</strong><span>Mark tickets as already paid on the Mystic withdraw list.</span>
+        <strong>&#x1F4CB; Bulk Import</strong><span>Paste many tickets at once instead of typing them one by one.</span>
+        <strong>&#x1F5A5;&#xFE0F; Monitoring</strong><span>Live list of jobs the bot is working on right now.</span>
+        <strong>&#x1F4F1; Devices</strong><span>Connect and test the phones/emulators.</span>
+        <strong>&#x1F4CA; Google Sheet</strong><span>Optional: copy results into a Google Sheet.</span>
+        <strong>&#x1F916; AGENT R</strong><span>Start/stop the automation. Check its pending tickets, screenshots and replies.</span>
+        <strong>&#x1F512; Admin</strong><span>Allowed IP addresses and config sync. Only the host PC should change this.</span>
+        <strong>&#x1F4DD; Activity Log</strong><span>Everything the bot did, newest first. Use it when something looks wrong.</span>
+        <strong>&#x1F4F8; Screenshots</strong><span>Proof pictures taken from the phones. Search by ticket.</span>
+        <strong>&#x1F50D; SS Search</strong><span>Find a screenshot quickly by ticket, account or name.</span>
+        <strong>&#x2699;&#xFE0F; Settings</strong><span>Links, passwords, bank methods, aliases and updates.</span>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F3A8; What the colours mean</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:var(--text-sm)">
+        <span style="background:var(--success-soft);color:var(--success);padding:4px 12px;border-radius:99px">Success / paid</span>
+        <span style="background:var(--warning-soft);color:var(--warning);padding:4px 12px;border-radius:99px">Pending / waiting</span>
+        <span style="background:var(--danger-soft);color:var(--danger);padding:4px 12px;border-radius:99px">Failed / rejected</span>
+        <span style="background:var(--info-soft);color:var(--info);padding:4px 12px;border-radius:99px">Processing / information</span>
+        <span style="background:var(--bg-elevated);color:var(--text-secondary);padding:4px 12px;border-radius:99px">Neutral / removed</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted)">Tip: the small number badges on the tabs show how many items are waiting in that tab.</div>
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F504; Updates &mdash; keeping every PC current</div>
+      <div style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.75">
+        Open <strong>Settings &#x2192; Updates</strong>. The version badge shows what this PC is running. Press <strong>Check for Updates</strong> to see if a newer version exists, <strong>Update Now</strong> to install the newest code update in one click, or <strong>Install Full Update</strong> to replace the whole program (the app restarts).<br>
+        &bull; <strong>Code update</strong> &mdash; updates bank scripts, Agent R and this web page. Fast and safe, usually no rebuild.<br>
+        &bull; <strong>Full update</strong> &mdash; replaces the exe, libraries and every program file, then the app restarts by itself. Your passwords, settings and data are preserved.<br>
+        Updates are <strong>manual only</strong> &mdash; nothing runs in the background. If this PC is already current, the panel shows <strong>&ldquo;Already up to date&rdquo;</strong>. <strong>Your passwords and settings are never touched.</strong>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F527; Common problems &amp; fixes</div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.7">
+        <div><strong>&ldquo;No devices found&rdquo;</strong><br>Cable not connected, USB debugging is off, or the phone asked for permission and nobody tapped Allow. Reconnect, unlock the phone and watch for a popup.</div>
+        <div><strong>Bot not creating tickets</strong><br>Check the <strong>Activity Log</strong>. Usually the Mystic link is wrong, or you are logged out of the website. Open AGENT R, press Stop, then Start again.</div>
+        <div><strong>Tickets stuck on &ldquo;Pending&rdquo;</strong><br>The screenshot check has not finished yet. Wait a few seconds. If it stays stuck, press the refresh button on the tab.</div>
+        <div><strong>&ldquo;View-only&rdquo; message</strong><br>You opened the panel from another PC. Only the host PC (or an allowed IP in <strong>Admin</strong>) may make changes. Ask the owner to add your IP.</div>
+        <div><strong>Update check failed</strong><br>Make sure this PC is connected to the internet and can reach GitHub. Press <strong>Check for Updates</strong> again.</div>
+      </div>
+    </div>
+
+    <div style="background:var(--bg-tertiary);border:1px solid var(--border-primary);border-radius:var(--radius-lg);padding:22px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:var(--text-base);font-weight:700;color:var(--text-primary)">&#x1F4D6; Words you will see</div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:9px 18px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.65">
+        <strong>Ticket</strong><span>One withdrawal request from a member.</span>
+        <strong>Agent R</strong><span>The automation that reads Mystic and replies in Teams.</span>
+        <strong>WD</strong><span>Withdrawal.</span>
+        <strong>MPay</strong><span>The bot makes the bank transfer automatically.</span>
+        <strong>Manual</strong><span>A human makes the transfer, then marks it done.</span>
+        <strong>SS / Screenshot</strong><span>A photo from the phone used as proof of payment.</span>
+        <strong>GC</strong><span>A group chat in Teams.</span>
+        <strong>Pending</strong><span>Waiting for approval or for a screenshot check.</span>
+        <strong>Baseline</strong><span>Old tickets loaded only for reference, not to be paid.</span>
+      </div>
+    </div>
+
+    <div style="text-align:center;font-size:12px;color:var(--text-muted);padding:6px 0 10px">
+      Still stuck? Ask the person who set up this bot. Include the time and the ticket ID &mdash; it makes finding the problem much faster.
+    </div>
+
+  </div>
+</div><!-- /tab-help -->
+</div><!-- /app-body -->
+
+<!-- TASK SIDEBAR -->
+<aside class="fixed-task-sidebar" id="fixed-task-sidebar">
+  <div class="sidebar-header">
+    <span style="display:flex;align-items:center;gap:9px">⚡ Live Tasks <span style="width:9px;height:9px;border-radius:50%;background:#ef4444;animation:pulse 1.5s infinite"></span></span>
+    <div style="display:flex;gap:9px;align-items:center">
+      <span class="tab-badge badge-orange" id="task-count-badge">0</span>
+      <button class="btn btn-info" style="font-size:11px;padding:5px 12px" onclick="loadActiveTasks()">⟳</button>
+    </div>
+  </div>
+  <div class="tasks-area" id="tasks-area">
+    <div class="empty-tasks"><span class="icon">🤖</span><div class="title">No active tasks</div></div>
+  </div>
+</aside>
+
+<button id="sidebar-toggle-btn" onclick="toggleTaskSidebar()" style="display:none;position:fixed;bottom:64px;left:18px;width:52px;height:52px;border-radius:50%;background:var(--primary);color:white;border:none;box-shadow:0 4px 16px rgba(225,29,46,0.45);align-items:center;justify-content:center;font-size:22px;z-index:96;cursor:pointer;">⚡</button>
+
+<footer>
+  <span id="footer-status">● Connecting…</span>
+  <span id="footer-time"></span>
+</footer>
+
+<div id="smHoverPreview" class="sm-hover-preview"></div>
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+window.PANEL = { apiPrefix: '/sepuh', storagePrefix: 'mpoplay', deviceNames: false, maintenance: false, settingsApiPrefix: '/sepuh', agentR: true, agentLinks: false };
+</script>
+<script src="assets/panel.js?v=5"></script>
+<script src="assets/devices-pro.js?v=1"></script>
+<!-- NAME VERIFICATION MODAL -->
+<div id="nameVerifyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(4px);">
+  <div style="background:var(--bg-secondary); border-radius:16px; padding:24px; max-width:450px; width:90%; box-shadow:0 10px 30px rgba(0,0,0,0.5); border:1px solid var(--border-primary);">
+    <h2 style="margin:0 0 16px 0; color:var(--warning); font-size:20px; display:flex; align-items:center; gap:10px;">
+      ⚠️ Name Verification Required
+    </h2>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12px; color:var(--text-tertiary); text-transform:uppercase; font-weight:700;">Transfer Type</label>
+      <div id="nvTransferType" style="font-size:16px; font-weight:600; color:var(--primary); margin-top:4px;"></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12px; color:var(--text-tertiary); text-transform:uppercase; font-weight:700;">Expected Name</label>
+      <div id="nvExpectedName" style="font-size:16px; font-weight:600; color:var(--text-primary); background:var(--bg-elevated); padding:10px; border-radius:8px; margin-top:4px;"></div>
+    </div>
+    <div style="margin-bottom:20px;">
+      <label style="font-size:12px; color:var(--text-tertiary); text-transform:uppercase; font-weight:700;">Extracted Name</label>
+      <div id="nvExtractedName" style="font-size:16px; font-weight:600; color:var(--danger); background:var(--danger-soft); padding:10px; border-radius:8px; margin-top:4px; border:1px solid rgba(248,113,113,0.3);"></div>
+    </div>
+    <div style="display:flex; gap:12px;">
+      <button onclick="respondToNameVerify(false)" style="flex:1; padding:12px; border-radius:8px; border:none; background:var(--danger); color:white; font-weight:700; cursor:pointer; font-size:15px;">✕ Cancel Transfer</button>
+      <button onclick="respondToNameVerify(true)" style="flex:1; padding:12px; border-radius:8px; border:none; background:var(--success); color:white; font-weight:700; cursor:pointer; font-size:15px;">✓ Proceed Anyway</button>
+    </div>
+  </div>
+</div>
+
+<div id="pwd-modal" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.62);align-items:center;justify-content:center;padding:16px">
+  <div class="glass-card" style="max-width:430px;width:100%;padding:24px">
+    <h3 style="margin:0 0 4px">Change password</h3>
+    <p style="margin:0 0 16px;color:var(--text-tertiary);font-size:var(--text-sm)">Minimum 8 characters. You will keep your current role and Node access.</p>
+    <div style="display:grid;gap:10px">
+      <input id="pwd-current" type="password" placeholder="Current password" autocomplete="current-password" style="padding:11px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+      <input id="pwd-new" type="password" placeholder="New password" autocomplete="new-password" style="padding:11px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+      <input id="pwd-new2" type="password" placeholder="Repeat new password" autocomplete="new-password" style="padding:11px 12px;border-radius:8px;background:var(--bg-primary);border:1px solid var(--border-primary);color:var(--text-primary)">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" onclick="submitPasswordChange()" style="flex:1;padding:11px">Save password</button>
+      <button class="btn btn-primary" onclick="closeChangePassword()" style="flex:1;padding:11px;background:var(--bg-tertiary);color:var(--text-secondary)">Cancel</button>
+    </div>
+    <div id="pwd-msg" style="margin-top:10px;font-size:var(--text-sm);color:var(--danger)"></div>
+  </div>
+</div>
+
+<script src="assets/panel-footer.js?v=1"></script>
+
+<!-- ═══ SITE CONFIG (same method as index.html) — edit ONLY the descriptor below ═══ -->
+<script>
+window.SITE_CFG = {
+  siteId: 'nngaming',                  // key in SITE_DEFAULTS (wd_agent.py) — Sepuh runs on NNGaming
+  label: 'Sepuh',
+  api: function () { return (window.PANEL && window.PANEL.apiPrefix) || ''; },   // -> /sepuh/api/wd/config
+  mount: 'sc-mount',
+  minLabel: 'BIG-A Amount (IDR) — tag as BIG-A when amount is this or more',
+  channel: { placeholder: 'e.g. MPAY_CH11', options: Array.from({length: 20}, function (_, i) { return 'MPAY_CH' + String(i + 1).padStart(2, '0'); }) },   // hint + autocomplete for the channel box
+  channelRanges: false,                // true = show per-channel min/max (Nekatwin / Macantogel style)
+  showEnabled: false,                  // true = show a "Site Enabled" checkbox
+  showSkip: false,                     // this server route does not forward skip_non_new_auto_approve (see notes)
+  sendSite: true,                      // send ?site=ID and {site:ID} like index.html
+  alwaysSendFormat: 'list',            // 'list' (index.html) or 'string' ("bca, bni")
+  globalToggles: 'auto',               // 'auto' = show Auto Check Reply / Auto Screenshot only if the server reports them
+  reloadOn: '[data-wdtab="wd-config"]' // re-read config when this sub-tab is opened
+};
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   SITE CONFIG PANEL — same method as index.html
+   • One descriptor (window.SITE_CFG, just above this script) is the ONLY thing
+     that differs between pages. Change the site / hints there, nothing else.
+   • Bank → channel and "Always send" are pills (add / ✕), not text boxes.
+   • Save = one POST; afterwards the config is re-read and compared, so you
+     are told if the server did not keep something.
+   ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var D = window.SITE_CFG;
+  if (!D) return;
+
+  var st = { bankMap: {}, alwaysSend: [], channelRanges: {}, loaded: false, dirty: false, hasGlobal: false };
+
+  // ── helpers ──────────────────────────────────────────────────────────
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function parseNum(v) { return parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0; }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function note(msg, type) { if (typeof window.toast === 'function') window.toast(msg, type || 'info'); else console.log('[site-config]', msg); }
+  function el(id) { return document.getElementById('sc-' + id); }
+  function base() { return typeof D.api === 'function' ? D.api() : (D.api || ''); }
+  function cfgUrl() { return base() + '/api/wd/config' + (D.sendSite === false ? '' : '?site=' + encodeURIComponent(D.siteId)); }
+  function chanLabel(v) { return (v && typeof v === 'object') ? (v.method || v.channel || JSON.stringify(v)) : String(v); }
+
+  async function getJSON(url) {
+    var res = await fetch(url, { cache: 'no-store' });
+    var j = await res.json().catch(function () { return {}; });
+    if (j.success === false || (!j.config && !res.ok)) throw new Error(j.error || ('HTTP ' + res.status + ' · ' + url));
+    return j;
+  }
+  async function postJSON(url, body) {
+    var res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await res.json().catch(function () { return {}; });
+    if (!res.ok || j.success === false) throw new Error(j.error || ('HTTP ' + res.status));
+    return j;
+  }
+
+  function markDirty() {
+    st.dirty = true;
+    var d = el('dirty'); if (d) d.style.display = 'inline';
+  }
+  function clearDirty() {
+    st.dirty = false;
+    var d = el('dirty'); if (d) d.style.display = 'none';
+  }
+
+  // ── markup ───────────────────────────────────────────────────────────
+  function checkRow(id, label, extraClass) {
+    return '<label class="sc-check ' + (extraClass || '') + '" id="sc-row-' + id + '"><input type="checkbox" id="sc-' + id + '"> ' + label + '</label>';
+  }
+
+  function buildHTML() {
+    var extra = (D.extraFields || []).map(function (f) {
+      return '<div class="sc-field"><label class="sc-label">' + esc(f.label) + '</label><input type="text" id="sc-x-' + esc(f.key) + '" class="sc-input" autocomplete="off"></div>';
+    }).join('');
+
+    var opts = (D.channel && D.channel.options || []).map(function (o) { return '<option value="' + esc(o) + '">'; }).join('');
+    var ph = esc((D.channel && D.channel.placeholder) || 'Channel');
+
+    return '' +
+    '<div class="sc-grid">' +
+      '<div class="sc-card">' +
+        '<h3>⚙️ ' + esc(D.label) + ' Settings <span id="sc-dirty" class="sc-dirty" style="display:none">● unsaved</span></h3>' +
+        extra +
+        '<div class="sc-field"><label class="sc-label">' + esc(D.minLabel || 'Min Amount (IDR)') + '</label><input type="text" id="sc-min" class="sc-input" value="2,000,000"></div>' +
+        (D.showEnabled ? checkRow('enabled', 'Site Enabled') : '') +
+        checkRow('aa', 'Enable Auto-Approve') +
+        (D.showSkip === false ? '' : checkRow('skip', '⏸ Pause Auto-Approve for NON-NEW (repeat) tickets only', 'sc-warn')) +
+        checkRow('send', 'Auto Send to Teams') +
+        checkRow('reply', 'Auto Check Reply') +
+        checkRow('ss', 'Auto Screenshot (Checker)') +
+        '<div class="sc-field"><label class="sc-label">Auto-Approve Min (IDR)</label><input type="text" id="sc-aamin" class="sc-input" value="0"></div>' +
+        '<div class="sc-field"><label class="sc-label">Auto-Approve Max (IDR)</label><input type="text" id="sc-aamax" class="sc-input" value="1,000,000"></div>' +
+        '<div class="sc-actions"><button type="button" class="btn btn-primary" id="sc-save">💾 Save Config</button>' +
+        '<button type="button" class="btn" id="sc-reload">↻ Reload</button></div>' +
+      '</div>' +
+      '<div class="sc-card">' +
+        '<h3>🏦 Bank Payment Methods</h3>' +
+        '<div class="sc-sub sc-ok">🤖 Bank → Payment Method Assignment</div>' +
+        '<div id="sc-map" class="sc-pills"></div>' +
+        '<div class="sc-addrow">' +
+          '<input type="text" id="sc-bank" class="sc-input" placeholder="Bank (e.g. bca)" autocomplete="off">' +
+          '<input type="text" id="sc-chan" class="sc-input" placeholder="' + ph + '" list="sc-chan-options" autocomplete="off">' +
+          '<datalist id="sc-chan-options">' + opts + '</datalist>' +
+          '<button type="button" class="btn btn-success btn-sm" id="sc-addmap">Add</button>' +
+        '</div>' +
+        '<div class="sc-hint">' + ph + '</div>' +
+        '<div id="sc-ranges-sec" style="display:none">' +
+          '<div class="sc-sub sc-warnc">💰 Per-Channel Amount Ranges (IDR)</div>' +
+          '<div id="sc-ranges" class="sc-ranges"></div>' +
+          '<div class="sc-hint">A channel with no range set uses the Auto-Approve Min/Max on the left.</div>' +
+        '</div>' +
+        '<div class="sc-sub sc-info">📢 Always Send to Teams</div>' +
+        '<div id="sc-always" class="sc-pills"></div>' +
+        '<div class="sc-addrow">' +
+          '<input type="text" id="sc-addalways" class="sc-input" placeholder="Add bank (e.g. mandiri)" autocomplete="off">' +
+          '<button type="button" class="btn btn-info btn-sm" id="sc-addalways-btn">Add</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // ── pills ────────────────────────────────────────────────────────────
+  function renderPills() {
+    var map = el('map'), always = el('always');
+    if (!map || !always) return;
+    var banks = Object.keys(st.bankMap).sort();
+    map.innerHTML = banks.length ? banks.map(function (b) {
+      return '<span class="sc-pill"><strong>' + esc(b.toUpperCase()) + '</strong> → ' + esc(chanLabel(st.bankMap[b])) +
+             '<span class="rm" data-kind="map" data-key="' + esc(b) + '" title="Remove">✕</span></span>';
+    }).join('') : '<span class="sc-empty">No banks assigned</span>';
+    always.innerHTML = st.alwaysSend.length ? st.alwaysSend.map(function (b) {
+      return '<span class="sc-pill"><strong>' + esc(b.toUpperCase()) + '</strong>' +
+             '<span class="rm" data-kind="always" data-key="' + esc(b) + '" title="Remove">✕</span></span>';
+    }).join('') : '<span class="sc-empty">No banks assigned</span>';
+  }
+
+  // ── per-channel ranges (index.html: renderChannelRanges / collectChannelRanges) ──
+  function rangeChannels() {
+    var seen = {};
+    Object.keys(st.bankMap).forEach(function (b) {
+      var c = chanLabel(st.bankMap[b]).trim().toUpperCase();
+      if (c && c !== 'MANUAL' && c !== 'MPAY' && c !== 'MVP') seen[c] = 1;
+    });
+    return Object.keys(seen);
+  }
+  function renderRanges() {
+    var sec = el('ranges-sec'), box = el('ranges');
+    if (!sec || !box) return;
+    if (!D.channelRanges) { sec.style.display = 'none'; return; }
+    // keep whatever is typed right now before re-drawing
+    st.channelRanges = collectRanges();
+    var chans = rangeChannels();
+    if (!chans.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
+    sec.style.display = 'block';
+    box.innerHTML = chans.map(function (ch) {
+      var r = st.channelRanges[ch] || {};
+      var min = r.min !== undefined ? r.min : 0, max = r.max !== undefined ? r.max : 1000000;
+      var k = esc(ch);
+      return '<div class="sc-rangerow"><span class="sc-chname">' + k + '</span>' +
+        '<input type="text" class="sc-input sc-rmin" data-ch="' + k + '" value="' + fmt(min) + '" placeholder="Min">' +
+        '<span>–</span>' +
+        '<input type="text" class="sc-input sc-rmax" data-ch="' + k + '" value="' + fmt(max) + '" placeholder="Max"></div>';
+    }).join('');
+  }
+  function collectRanges() {
+    var out = {};
+    for (var k in st.channelRanges) out[k] = st.channelRanges[k];
+    var box = el('ranges');
+    if (!box) return out;
+    box.querySelectorAll('.sc-rmin').forEach(function (inp) {
+      var ch = inp.getAttribute('data-ch');
+      var mx = box.querySelector('.sc-rmax[data-ch="' + ch.replace(/"/g, '\\"') + '"]');
+      out[ch] = { min: parseNum(inp.value), max: mx ? (parseNum(mx.value) || 1000000) : 1000000 };
+    });
+    return out;
+  }
+  function usedRanges() {   // only the channels that are still assigned to a bank
+    var all = collectRanges(), out = {};
+    rangeChannels().forEach(function (ch) { if (all[ch]) out[ch] = all[ch]; });
+    return out;
+  }
+
+  // ── add / remove ─────────────────────────────────────────────────────
+  function addMap() {
+    var b = el('bank').value.trim().toLowerCase(), c = el('chan').value.trim();
+    if (!b) return note('⚠️ Enter a bank name', 'warning');
+    if (!c) return note('⚠️ Enter a channel', 'warning');
+    st.bankMap[b] = c;
+    el('bank').value = '';
+    renderPills(); renderRanges(); markDirty();
+    note('✅ ' + b.toUpperCase() + ' → ' + c + ' (press Save)', 'success');
+  }
+  function addAlways() {
+    var b = el('addalways').value.trim().toLowerCase();
+    if (!b) return note('⚠️ Enter a bank name', 'warning');
+    if (st.alwaysSend.indexOf(b) !== -1) return note('⚠️ Already in Always Send', 'warning');
+    st.alwaysSend.push(b);
+    el('addalways').value = '';
+    renderPills(); markDirty();
+  }
+  function removeItem(kind, key) {
+    if (kind === 'map') delete st.bankMap[key];
+    else st.alwaysSend = st.alwaysSend.filter(function (x) { return x !== key; });
+    renderPills(); renderRanges(); markDirty();
+  }
+
+  // ── load ─────────────────────────────────────────────────────────────
+  function setChk(id, v) { var e = el(id); if (e) e.checked = !!v; }
+  function setVal(id, v) { var e = el(id); if (e) e.value = v == null ? '' : v; }
+
+  function apply(j) {
+    var c = j.config || {}, g = j.global || {};
+    (D.extraFields || []).forEach(function (f) { setVal('x-' + f.key, f.get ? f.get(j) : ''); });
+    setVal('min', fmt(c.min_amount || 2000000));
+    if (D.showEnabled) setChk('enabled', c.enabled !== false);
+    setChk('aa', c.auto_approve_enabled !== false);
+    setChk('skip', c.skip_non_new_auto_approve === true);
+    setChk('send', c.auto_send_enabled !== false);
+    setVal('aamin', fmt(c.auto_approve_min_amount || 0));
+    setVal('aamax', fmt(c.auto_approve_max_amount || 1000000));
+
+    // the two global toggles: only shown / saved when the server really reports them,
+    // so saving here can never flip a setting this page cannot see.
+    var gv = function (k) { return k in g ? g[k] : (k in c ? c[k] : undefined); };
+    var rv = gv('auto_check_reply_enabled'), sv = gv('auto_screenshot_enabled');
+    st.hasGlobal = D.globalToggles === 'always' || rv !== undefined || sv !== undefined;
+    ['reply', 'ss'].forEach(function (id) { var r = el('row-' + id); if (r) r.style.display = st.hasGlobal ? '' : 'none'; });
+    setChk('reply', rv !== false);
+    setChk('ss', sv !== false);
+
+    st.bankMap = JSON.parse(JSON.stringify(c.bank_method_map || {}));
+    st.alwaysSend = (c.always_send_banks || []).map(function (x) { return String(x).toLowerCase(); });
+    st.channelRanges = JSON.parse(JSON.stringify(c.channel_amount_ranges || {}));
+    renderPills();
+    renderRanges();
+    clearDirty();
+  }
+
+  async function load(quiet) {
+    try {
+      var j = await getJSON(cfgUrl());
+      apply(j);
+      st.loaded = true;
+      return j;
+    } catch (e) {
+      if (!quiet) note('❌ Load config (' + cfgUrl() + '): ' + e.message, 'error');
+      throw e;
+    }
+  }
+
+  // ── save ─────────────────────────────────────────────────────────────
+  function canon(o) { return JSON.stringify(o, Object.keys(o || {}).sort()); }
+
+  async function save() {
+    var aaMin = parseNum(el('aamin').value), aaMax = parseNum(el('aamax').value);
+    if (aaMax && aaMin > aaMax) return note('⚠️ Auto-Approve Min is greater than Max — check your values', 'warning');
+
+    var p = {};
+    if (D.sendSite !== false) p.site = D.siteId;
+    (D.extraFields || []).forEach(function (f) { p[f.key] = (el('x-' + f.key).value || '').trim(); });
+    if (D.showEnabled) p.enabled = el('enabled').checked;
+    p.min_amount = parseNum(el('min').value) || 2000000;
+    p.auto_approve_enabled = el('aa').checked;
+    if (el('skip')) p.skip_non_new_auto_approve = el('skip').checked;
+    p.auto_send_enabled = el('send').checked;
+    p.auto_approve_min_amount = aaMin;
+    p.auto_approve_max_amount = aaMax || 1000000;
+    if (st.hasGlobal) { p.auto_check_reply_enabled = el('reply').checked; p.auto_screenshot_enabled = el('ss').checked; }
+    p.bank_method_map = st.bankMap;
+    p.always_send_banks = D.alwaysSendFormat === 'string' ? st.alwaysSend.join(', ') : st.alwaysSend;
+    var ranges = null;
+    if (D.channelRanges) { ranges = usedRanges(); p.channel_amount_ranges = ranges; }
+
+    var btn = el('save'); if (btn) btn.disabled = true;
+    try {
+      await postJSON(base() + '/api/wd/config', p);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      note('❌ Save failed: ' + e.message, 'error');
+      throw e;
+    }
+    // read it back and make sure the server really kept it
+    try {
+      var j = await getJSON(cfgUrl()), c = j.config || {}, lost = [];
+      if (canon(c.bank_method_map || {}) !== canon(st.bankMap)) lost.push('bank → channel');
+      var got = (c.always_send_banks || []).map(function (x) { return String(x).toLowerCase(); }).sort().join(',');
+      if (got !== st.alwaysSend.slice().sort().join(',')) lost.push('always send');
+      if (ranges && canon(c.channel_amount_ranges || {}) !== canon(ranges)) lost.push('channel ranges');
+      var G = j.global || {};
+      Object.keys(p).forEach(function (k) {
+        if (k === 'site' || k === 'bank_method_map' || k === 'always_send_banks' || k === 'channel_amount_ranges') return;
+        if ((D.extraFields || []).some(function (f) { return f.key === k; })) return;
+        var v = p[k], g = (k in c) ? c[k] : G[k];
+        if (g === undefined) return;                       // server does not report it back: cannot check
+        if (typeof v === 'boolean' ? (!!g !== v) : (Number(g) !== Number(v))) lost.push(k);
+      });
+      apply(j);
+      if (lost.length) note('⚠️ Saved, but the server did not keep: ' + lost.join(', '), 'warning');
+      else note('💾 ' + D.label + ' config saved', 'success');
+    } catch (e) {
+      clearDirty();
+      note('💾 Saved (could not re-read to verify: ' + e.message + ')', 'warning');
+    }
+    if (btn) btn.disabled = false;
+  }
+
+  // ── wiring ───────────────────────────────────────────────────────────
+  function css() {
+    if (document.getElementById('site-config-css')) return;
+    var s = document.createElement('style');
+    s.id = 'site-config-css';
+    s.textContent =
+      '.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:900px){.sc-grid{grid-template-columns:1fr}}' +
+      '.sc-card{background:var(--bg-elevated);border:1px solid var(--border-primary,var(--border-secondary));border-radius:var(--radius-md,14px);padding:22px;box-shadow:var(--shadow-md,none);min-width:0}' +
+      '.sc-card h3{font-size:14px;font-weight:700;margin:0 0 18px;color:var(--primary);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
+      '.sc-dirty{font-size:10px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--warning-soft);color:var(--warning);letter-spacing:.3px}' +
+      '.sc-field{margin-bottom:16px}.sc-label{display:block;font-size:11px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.6px;font-weight:700}' +
+      '.sc-input{width:100%;box-sizing:border-box;background:var(--bg-secondary);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-family:var(--font-mono,monospace);font-size:13px;margin-top:5px;outline:none}' +
+      '.sc-input:focus{border-color:var(--primary)}' +
+      '.sc-check{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer;margin-bottom:14px;color:var(--text-primary)}.sc-check input{width:auto;height:auto}' +
+      '.sc-warn{background:var(--warning-soft);padding:10px 14px;border-radius:8px;color:var(--warning);font-weight:600}' +
+      '.sc-actions{display:flex;gap:10px;margin-top:6px}' +
+      '.sc-sub{font-size:12px;font-weight:700;margin:0 0 12px;text-transform:uppercase;letter-spacing:.6px}.sc-ok{color:var(--success)}.sc-warnc{color:var(--warning)}.sc-info{color:var(--info)}' +
+      '.sc-pills{display:flex;flex-wrap:wrap;gap:7px;min-height:44px;padding:12px;background:var(--bg-tertiary);border:1px solid var(--border-secondary);border-radius:var(--radius-sm,10px);margin-bottom:12px;align-content:flex-start}' +
+      '.sc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--border-secondary);background:var(--bg-elevated);color:var(--text-primary)}' +
+      '.sc-pill .rm{cursor:pointer;color:var(--danger);font-weight:700;margin-left:4px;font-size:11px}' +
+      '.sc-empty{font-size:12px;color:var(--text-tertiary)}' +
+      '.sc-addrow{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:6px}.sc-addrow .sc-input{flex:1;min-width:110px;margin-top:0}' +
+      '.sc-hint{font-size:10px;color:var(--text-tertiary);margin-bottom:20px}' +
+      '.sc-ranges{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}.sc-rangerow{display:flex;gap:9px;align-items:center}' +
+      '.sc-rangerow .sc-input{margin-top:0}.sc-chname{min-width:80px;font-family:var(--font-mono,monospace);font-weight:700;font-size:12px;color:var(--warning)}';
+    document.head.appendChild(s);
+  }
+
+  function init() {
+    var mount = document.getElementById(D.mount || 'sc-mount');
+    if (!mount) { console.warn('[site-config] mount element not found'); return; }
+    css();
+    mount.innerHTML = buildHTML();
+
+    el('save').addEventListener('click', function () { save().catch(function () {}); });
+    el('reload').addEventListener('click', function () {
+      if (st.dirty && !confirm('Discard your unsaved changes and reload from the server?')) return;
+      load().then(function () { note('↻ Reloaded', 'info'); }).catch(function () {});
+    });
+    el('addmap').addEventListener('click', addMap);
+    el('addalways-btn').addEventListener('click', addAlways);
+    ['bank', 'chan'].forEach(function (id) { el(id).addEventListener('keypress', function (e) { if (e.key === 'Enter') addMap(); }); });
+    el('addalways').addEventListener('keypress', function (e) { if (e.key === 'Enter') addAlways(); });
+    mount.addEventListener('click', function (e) {
+      var rm = e.target.closest ? e.target.closest('.rm') : null;
+      if (rm && mount.contains(rm)) removeItem(rm.getAttribute('data-kind'), rm.getAttribute('data-key'));
+    });
+    mount.addEventListener('input', function (e) { if (e.target && e.target.id !== 'sc-bank' && e.target.id !== 'sc-chan' && e.target.id !== 'sc-addalways') markDirty(); });
+    mount.addEventListener('change', markDirty);
+    // thousands separators on every money field, like index.html
+    mount.addEventListener('blur', function (e) {
+      var t = e.target;
+      if (t && (t.id === 'sc-min' || t.id === 'sc-aamin' || t.id === 'sc-aamax' || (t.classList && (t.classList.contains('sc-rmin') || t.classList.contains('sc-rmax'))))) t.value = fmt(parseNum(t.value));
+    }, true);
+
+    // hook for pages that have their own tab system
+    if (D.reloadOn) {
+      document.querySelectorAll(D.reloadOn).forEach(function (b) {
+        b.addEventListener('click', function () { if (!st.dirty) load(true).catch(function () {}); });
+      });
+    }
+    if (D.autoLoad !== false) load(true).catch(function (e) { console.warn('[site-config] first load failed:', e.message); });
+  }
+
+  window.SiteCfg = { load: load, save: save, state: st };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>

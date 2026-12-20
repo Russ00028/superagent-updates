@@ -1,13 +1,13 @@
 {
-    "version":  "2.4.0",
-    "released":  "2026-11-22",
-    "notes":  "v2.4.0 - Full build release. Master: rate limiting removed.",
-    "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/MPOMasterv2-code.zip",
-                 "sha256":  "6E3ED2C45C619AFEBCED19A6CE17D344F8F67C11FDD93BE3B44A6ECEF5ECE92D"
-             },
-    "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.4.0/MPOMasterv2-full.zip",
-                 "sha256":  "0B6CA2CFD0655AE8CD132736787FE5FF88093E4ACACFD281DC692A75F8696B05"
-             }
+  "version": "2.5.0",
+  "released": "2026-12-20",
+  "notes": "v2.5.0 - Master SSO + Screenshot Viewer. NEW: One-click Open Node single sign-on (HMAC one-time tickets, auto user sync), cross-Node screenshot browser and search with secure image proxy, smarter Node capability/token checks. FIX: Dead dashboard iframe modal removed; updater full/code handling and protected runtime files updated.",
+  "code": {
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/MPOMasterv2-code.zip",
+    "sha256": "1B320D0352730903B33E1715731DBD1F9F1E8606ADD7DD39C178DEB79E763F83"
+  },
+  "full": {
+    "url": "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.0/MPOMasterv2-full.zip",
+    "sha256": "E2326E1838D15BC27A0FD83823807FC7A8C2AEE5BF4B639C58E92C670561DB5E"
+  }
 }

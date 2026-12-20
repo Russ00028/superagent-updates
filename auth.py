@@ -33,6 +33,9 @@
 # =============================================================================
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -70,7 +73,7 @@ DEFAULT_ROLE = 'viewer'
 # No login needed. /api/node/info and /api/node/health contain no secrets and
 # are used by the Master to discover a Node before the token is configured.
 OPEN_PATHS = (
-    '/login', '/logout', '/api/health',
+    '/login', '/logout', '/sso', '/api/health',
     '/api/node/info', '/api/node/health',
     '/octopus_logo.png',
     '/flow.png',
@@ -499,6 +502,8 @@ def has_permission(role: str, permission: str) -> bool:
 
 def required_permission(method: str, path: str) -> str:
     method = (method or 'GET').upper()
+    if path.startswith('/api/master/screenshots'):
+        return 'operate'                    # bank screenshots: operators and admins only
     if method in ('GET', 'HEAD', 'OPTIONS'):
         return 'view'
     if path == '/api/me/password':
@@ -555,6 +560,65 @@ def _master_token_ok() -> bool:
     expected = _state.get('sync_token') or ''
     supplied = _master_token_from_request()
     return bool(expected and supplied and secrets.compare_digest(expected, supplied))
+
+
+# =============================================================================
+# Master -> Node single sign-on
+#
+# A user who is already signed in on the Master opens a Node through the
+# Master (/go/node/<id>). The Master signs a short-lived, one-time ticket with
+# the shared sync token; the Node checks the signature, finds the same account
+# in its synced user list and opens a normal session - no second login.
+# The sync token itself never leaves the servers.
+# =============================================================================
+SSO_TTL_SECONDS = 90
+_sso_used: dict = {}
+_sso_lock = threading.Lock()
+
+
+def _b64e(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode('ascii').rstrip('=')
+
+
+def _b64d(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
+
+
+def make_sso_ticket(username: str) -> str:
+    """Master side: sign a ticket for an already signed-in user."""
+    key = str(_state.get('sync_token') or '')
+    if not key or not username:
+        return ''
+    body = _b64e(json.dumps({'u': str(username), 'e': int(time.time()) + SSO_TTL_SECONDS,
+                             'j': secrets.token_hex(8)}, separators=(',', ':')).encode('utf-8'))
+    sig = hmac.new(key.encode('utf-8'), body.encode('ascii'), hashlib.sha256).hexdigest()
+    return body + '.' + sig
+
+
+def verify_sso_ticket(ticket: str):
+    """Node side: returns (username, error). A ticket works once."""
+    key = str(_state.get('sync_token') or '')
+    if not key:
+        return None, 'This Node has no sync token configured'
+    try:
+        body, sig = str(ticket or '').split('.', 1)
+        good = hmac.new(key.encode('utf-8'), body.encode('ascii'), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(good, sig):
+            return None, 'Bad signature (sync token differs from the Master)'
+        data = json.loads(_b64d(body).decode('utf-8'))
+        if int(data.get('e', 0)) < time.time():
+            return None, 'Ticket expired - open the Node from the Master again'
+        jti = str(data.get('j') or '')
+        now = time.time()
+        with _sso_lock:
+            for k in [k for k, v in _sso_used.items() if v < now]:
+                _sso_used.pop(k, None)
+            if not jti or jti in _sso_used:
+                return None, 'Ticket already used'
+            _sso_used[jti] = now + SSO_TTL_SECONDS + 5
+        return _normalize_username(data.get('u')), ''
+    except Exception:
+        return None, 'Invalid ticket'
 
 
 # =============================================================================
@@ -2170,6 +2234,42 @@ def init(app, runtime_dir: str, node_info: dict | None = None,
                       'summary': (f'Logged in as {user.get("role", DEFAULT_ROLE)}'
                                   + (' (username only)' if not password_required else '')),
                       'ok': True, 'action': 'login'})
+        nxt = request.args.get('next', '') or '/'
+        if not nxt.startswith('/') or nxt.startswith('//'):
+            nxt = '/'
+        return redirect(nxt)
+
+    @app.route('/sso')
+    def sso_login():
+        """Node only: accept a ticket signed by the Master and open a session."""
+        if mode != 'node':
+            return redirect('/login')
+        username, err = verify_sso_ticket(request.args.get('t', ''))
+        user = get_user(username) if username else None
+        if username and (not user or not user.get('enabled')):
+            # Accounts may not have reached this Node yet (sync runs every few minutes).
+            # The ticket is already verified, so pulling once is safe.
+            try:
+                _pull_users_from_master()
+                user = get_user(username)
+            except Exception:
+                pass
+        if not user or not user.get('enabled'):
+            reason = err or 'This account is not on this Node yet - press Sync to Nodes on the Master'
+            _write_audit({'time': _now(), 'user': username or '', 'role': '',
+                          'node_id': _state.get('node_id', ''), 'ip': _client_ip(),
+                          'summary': f'Master sign-in refused: {reason}', 'ok': False,
+                          'action': 'sso failed'})
+            return Response(_login_page(reason, username or ''), 401, mimetype='text/html')
+        _set_last_login(username)
+        session.clear()
+        session.permanent = True
+        session['user'] = username
+        session['role'] = user.get('role', DEFAULT_ROLE)
+        _write_audit({'time': _now(), 'user': username, 'role': user.get('role', ''),
+                      'node_id': _state.get('node_id', ''), 'ip': _client_ip(),
+                      'summary': 'Signed in through the Master (no second login)', 'ok': True,
+                      'action': 'login'})
         nxt = request.args.get('next', '') or '/'
         if not nxt.startswith('/') or nxt.startswith('//'):
             nxt = '/'

@@ -169,22 +169,15 @@ else:
     print(f"⚠️  banks/ folder not found (looked under {_APP_DIR})", flush=True)
 
 try:
-    from BCABank import BCABank
-    from BCABank2 import BCABank2
-    from BNIBank import BNIBank
-    from BRIBank import BRIBank
-    from MandiriBank import MandiriBank
+    from core.bank_loader import get_bank_loader
+    _qqdewa_bank_loader = get_bank_loader(_APP_DIR)
     BANKS_OK = True
 except Exception as _bank_err:
+    _qqdewa_bank_loader = None
     BANKS_OK = False
     import traceback as _tb
-    print(f"⚠️  bank modules failed to import: {_bank_err!r} — automation stubs active.", flush=True)
+    print(f"⚠️  bank loader init failed: {_bank_err!r} — automation stubs active.", flush=True)
     _tb.print_exc()
-
-try:
-    from DNMbank import BRIBank as DNMbank
-except Exception:
-    DNMbank = None
 
 
 
@@ -231,6 +224,60 @@ BANK_NAMES      = ["BCA", "BNI", "BRI", "MDR", "DNM"]
 TARGET_URL      = "https://bo.indo368cash.com/portal/wallet/withdraw/list"
 COLLECT_METHODS = ["local transfer", "e-wallet"]
 COLLECT_TYPES   = ["local transfer", "mobile"]
+
+# ── QQDEWA scrape table config (editable in QQDewa Settings, saved in qqdewa_data/agent_settings.json) ──
+# Column numbers are 1-based (left to right) in the 31-column bo-table.
+QQDEWA_TABLE_DEFAULTS = {
+    "table_class": "bo-table",
+    "row_selector": "tbody tr.ng-star-inserted",
+    "min_cells": 0,
+    "ticket": 8,
+    "login_id": 5,
+    "member_name": 6,
+    "member_group": 7,
+    "app_time": 10,
+    "payment_method": 11,
+    "payment_type": 12,
+    "currency": 13,
+    "amount": 14,
+    "status": 17,
+    "approval_id": 18,
+    "acct_number": 21,
+    "bank": 24,
+    "remark": 29,
+    "verified_time": 31,
+}
+QQDEWA_TABLE_COLUMN_KEYS = ("ticket", "login_id", "member_name", "member_group",
+                            "app_time", "payment_method", "payment_type", "currency",
+                            "amount", "status", "approval_id", "acct_number", "bank",
+                            "remark", "verified_time")
+
+
+def _clean_qqdewa_table(raw):
+    cfg = dict(QQDEWA_TABLE_DEFAULTS)
+    if not isinstance(raw, dict):
+        return cfg
+    tc = str(raw.get("table_class", "") or "").strip()
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,80}", tc):
+        cfg["table_class"] = tc
+    rs = str(raw.get("row_selector", "") or "").strip()
+    if 0 < len(rs) <= 200 and not re.search(r"[\r\n;{}]", rs):
+        cfg["row_selector"] = rs
+    if "min_cells" in raw:
+        try:
+            n = int(raw.get("min_cells"))
+            if 0 <= n <= 80:
+                cfg["min_cells"] = n
+        except (TypeError, ValueError):
+            pass
+    for key in QQDEWA_TABLE_COLUMN_KEYS:
+        try:
+            n = int(raw.get(key))
+            if 1 <= n <= 80:
+                cfg[key] = n
+        except (TypeError, ValueError):
+            pass
+    return cfg
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  STRUCTURED LOGGER  (unchanged from v4.1.0)
@@ -534,7 +581,7 @@ class DeviceProcessor:
     # ── v5: run bank automation in a thread so we can apply a wall-clock limit ─
     def _run_bank_with_timeout(self, tx: dict, dev_name: str, bank_class,
                                 bank_ip: str, password: Optional[str],
-                                bank_type: str) -> bool:
+                                bank_type: str, pin: Optional[str] = None) -> bool:
         """
         Calls process_with_device_simultaneous() inside a daemon thread.
         Returns False (and force-stops the task) if the timeout fires.
@@ -545,7 +592,7 @@ class DeviceProcessor:
         def _worker():
             try:
                 result_box[0] = self.app.process_with_device_simultaneous(
-                    tx, dev_name, bank_class, bank_ip, password, bank_type)
+                    tx, dev_name, bank_class, bank_ip, password, bank_type, pin)
             except Exception as e:
                 exc_box[0] = e
 
@@ -667,7 +714,7 @@ class DeviceProcessor:
                 self._cur = ticket
                 success = self._run_bank_with_timeout(
                     tx, dev_name, dev["bank_class"],
-                    dev["ip"], dev.get("password"), bank_type)
+                    dev["ip"], dev.get("password"), bank_type, dev.get("pin"))
 
                 with processing_lock:
                     if ticket not in app.removed_tickets:
@@ -840,6 +887,7 @@ class ModernWithdrawalMonitor:
         self.server_port        = CONFIG["server_port"]
         self.chrome_debug_port  = CONFIG["chrome_debug_port"]
         self.target_url         = TARGET_URL
+        self.qqdewa_table       = dict(QQDEWA_TABLE_DEFAULTS)
         self._load_agent_settings()
         self.collect_payment_methods = COLLECT_METHODS
         self.collect_payment_types   = COLLECT_TYPES
@@ -1441,27 +1489,36 @@ class ModernWithdrawalMonitor:
 
     def _build_dev_info(self, device_name: str, bank_type: str,
                         device: dict) -> Optional[dict]:
-        if not BANKS_OK:
+        if not BANKS_OK or _qqdewa_bank_loader is None:
             return {"device_name": device_name, "bank_class": None,
-                    "ip": device["ip"], "password": None, "bank_type": bank_type}
-        cls_map = {
-            "BCA": BCABank if device_name == "Device1" else BCABank2,
-            "BNI": BNIBank,
-            "BRI": BRIBank,
-            "MDR": MandiriBank,
-            "DNM": DNMbank,
+                    "ip": device["ip"], "password": None, "pin": None,
+                    "bank_type": bank_type}
+        class_name_map = {
+            "BCA": "BCABank" if device_name == "Device1" else "BCABank2",
+            "BNI": "BNIBank",
+            "BRI": "BRIBank",
+            "MDR": "MandiriBank",
+            "DNM": "DNMbank",
         }
-        cls = cls_map.get(bank_type)
-        if cls is None:
+        bank_class_name = class_name_map.get(bank_type)
+        if not bank_class_name:
             return None
-        pw = device["banks"][bank_type].get("password") if bank_type == "BRI" else None
+        try:
+            cls = _qqdewa_bank_loader.get_bank_class(bank_class_name)
+        except Exception as e:
+            log(f"❌ bank class {bank_class_name} failed to load: {e}", "error")
+            return None
+        pw = device["banks"][bank_type].get("password") if bank_type in ("BRI", "DNM") else None
+        pin = device["banks"][bank_type].get("pin") if bank_type == "DNM" else None
         return {"device_name": device_name, "bank_class": cls,
-                "ip": device["ip"], "password": pw, "bank_type": bank_type}
+                "ip": device["ip"], "password": pw, "pin": pin,
+                "bank_type": bank_type}
 
     def process_with_device_simultaneous(self, tx: dict, device_name: str,
                                           bank_class, bank_ip: str,
                                           password: Optional[str],
-                                          bank_type: str) -> bool:
+                                          bank_type: str,
+                                          pin: Optional[str] = None) -> bool:
         ticket  = tx["ticket_number"]
         account = tx["account_number"]
         amount  = tx["amount"]
@@ -1484,8 +1541,11 @@ class ModernWithdrawalMonitor:
             return False
 
         try:
-            bank_obj = (bank_class(task, bank_ip, password) if bank_type == "BRI"
-                         else bank_class(task, bank_ip))
+            bank_obj = bank_class(task, bank_ip)
+            if password and hasattr(bank_obj, "default_password"):
+                bank_obj.default_password = password
+            if pin and hasattr(bank_obj, "default_pin"):
+                bank_obj.default_pin = pin
         except Exception as e:
             task.failed_automation(f"Bank init: {e}")
             with self.popups_lock:
@@ -1566,12 +1626,16 @@ class ModernWithdrawalMonitor:
         return os.path.join(QQDEWA_DATA_DIR, "agent_settings.json")
 
     def _read_agent_settings(self) -> dict:
-        cfg = {"target_url": TARGET_URL, "list_url": ""}
+        cfg = {"target_url": TARGET_URL, "list_url": "",
+               "qqdewa_table": dict(QQDEWA_TABLE_DEFAULTS)}
         try:
             path = self.agent_settings_path()
             if os.path.exists(path):
                 with open(path, "r", encoding="utf-8") as f:
-                    cfg.update(json.load(f))
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    cfg.update(raw)
+                    cfg["qqdewa_table"] = _clean_qqdewa_table(raw.get("qqdewa_table"))
         except Exception:
             pass
         return cfg
@@ -1579,12 +1643,19 @@ class ModernWithdrawalMonitor:
     def _load_agent_settings(self) -> None:
         cfg = self._read_agent_settings()
         self.target_url = str(cfg.get("target_url") or TARGET_URL).strip() or TARGET_URL
+        self.qqdewa_table = _clean_qqdewa_table(cfg.get("qqdewa_table"))
         log(f"🔗 QQDEWA target URL: {self.target_url}", "info")
 
     def _save_agent_settings(self, cfg: dict) -> None:
-        with open(self.agent_settings_path(), "w", encoding="utf-8") as f:
+        cfg = dict(cfg)
+        cfg["qqdewa_table"] = _clean_qqdewa_table(cfg.get("qqdewa_table"))
+        path = self.agent_settings_path()
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
+        os.replace(tmp, path)
         self.target_url = str(cfg.get("target_url") or TARGET_URL).strip() or TARGET_URL
+        self.qqdewa_table = _clean_qqdewa_table(cfg.get("qqdewa_table"))
 
     def get_device_label(self, device_name: str, bank_type: str = None) -> str:
         """Same rule as the Mystic flow: the bank name wins, then the device
@@ -2272,22 +2343,15 @@ class ModernWithdrawalMonitor:
         return False
 
     def _scrape_table(self, ct: str) -> Tuple[List[str], List[List[str]], set]:
-        full_headers = [
-            "", "Member ID", "Group", "Merchant", "Login ID",
-            "Member Name", "Member Group", "Ticket #", "Reference Number",
-            "Application Time (GMT+8)", "Payment Method", "Payment Type", "Currency",
-            "Amount", "Fee", "Rate", "Status", "Approval ID",
-            "Approval Date (GMT+8)", "Member Bank Acct Name", "Member Acct Number",
-            "Member Network", "Member Cryptocurrency",
-            "Application Bank ID / Method Name", "Application Bank Name",
-            "Booking Date (GMT+7)", "Booking Bank ID", "Booking Acct. Name",
-            "Approval Remark", "Verified By", "Verified Time (GMT+8)",
-        ]
-        COL = {name: idx for idx, name in enumerate(full_headers)}
+        cfg = _clean_qqdewa_table(getattr(self, "qqdewa_table", None))
+        C = {k: cfg[k] - 1 for k in QQDEWA_TABLE_COLUMN_KEYS}   # config is 1-based
+        table_class  = cfg["table_class"]
+        row_selector = cfg["row_selector"]
+        min_cells    = int(cfg["min_cells"] or 0)
 
         try:
             table = WebDriverWait(self.driver, 8).until(
-                EC.presence_of_element_located((By.CLASS_NAME, "bo-table")))
+                EC.presence_of_element_located((By.CLASS_NAME, table_class)))
             self._monitor_stop_event.wait(timeout=0.5)
         except Exception:
             return [], [], set()
@@ -2296,26 +2360,27 @@ class ModernWithdrawalMonitor:
         tickets:  set  = set()
         tx_buffer: list = []   # ← NEW: collect before queuing
 
-        ti = COL.get("Ticket #", -1)
+        ti = C["ticket"]
         try:
             raw_rows = self.driver.execute_script(
                 """
                 const t = arguments[0], ti = arguments[1];
-                return Array.from(t.querySelectorAll('tbody tr.ng-star-inserted')).map(tr => {
+                const rowSel = arguments[2], minCells = arguments[3];
+                return Array.from(t.querySelectorAll(rowSel)).map(tr => {
                     const tds = Array.from(tr.querySelectorAll('td'));
                     const texts = tds.map(td => (td.innerText || '').trim());
                     let tk = texts[ti] || '';
                     if (tds[ti]) { const a = tds[ti].querySelector('a');
                                    if (a) tk = (a.innerText || '').trim(); }
                     return {texts: texts, ticket: tk};
-                });
-                """, table, ti)
+                }).filter(r => !minCells || r.texts.length >= minCells);
+                """, table, ti, row_selector, min_cells)
         except Exception as e:
             log(f"⚠️  fast scrape failed, using slow path: {e}", "warning")
             raw_rows = None
-        if raw_rows is None:
-            raw_rows = []
-            for row_el in table.find_elements(By.CSS_SELECTOR, "tbody tr.ng-star-inserted"):
+        def _slow_rows(sel: str) -> list:
+            rows = []
+            for row_el in table.find_elements(By.CSS_SELECTOR, sel):
                 tds = row_el.find_elements(By.CSS_SELECTOR, "td")
                 texts = [td.text.strip() for td in tds]
                 tk = texts[ti] if 0 <= ti < len(texts) else ""
@@ -2324,13 +2389,29 @@ class ModernWithdrawalMonitor:
                         tk = tds[ti].find_element(By.TAG_NAME, "a").text.strip()
                     except Exception:
                         pass
-                raw_rows.append({"texts": texts, "ticket": tk})
+                rows.append({"texts": texts, "ticket": tk})
+            return rows
+
+        if raw_rows is None:
+            raw_rows = []
+            try:
+                raw_rows = _slow_rows(row_selector)
+            except Exception as e:
+                log(f"⚠️  slow scrape failed: {e}", "warning")
+                if row_selector != QQDEWA_TABLE_DEFAULTS["row_selector"]:
+                    try:
+                        raw_rows = _slow_rows(QQDEWA_TABLE_DEFAULTS["row_selector"])
+                        log("⚠️  using default row selector after scrape fallback", "warning")
+                    except Exception as e2:
+                        log(f"⚠️  fallback scrape failed: {e2}", "warning")
 
         for raw in raw_rows:
             cells_txt = raw["texts"]
+            if min_cells and len(cells_txt) < min_cells:
+                continue
 
-            def cell(name: str, _c=cells_txt) -> str:
-                idx = COL.get(name, -1)
+            def cell(key: str, _c=cells_txt) -> str:
+                idx = C.get(key, -1)
                 return _c[idx] if 0 <= idx < len(_c) else ""
 
             ticket = (raw.get("ticket") or "").strip()
@@ -2338,14 +2419,14 @@ class ModernWithdrawalMonitor:
             if not ticket or self.is_ticket_tracked(ticket):
                 continue
 
-            pm   = cell("Payment Method")
-            pt   = cell("Payment Type")
-            amt  = cell("Amount")
-            acct = cell("Member Acct Number")
-            bank = cell("Application Bank ID / Method Name")
-            st   = cell("Status")
-            ar   = cell("Approval Remark")
-            aid  = cell("Approval ID")
+            pm   = cell("payment_method")
+            pt   = cell("payment_type")
+            amt  = cell("amount")
+            acct = cell("acct_number")
+            bank = cell("bank")
+            st   = cell("status")
+            ar   = cell("remark")
+            aid  = cell("approval_id")
 
             pm_ok  = any(m in pm.lower() for m in self.collect_payment_methods)
             pt_ok  = any(t in pt.lower() for t in self.collect_payment_types)
@@ -2359,10 +2440,10 @@ class ModernWithdrawalMonitor:
             fmt_amt  = self._fmt_scraped_amount(amt)
             fmt_acct = self._transform_account(acct, pm, pt)
             row = [
-                ar, cell("Login ID"), cell("Member Name"), cell("Member Group"),
-                ticket, cell("Application Time (GMT+8)"), pm, pt,
-                cell("Currency"), fmt_amt, st, fmt_acct, bank,
-                cell("Verified Time (GMT+8)"), ct, "", "",
+                ar, cell("login_id"), cell("member_name"), cell("member_group"),
+                ticket, cell("app_time"), pm, pt,
+                cell("currency"), fmt_amt, st, fmt_acct, bank,
+                cell("verified_time"), ct, "", "",
             ]
             rows_out.append(row)
             tickets.add(ticket)
@@ -2895,12 +2976,17 @@ class ModernWithdrawalMonitor:
             if u is None: return _update_unavailable()
             try:
                 data = request.get_json(force=True, silent=True) or {}
-                kind = (data.get('kind') or 'full').lower()
+                kind = (data.get('kind') or 'code').lower()
                 check = u.check_for_update(log_fn=_update_log)
                 if not check.get('success'):
                     return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400
                 if not check.get('update_available') and kind == 'code' and not data.get('force'):
                     return jsonify({'success': True, 'result': check, 'message': 'Already up to date'})
+                if kind == 'full' and not check.get('full_available'):
+                    return jsonify({
+                        'success': False,
+                        'error': 'Full update package is not available for this release. Use Update Now for the code update.'
+                    }), 400
                 info = u.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
                 if kind == 'full':
                     u.apply_full_update(info['staging'], log_fn=_update_log)
@@ -3235,9 +3321,70 @@ class ModernWithdrawalMonitor:
                         cfg["target_url"] = url
                     if "list_url" in data:
                         cfg["list_url"] = str(data["list_url"]).strip()
+                    if "qqdewa_table" in data:
+                        cfg["qqdewa_table"] = _clean_qqdewa_table(data.get("qqdewa_table"))
                     self._save_agent_settings(cfg)
-                    log("🔗 QQDEWA links saved (take effect on the next collection)", "success")
-                return jsonify({"success": True, "settings": cfg})
+                    cfg = self._read_agent_settings()
+                    log("🔗 QQDEWA settings saved (take effect on the next collection)", "success")
+                return jsonify({"success": True, "settings": cfg,
+                                "qqdewa_table_defaults": dict(QQDEWA_TABLE_DEFAULTS)})
+            except ValueError as e:
+                return jsonify({"success": False, "error": str(e)}), 400
+            except Exception as e:
+                return jsonify({"success": False, "error": str(e)}), 500
+
+        # ── TEAMS GC (QQDEWA's own site only, stored in wd_agent site config) ──
+        @bp.route("/api/teams", methods=["GET", "POST", "OPTIONS"])
+        def api_teams():
+            if request.method == "OPTIONS":
+                return '', 204
+            wd = sys.modules.get("wd_agent")
+            if wd is None or not hasattr(wd, "get_site_config") or not hasattr(wd, "update_site_config"):
+                return jsonify({"success": False, "error": "WD Agent not available"}), 503
+            sid = "qqdewa"
+            try:
+                if request.method == "GET":
+                    site_cfg = wd.get_site_config(sid) or {}
+                    tmap = site_cfg.get("teams_gc_map") or {}
+                    name = tmap.get(sid)
+                    if name is None:
+                        name = next(iter(tmap.values()), "")
+                    return jsonify({"success": True, "site_id": sid,
+                                    "teams_gc_map": tmap, "teams_gc_name": name})
+                data = request.get_json(force=True, silent=True) or {}
+                raw_map = data.get("teams_gc_map")
+                if isinstance(raw_map, dict):
+                    keys = [str(k).lower().strip() for k in raw_map.keys() if str(k).strip()]
+                    if any(k != sid for k in keys):
+                        return jsonify({"success": False,
+                                        "error": "Only the qqdewa site can be updated here"}), 400
+                    val = None
+                    for k, v in raw_map.items():
+                        if str(k).lower().strip() == sid:
+                            val = v
+                            break
+                    if val is None:
+                        return jsonify({"success": False,
+                                        "error": "teams_gc_map must include qqdewa"}), 400
+                    name = str(val).strip()
+                elif "teams_gc_name" in data:
+                    name = str(data.get("teams_gc_name") or "").strip()
+                else:
+                    return jsonify({"success": False,
+                                    "error": "teams_gc_map or teams_gc_name is required"}), 400
+                if not name:
+                    return jsonify({"success": False, "error": "Teams GC name is required"}), 400
+                cur = (wd.get_site_config(sid) or {}).get("teams_gc_map") or {}
+                new_map = dict(cur)
+                new_map[sid] = name
+                ok = wd.update_site_config(sid, teams_gc_map=new_map)
+                if ok is False:
+                    return jsonify({"success": False, "error": "Failed to update site config"}), 500
+                log(f"💬 QQDEWA Teams GC name saved: {name}", "success")
+                site_cfg = wd.get_site_config(sid) or {}
+                return jsonify({"success": True, "site_id": sid,
+                                "teams_gc_map": site_cfg.get("teams_gc_map", new_map),
+                                "teams_gc_name": name})
             except ValueError as e:
                 return jsonify({"success": False, "error": str(e)}), 400
             except Exception as e:

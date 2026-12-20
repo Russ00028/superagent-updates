@@ -97,7 +97,7 @@ def _resend_pending(cfg_path):
 
 def log_withdrawal(config_path, ticket, status, user, name, amount, device_label, device_name,
                    bank_type, message="", log=print, is_interbank=False,
-                   is_ewallet=False, bank_name=""):
+                   is_ewallet=False, bank_name="", device1_flow=False):
     """Call after a withdrawal finishes. status = 'success' or 'failed' (other spellings are normalized)."""
     global _started
     try:
@@ -126,9 +126,10 @@ def log_withdrawal(config_path, ticket, status, user, name, amount, device_label
                 # DANA / OVO / ShopeePay from other banks, and Sakuku: no fee
             elif is_interbank:
                 fee = max(0, _int(cfg.get("fee_interbank", 2500), 2500))
-                if str(device_name).strip().lower().replace(" ", "") == "device1":
+                # Device 1, or a Device 2-6 BCA that is set to "use Device1 interbank flow" -> Device 1 fee
+                if device1_flow or str(device_name).strip().lower().replace(" ", "") == "device1":
                     fee = max(0, _int(cfg.get("fee_device1", 6500), 6500))
-            log(f"💸 Fee check: fee={fee} interbank={is_interbank} ewallet={is_ewallet} bank='{bank_name}' device='{device_name}'")
+            log(f"💸 Fee check: fee={fee} interbank={is_interbank} ewallet={is_ewallet} bank='{bank_name}' device='{device_name}' dev1_flow={device1_flow}")
         item = {"token": cfg.get("token", ""), "ticket": str(ticket), "status": status, "fee": fee,
                 "user": str(user or "").strip() or "-", "name": str(name or ""), "amount": str(amount),
                 "device_key": device_key, "device_label": str(device_label), "column": column,

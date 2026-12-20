@@ -2626,7 +2626,7 @@ class AutoWDServer:
             info = _node_identity.info() if _node_identity else {}
             return jsonify({'success': True, **info, 'app': APP_NAME,
                             'capabilities': ['mpobot', 'queue', 'monitoring',
-                                             'wd_agent', 'screenshots']})
+                                             'wd_agent', 'screenshots', 'sso']})
 
         @app.route('/api/ui-ping', methods=['POST', 'OPTIONS'])
         def api_ui_ping():

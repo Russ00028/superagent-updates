@@ -678,6 +678,55 @@ PROCESS_STATUSES = {"success"}
 PROCESS_CHANNELS = set()            # any channel (was {"bank transfer"})
 PROCESS_REMARK   = "MANUAL BOT"     # Remark column must contain this (case-insensitive)
 
+# ── MARKISA scrape table config (editable in Markisa Settings, saved in markisa_config.json) ──
+# Column numbers are 1-based (left to right) in the Yajra withdrawal-history table.
+MARKISA_TABLE_DEFAULTS = {
+    "table_css": WITHDRAW_TABLE_CSS,
+    "table_fallback_css": WITHDRAW_TABLE_FALLBACK_CSS,
+    "min_cells": 19,
+    "no": 1,
+    "ticket": 2,
+    "member": 4,
+    "currency": 6,
+    "amount": 7,
+    "to_bank": 9,
+    "channel": 10,
+    "group": 12,
+    "remark": 13,
+    "created": 15,
+    "action_by": 17,
+    "updated": 18,
+    "status": 19,
+}
+MARKISA_TABLE_COLUMN_KEYS = ("no", "ticket", "member", "currency", "amount", "to_bank",
+                             "channel", "group", "remark", "created", "action_by",
+                             "updated", "status")
+
+
+def _clean_markisa_table(raw):
+    cfg = dict(MARKISA_TABLE_DEFAULTS)
+    if not isinstance(raw, dict):
+        return cfg
+    for key in ("table_css", "table_fallback_css"):
+        val = str(raw.get(key, "") or "").strip()
+        if 0 < len(val) <= 200 and not re.search(r"[\r\n;{}]", val):
+            cfg[key] = val
+    if "min_cells" in raw:
+        try:
+            n = int(raw.get("min_cells"))
+            if 0 <= n <= 80:
+                cfg["min_cells"] = n
+        except (TypeError, ValueError):
+            pass
+    for key in MARKISA_TABLE_COLUMN_KEYS:
+        try:
+            n = int(raw.get(key))
+            if 1 <= n <= 80:
+                cfg[key] = n
+        except (TypeError, ValueError):
+            pass
+    return cfg
+
 # Each cycle the bot clicks the sidebar link  Withdrawal > Withdrawal History  (a real page
 # reload), waits until the DataTable has finished loading, then scrapes it.
 NAV_HISTORY_LINK_CSS    = 'a.nav-link[href$="/ID/withdrawalhistory"]'
@@ -1223,6 +1272,8 @@ class AutoWDServer:
         self._load_processing_times_map()
         
         self.target_url = self._load_agent_settings().get('markisa_list_url') or WITHDRAW_LIST_URL
+        self.markisa_table = dict(MARKISA_TABLE_DEFAULTS)
+        self._load_markisa_config()
         self.search_button_id = "withdrawlistSearch"
         self.device_processors = []
         self.device_threads = []
@@ -1316,6 +1367,40 @@ class AutoWDServer:
 
     def _agent_settings_path(self):
         return _shared_config_path("agent_settings.json")
+
+    def _markisa_config_path(self):
+        return self._get_data_path("markisa_config.json")
+
+    def _load_markisa_config(self):
+        try:
+            path = self._markisa_config_path()
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    self.markisa_table = _clean_markisa_table(data.get("markisa_table"))
+        except Exception as e:
+            self.log_message(f"⚠️ markisa config load: {e}", "warning")
+
+    def _save_markisa_config(self):
+        try:
+            path = self._markisa_config_path()
+            data = {}
+            if os.path.exists(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        data = json.load(f) or {}
+                    if not isinstance(data, dict):
+                        data = {}
+                except Exception:
+                    data = {}
+            data["markisa_table"] = _clean_markisa_table(self.markisa_table)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            os.replace(tmp, path)
+        except Exception as e:
+            self.log_message(f"❌ markisa config save: {e}", "error")
 
     def _load_agent_settings(self) -> dict:
         try:
@@ -2819,7 +2904,8 @@ class AutoWDServer:
                     'auto_reject_enabled': bool(wd_agent.config.get('auto_reject_enabled', True)),
                     'running': bool(wd_agent.config.get('running', False)),
                 })
-                return jsonify({'success': True, 'config': cfg})
+                return jsonify({'success': True, 'config': cfg, 'site_id': 'longanwin',
+                                'settings': wd_agent.agent_settings()})
             try:
                 data = request.json or {}
                 wd_agent.update_bot_config(
@@ -2827,6 +2913,14 @@ class AutoWDServer:
                     auto_screenshot_enabled=data.get('auto_screenshot_enabled'),
                     auto_reject_enabled=data.get('auto_reject_enabled'),
                 )
+                teams_map = data.get('teams_gc_map')
+                if isinstance(teams_map, dict):
+                    teams_map = {str(k).lower().strip(): str(v).strip()
+                                 for k, v in teams_map.items() if str(k).strip()}
+                elif data.get('teams_gc_name') is not None:
+                    teams_map = {'longanwin': str(data.get('teams_gc_name')).strip()}
+                else:
+                    teams_map = None
                 wd_agent.update_site_config(
                     'longanwin',
                     min_amount=data.get('min_amount'),
@@ -2846,6 +2940,7 @@ class AutoWDServer:
                     obscure_note_keywords=data.get('obscure_note_keywords'),
                     url=data.get('url'),
                     list_url=data.get('list_url'),
+                    teams_gc_map=teams_map if teams_map else None,
                 )
                 return jsonify({'success': True, 'message': 'Config updated'})
             except Exception as e:
@@ -3241,6 +3336,26 @@ class AutoWDServer:
             authorized = bool(local or client_ip in authorized_ips)
             return jsonify({'success': True, 'ip': client_ip, 'local': local, 'authorized': authorized})
 
+        @bp.route('/api/markisa/config', methods=['GET'])
+        def api_markisa_config_get():
+            return jsonify({'success': True,
+                            'markisa_table': _clean_markisa_table(getattr(self, 'markisa_table', None)),
+                            'markisa_table_defaults': dict(MARKISA_TABLE_DEFAULTS)})
+
+        @bp.route('/api/markisa/config/save', methods=['POST', 'OPTIONS'])
+        def api_markisa_config_save():
+            if request.method == 'OPTIONS': return '', 204
+            try:
+                data = request.get_json(force=True, silent=True) or {}
+                if 'markisa_table' in data:
+                    self.markisa_table = _clean_markisa_table(data.get('markisa_table'))
+                self._save_markisa_config()
+                return jsonify({'success': True,
+                                'markisa_table': _clean_markisa_table(self.markisa_table),
+                                'markisa_table_defaults': dict(MARKISA_TABLE_DEFAULTS)})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @bp.route('/api/agent-settings', methods=['GET', 'POST', 'OPTIONS'])
         def api_agent_settings():
             if request.method == 'OPTIONS': return '', 204
@@ -3433,12 +3548,17 @@ class AutoWDServer:
             if u is None: return _update_unavailable()
             try:
                 data = request.get_json(force=True, silent=True) or {}
-                kind = (data.get('kind') or 'full').lower()
+                kind = (data.get('kind') or 'code').lower()
                 check = u.check_for_update(log_fn=_update_log)
                 if not check.get('success'):
                     return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400
                 if not check.get('update_available') and kind == 'code' and not data.get('force'):
                     return jsonify({'success': True, 'result': check, 'message': 'Already up to date'})
+                if kind == 'full' and not check.get('full_available'):
+                    return jsonify({
+                        'success': False,
+                        'error': 'Full update package is not available for this release. Use Update Now for the code update.'
+                    }), 400
                 info = u.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
                 if kind == 'full':
                     u.apply_full_update(info['staging'], log_fn=_update_log)
@@ -4678,6 +4798,7 @@ class AutoWDServer:
     def _wait_table_ready(self, driver, timeout=20):
         """Table exists, DataTables 'Processing...' is hidden and tbody has at least one row
         (data rows, or the single 'No data' row)."""
+        cfg = _clean_markisa_table(getattr(self, "markisa_table", None))
         js = r"""
             var t = document.querySelector(arguments[0]) || document.querySelector(arguments[1]);
             if (!t || document.readyState === 'loading') return false;
@@ -4686,15 +4807,16 @@ class AutoWDServer:
             return t.querySelectorAll(':scope > tbody > tr').length > 0;
         """
         WebDriverWait(driver, timeout).until(
-            lambda d: d.execute_script(js, WITHDRAW_TABLE_CSS, WITHDRAW_TABLE_FALLBACK_CSS))
+            lambda d: d.execute_script(js, cfg["table_css"], cfg["table_fallback_css"]))
 
     def click_search_button_manual(self, driver):
         """Refresh = click sidebar 'Withdrawal History', wait for the table to load."""
+        cfg = _clean_markisa_table(getattr(self, "markisa_table", None))
         for attempt in range(2):
             try:
                 old_table = None
                 try:
-                    old_table = driver.find_element(By.CSS_SELECTOR, WITHDRAW_TABLE_FALLBACK_CSS)
+                    old_table = driver.find_element(By.CSS_SELECTOR, cfg["table_fallback_css"])
                 except Exception:
                     pass
 
@@ -4740,14 +4862,16 @@ class AutoWDServer:
         Account Name | Currency | Wallet(=Channel) | Amount | Created Time | Status |
         Processed Time | Admin | Notes(=Member Group) | Remark | Collection Time"""
         transactions, new_tickets = [], []
-        C = WITHDRAW_COLS
+        cfg = _clean_markisa_table(getattr(self, "markisa_table", None))
+        C = {k: cfg[k] - 1 for k in MARKISA_TABLE_COLUMN_KEYS}   # config is 1-based, JS cells[] is 0-based
+        need = max([cfg["min_cells"]] + [C[k] + 1 for k in MARKISA_TABLE_COLUMN_KEYS])
         try:
             WebDriverWait(driver, 10).until(
-                lambda d: d.find_elements(By.CSS_SELECTOR, WITHDRAW_TABLE_CSS)
-                or d.find_elements(By.CSS_SELECTOR, WITHDRAW_TABLE_FALLBACK_CSS)
+                lambda d: d.find_elements(By.CSS_SELECTOR, cfg["table_css"])
+                or d.find_elements(By.CSS_SELECTOR, cfg["table_fallback_css"])
             )
-            tables = (driver.find_elements(By.CSS_SELECTOR, WITHDRAW_TABLE_CSS)
-                      or driver.find_elements(By.CSS_SELECTOR, WITHDRAW_TABLE_FALLBACK_CSS))
+            tables = (driver.find_elements(By.CSS_SELECTOR, cfg["table_css"])
+                      or driver.find_elements(By.CSS_SELECTOR, cfg["table_fallback_css"]))
             table = tables[0]
 
             # ONE JS call for the whole table (500 rows x 20 cells would be ~10k Selenium calls).
@@ -4757,17 +4881,17 @@ class AutoWDServer:
                 const out = [];
                 arguments[0].querySelectorAll(':scope > tbody > tr').forEach(function (tr) {
                     const tds = tr.querySelectorAll(':scope > td');
-                    if (tds.length < 19) return;            // "No data available" / malformed row
+                    if (tds.length < %d) return;            // "No data available" / malformed row
                     out.push(Array.prototype.map.call(tds, function (td) {
                         return (td.textContent || '').replace(/\s+/g, ' ').trim();
                     }));
                 });
                 return out;
-            """, table) or []
+            """ % need, table) or []
 
             for i, cells in enumerate(raw_rows):
                 try:
-                    if len(cells) <= C["status"]:
+                    if len(cells) < need:
                         continue
                     ticket_id = cells[C["ticket"]].strip()
                     if not ticket_id:

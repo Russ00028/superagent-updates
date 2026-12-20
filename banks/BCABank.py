@@ -1515,7 +1515,7 @@ class BCABank(BankBase):
     # ⚠️ DEVICE 1 DIFFERENCE: NO "Transaction Purpose" step (S9 skipped)
     # -----------------------------------------------------------------------
 
-    _BANKS_3TAB = {"dmn", "danamon", "ocbc", "ocbc nisp", "permata", "sumut"}
+    _BANKS_3TAB = {"dmn", "ocbc", "ocbc nisp", "permata", "sumut","dana"}
 
     def interbank_transfer_flow(self, accnum: Any, amount: Any,
                                 bank_name: str,

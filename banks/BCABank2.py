@@ -1105,7 +1105,7 @@ class BCABank2(BCABank, BankBase):
     # 🏛️ INTERBANK TRANSFER FLOW (OPTIMIZED: Faster ADB Keyevents)
     # -----------------------------------------------------------------------
 
-    _BANKS_3TAB = { "dmn", "danamon", "ocbc", "ocbc nisp", "permata", "sumut"}
+    _BANKS_3TAB = { "dmn", "ocbc", "ocbc nisp", "permata", "sumut","dana"}
 
     def interbank_transfer_flow(self, accnum: Any, amount: Any,
                                 bank_name: str,

@@ -89,17 +89,14 @@ if _BANKS_DIR not in sys.path:
     sys.path.insert(0, _BANKS_DIR)
 
 try:
-    from BCABank import BCABank
-    from BCABank2 import BCABank2
-    from BNIBank import BNIBank
-    from BRIBank import BRIBank
-    from MandiriBank import MandiriBank
-    from DNMbank import BRIBank as DanamonBank
+    from core.bank_loader import get_bank_loader
+    _macan_bank_loader = get_bank_loader(_get_base_path())
     _BANKS_AVAILABLE = True
 except Exception as _e:
+    _macan_bank_loader = None
     _BANKS_AVAILABLE = False
     try:
-        print(f"⚠️  macan_server: shared bank imports failed ({_e}). Bank automation disabled.", flush=True)
+        print(f"⚠️  macan_server: bank loader init failed ({_e}). Bank automation disabled.", flush=True)
     except Exception:
         pass
 
@@ -418,6 +415,46 @@ class MacanDeviceProcessor:
         return False
 
 
+# ── MACAN scrape table config (editable in Macan Settings, saved in macan_config.json) ──
+# Column numbers are 1-based (left to right) in the #contentWithdrawApproved table.
+MACAN_TABLE_DEFAULTS = {
+    "table_id": "contentWithdrawApproved",
+    "min_cells": 8,
+    "tanggal": 2,
+    "username": 3,
+    "bank_tujuan": 4,
+    "bank_asal": 5,
+    "jumlah": 6,
+    "note": 7,
+    "admin": 8,
+}
+MACAN_TABLE_COLUMN_KEYS = ("tanggal", "username", "bank_tujuan", "bank_asal", "jumlah", "note", "admin")
+
+
+def _clean_macan_table(raw):
+    cfg = dict(MACAN_TABLE_DEFAULTS)
+    if not isinstance(raw, dict):
+        return cfg
+    tid = str(raw.get("table_id", "") or "").strip().lstrip("#").strip()
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,80}", tid or ""):
+        cfg["table_id"] = tid
+    if "min_cells" in raw:
+        try:
+            n = int(raw.get("min_cells"))
+            if 0 <= n <= 80:
+                cfg["min_cells"] = n
+        except (TypeError, ValueError):
+            pass
+    for key in MACAN_TABLE_COLUMN_KEYS:
+        try:
+            n = int(raw.get(key))
+            if 1 <= n <= 80:
+                cfg[key] = n
+        except (TypeError, ValueError):
+            pass
+    return cfg
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # MAIN MACAN SERVER CLASS
 # ══════════════════════════════════════════════════════════════════════════════
@@ -445,6 +482,7 @@ class MacanWDServer:
         self.device_threads       = []
         self.target_url           = "https://macantogelkantor.com/mimin/adminarea"
         self.admin_username       = ""
+        self.macan_table          = dict(MACAN_TABLE_DEFAULTS)
         self.device_config        = {
             f'Device{i}': {
                 'ip': '',
@@ -577,6 +615,7 @@ class MacanWDServer:
                     data = json.load(f)
                 self.target_url     = data.get("target_url",     self.target_url)
                 self.admin_username = data.get("admin_username", "")
+                self.macan_table    = _clean_macan_table(data.get("macan_table"))
         except Exception as e:
             self.log_message(f"⚠️ MACAN load config: {e}", "warning")
 
@@ -584,7 +623,8 @@ class MacanWDServer:
         try:
             path = self.get_data_path("macan_config.json")
             with open(path, "w") as f:
-                json.dump({"target_url": self.target_url, "admin_username": self.admin_username}, f, indent=2)
+                json.dump({"target_url": self.target_url, "admin_username": self.admin_username,
+                           "macan_table": self.macan_table}, f, indent=2)
         except Exception as e:
             self.log_message(f"❌ MACAN save config: {e}", "error")
 
@@ -924,20 +964,25 @@ class MacanWDServer:
                 return None
 
     def _prep_device(self, dname, target_bank, device):
-        if not _BANKS_AVAILABLE:
+        if not _BANKS_AVAILABLE or _macan_bank_loader is None:
             self.log_message("❌ MACAN bank classes not loaded", "error")
             return None
-        bank_map = {
-            ('Device1','BCA'): BCABank,
-            **{(f'Device{i}','BCA'): BCABank2   for i in range(2, 7)},
-            **{(f'Device{i}','BNI'): BNIBank     for i in range(1, 7)},
-            **{(f'Device{i}','BRI'): BRIBank     for i in range(1, 7)},
-            **{(f'Device{i}','MDR'): MandiriBank for i in range(1, 7)},
-            **{(f'Device{i}','DNM'): DanamonBank for i in range(1, 7)},
+        bank_class_name_map = {
+            ('Device1','BCA'): 'BCABank',
+            **{(f'Device{i}','BCA'): 'BCABank2'    for i in range(2, 7)},
+            **{(f'Device{i}','BNI'): 'BNIBank'     for i in range(1, 7)},
+            **{(f'Device{i}','BRI'): 'BRIBank'     for i in range(1, 7)},
+            **{(f'Device{i}','MDR'): 'MandiriBank' for i in range(1, 7)},
+            **{(f'Device{i}','DNM'): 'DNMbank'     for i in range(1, 7)},
         }
-        bank_class = bank_map.get((dname, target_bank))
-        if not bank_class:
+        bank_class_name = bank_class_name_map.get((dname, target_bank))
+        if not bank_class_name:
             self.log_message(f"❌ No bank class for {dname}/{target_bank}", "error")
+            return None
+        try:
+            bank_class = _macan_bank_loader.get_bank_class(bank_class_name)
+        except Exception as e:
+            self.log_message(f"❌ MACAN bank class {bank_class_name} failed to load: {e}", "error")
             return None
         pw = device['banks'][target_bank].get('password') if target_bank in ('BRI', 'DNM') else None
         pin = device['banks'][target_bank].get('pin') if target_bank == 'DNM' else None
@@ -1297,31 +1342,41 @@ class MacanWDServer:
     def _scrape_table(self):
         txs = []
         try:
+            cfg = _clean_macan_table(self.macan_table)
+            c = {k: cfg[k] - 1 for k in MACAN_TABLE_COLUMN_KEYS}   # config is 1-based, JS cells[] is 0-based
+            need = max([cfg["min_cells"]] + [c[k] + 1 for k in MACAN_TABLE_COLUMN_KEYS])
             js = """
-const table = document.getElementById('contentWithdrawApproved');
+const table = document.getElementById(%s);
 if (!table) return [];
 const rows = table.querySelectorAll('tbody tr');
 const data = [];
 rows.forEach(row => {
     const cells = row.querySelectorAll('td');
-    if (cells.length < 8) return;
-    const tanggal = cells[1].innerText.trim();
-    const usernameEl = cells[2].querySelector('strong');
-    const username = usernameEl ? usernameEl.innerText.trim() : cells[2].innerText.trim();
-    const bankTujuanInput = cells[3].querySelector('input');
-    const bankTujuan = bankTujuanInput ? bankTujuanInput.value : cells[3].innerText.trim();
-    const bankAsalInput = cells[4].querySelector('input');
-    const bankAsal = bankAsalInput ? bankAsalInput.value : cells[4].innerText.trim();
-    const jumlahEl = cells[5].querySelector('strong');
-    const jumlah = jumlahEl ? jumlahEl.innerText.trim() : cells[5].innerText.trim();
-    const noteInput = cells[6].querySelector('input');
-    const note = noteInput ? noteInput.value : cells[6].innerText.trim();
-    const adminEl = cells[7].querySelector('strong');
-    const admin = adminEl ? adminEl.innerText.trim() : cells[7].innerText.trim();
+    if (cells.length < %d) return;
+    const tanggal = cells[%d].innerText.trim();
+    const usernameEl = cells[%d].querySelector('strong');
+    const username = usernameEl ? usernameEl.innerText.trim() : cells[%d].innerText.trim();
+    const bankTujuanInput = cells[%d].querySelector('input');
+    const bankTujuan = bankTujuanInput ? bankTujuanInput.value : cells[%d].innerText.trim();
+    const bankAsalInput = cells[%d].querySelector('input');
+    const bankAsal = bankAsalInput ? bankAsalInput.value : cells[%d].innerText.trim();
+    const jumlahEl = cells[%d].querySelector('strong');
+    const jumlah = jumlahEl ? jumlahEl.innerText.trim() : cells[%d].innerText.trim();
+    const noteInput = cells[%d].querySelector('input');
+    const note = noteInput ? noteInput.value : cells[%d].innerText.trim();
+    const adminEl = cells[%d].querySelector('strong');
+    const admin = adminEl ? adminEl.innerText.trim() : cells[%d].innerText.trim();
     data.push({tanggal,username,bank_tujuan:bankTujuan,bank_asal:bankAsal,jumlah,note,admin});
 });
 return data;
-"""
+""" % (json.dumps(cfg["table_id"]), need,
+       c["tanggal"],
+       c["username"], c["username"],
+       c["bank_tujuan"], c["bank_tujuan"],
+       c["bank_asal"], c["bank_asal"],
+       c["jumlah"], c["jumlah"],
+       c["note"], c["note"],
+       c["admin"], c["admin"])
             rows_data = self.driver.execute_script(js)
             processed = set(self.processed_tickets) | set(self.existing_tickets) | set(self.queued_tickets) | _macan_removed_tickets | _macan_processing_tickets
             for i, rd in enumerate(rows_data or []):
@@ -1508,7 +1563,9 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
     @bp.route('/api/macan/config', methods=['GET'])
     def api_macan_config_get():
         return jsonify({'success': True, 'target_url': macan_srv.target_url,
-                        'admin_username': macan_srv.admin_username})
+                        'admin_username': macan_srv.admin_username,
+                        'macan_table': _clean_macan_table(macan_srv.macan_table),
+                        'macan_table_defaults': dict(MACAN_TABLE_DEFAULTS)})
 
     @bp.route('/api/macan/config/save', methods=['POST','OPTIONS'])
     def api_macan_config_save():
@@ -1517,8 +1574,11 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
             data = request.get_json(force=True, silent=True) or {}
             if 'target_url'     in data: macan_srv.target_url     = data['target_url'].strip()
             if 'admin_username' in data: macan_srv.admin_username = data['admin_username'].strip()
+            if 'macan_table'    in data: macan_srv.macan_table    = _clean_macan_table(data.get('macan_table'))
             macan_srv._save_macan_config()
-            return jsonify({'success': True})
+            return jsonify({'success': True,
+                            'macan_table': _clean_macan_table(macan_srv.macan_table),
+                            'macan_table_defaults': dict(MACAN_TABLE_DEFAULTS)})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -2410,12 +2470,17 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         if u is None: return _update_unavailable()
         try:
             data = request.get_json(force=True, silent=True) or {}
-            kind = (data.get('kind') or 'full').lower()
+            kind = (data.get('kind') or 'code').lower()
             check = u.check_for_update(log_fn=_update_log)
             if not check.get('success'):
                 return jsonify({'success': False, 'error': check.get('error') or 'Update check failed'}), 400
             if not check.get('update_available') and kind == 'code' and not data.get('force'):
                 return jsonify({'success': True, 'result': check, 'message': 'Already up to date'})
+            if kind == 'full' and not check.get('full_available'):
+                return jsonify({
+                    'success': False,
+                    'error': 'Full update package is not available for this release. Use Update Now for the code update.'
+                }), 400
             info = u.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
             if kind == 'full':
                 u.apply_full_update(info['staging'], log_fn=_update_log)

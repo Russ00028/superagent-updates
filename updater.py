@@ -34,6 +34,7 @@ import sys
 import threading
 import time
 import urllib.request
+import urllib.error
 import zipfile
 from datetime import datetime
 
@@ -97,13 +98,15 @@ PROTECTED_NAMES = {
     "authorized_ips.json", "device_locks.json", "sheet_config.json",
     "ui_state.json", "balances_map.json", "screenshots_map.json",
     "screenshot_pending.json", "pending_approvals.json", "approved_tickets.json",
-    "rejected_tickets.json", "processed_tickets.txt", "processing_times_map.json",
-    "withdrawal_monitoring.csv", "updater_settings.json",
-    "master_updater_settings.json",
+    "rejected_tickets.json", "sent_tickets.json", "processed_tickets.txt",
+    "processing_times_map.json", "withdrawal_monitoring.csv", "phone_ips.json",
+    "transactions.db", "transactions.db-wal", "transactions.db-shm",
+    "updater_settings.json", "master_updater_settings.json",
     "remote_config_settings.json", "users.json", "audit.log", "secret.key",
-    "auth_data", "master_data", "node_config.json", "master_config.json",
-    "logs", "screenshots", "thumbnails", "backup", "archive",
-    "bankup", "__pycache__", "updates",
+    "_apply_update.bat", "node_config.json", "master_config.json",
+    "auth_data", "master_data", "config", "configs", "data", "data_files",
+    "manual_transactions", "logs", "screenshots", "thumbnails", "backup",
+    "archive", "bankup", "updates", "source", "sites", "__pycache__",
 }
 
 
@@ -356,6 +359,8 @@ def check_for_update(log_fn=None):
         "manifest": {},
         "code_url": "",
         "full_url": "",
+        "code_available": False,
+        "full_available": False,
         "checked_at": _now(),
         "error": "",
     }
@@ -379,7 +384,10 @@ def check_for_update(log_fn=None):
 
         remote_version = str(manifest.get("version", "0.0.0"))
         code_url = _entry_url(manifest, "code") or _asset_url(settings, "code")
-        full_url = _entry_url(manifest, "full") or _asset_url(settings, "full")
+        # Full updates are only offered when the manifest explicitly lists a
+        # full package. Never guess a release asset URL here: older/code-only
+        # releases do not publish superagentv2-full.zip, which caused a raw 404.
+        full_url = _entry_url(manifest, "full")
         if _app_name(settings) not in NODE_APP_NAMES:
             for asset_url in (code_url, full_url):
                 filename = _url_filename(asset_url).lower()
@@ -398,6 +406,8 @@ def check_for_update(log_fn=None):
             "update_available": is_newer(remote_version, local_version),
             "code_url": code_url,
             "full_url": full_url,
+            "code_available": bool(code_url),
+            "full_available": bool(full_url),
         })
         if result["update_available"]:
             _log(log_fn, f"🆕 Update available: {local_version} → {remote_version}")
@@ -464,16 +474,19 @@ def download_update(kind, manifest=None, log_fn=None):
             raise RuntimeError(checked.get("error") or "Update check failed")
         manifest = checked.get("manifest", {})
 
-    url = _entry_url(manifest, kind) or _asset_url(settings, kind)
-    
-    # For loose-code releases (v2.5.1+), full updates are not provided; only code updates.
-    # Prevent 404 errors by blocking full update attempts when manifest has no "full" entry.
-    if kind == "full" and not _entry_url(manifest, "full"):
-        raise RuntimeError(
-            "Full update package is not available for this release (loose-code edition uses code-only updates). "
-            "Use 'Update Now' (code update) instead, or download the full package manually from GitHub if needed."
-        )
-    
+    entry_url = _entry_url(manifest, kind)
+    if kind == "full":
+        if not entry_url:
+            raise RuntimeError(
+                "Full update package is not available for this release "
+                "(the update manifest has no 'full' entry). Use 'Update Now' "
+                "for the code update, or publish superagentv2-full.zip and add "
+                "it to version.json."
+            )
+        url = entry_url
+    else:
+        url = entry_url or _asset_url(settings, kind)
+
     if not url:
         raise RuntimeError(f"No download URL configured for the {kind} update")
     if _app_name(settings) not in NODE_APP_NAMES:
@@ -495,7 +508,21 @@ def download_update(kind, manifest=None, log_fn=None):
     _log(log_fn, f"⬇️ Downloading {kind} update…")
 
     hasher = hashlib.sha256()
-    with _open(url, settings.get("github_token", ""), timeout=180) as resp, open(zip_path, "wb") as out:
+    timeout = 600 if kind == "full" else 180
+    try:
+        resp = _open(url, settings.get("github_token", ""), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            filename = _url_filename(url) or kind
+            raise RuntimeError(
+                f"Update file not found on GitHub (404): {filename}. "
+                "The release is missing this asset — publish it on the GitHub "
+                "release or check the URL in version.json."
+            ) from e
+        raise RuntimeError(f"Could not download the {kind} update (HTTP {e.code}: {e.reason})") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"Could not reach the update server: {e.reason}") from e
+    with resp, open(zip_path, "wb") as out:
         while True:
             chunk = resp.read(262144)
             if not chunk:
@@ -714,14 +741,20 @@ def apply_full_update(staging, log_fn=None):
         except Exception:
             pass
 
-    # The app was renamed (superagentv2.exe -> SuperAgent.exe).  Start the exe
-    # that came with the update, not the one that is running right now.
+    # The app was renamed (superagentv2.exe -> SuperAgent.exe). Start the exe
+    # that matches the running executable first, then SuperAgent.exe, then any exe.
     new_exe = ""
     try:
-        for entry in os.listdir(staging_abs):
-            if entry.lower().endswith(".exe"):
-                new_exe = entry
-                break
+        exe_entries = [n for n in os.listdir(staging_abs) if n.lower().endswith(".exe")]
+        running_name = os.path.basename(exe).lower()
+        same_name = [n for n in exe_entries if n.lower() == running_name]
+        preferred = [n for n in exe_entries if n.lower() == f"{APP_NAME.lower()}.exe"]
+        if same_name:
+            new_exe = sorted(same_name)[0]
+        elif preferred:
+            new_exe = sorted(preferred)[0]
+        elif exe_entries:
+            new_exe = sorted(exe_entries)[0]
     except Exception:
         new_exe = ""
     restart_exe = os.path.join(base, new_exe) if new_exe else exe
