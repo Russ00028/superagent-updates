@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.3",
-    "released":  "2026-12-20",
-    "notes":  "v2.6.3 - WD agent: fail-closed screenshot gate (missing/stale SS record no longer auto-approves), require VALID SS for flagged tickets, and queue SS check before Teams send to avoid race.",
+    "version":  "2.6.5",
+    "released":  "2026-12-25",
+    "notes":  "v2.6.5 - WD agent: non-blocking SS INVALID/NO MATCH notices via second Teams tab (queued/retried) + stricter name matching (all-words check, joined/cutoff end handling).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/code-update.zip",
-                 "sha256":  "F1A9C0B5AF8920BD428999A30A6F8FA8A8413A61627DB5FB666D25305FAF50D9"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.5/code-update.zip",
+                 "sha256":  "FDC6CF09F7EDFC8C1E02BDB63CFE42EC006139CA405BD5B5C90FD49CEF06C4B1"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.3/superagentv2-full.zip",
-                 "sha256":  "5FF463AD8421E501DBEFB0933CDE1FF2B715319F07A29765D84DCB1134B5CD88"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.5/superagentv2-full.zip",
+                 "sha256":  "0D0889AEBEE7905BD6F5389A784C42CBD18D07DA7EB9B36B75FC207800E97A9B"
              }
 }

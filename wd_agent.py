@@ -1940,7 +1940,34 @@ def match_masked_to_real(masked_name: str, real_name: str) -> bool:
         return True
     return False
 
+def _shows_all_words(extracted_name: str, real_name: str) -> bool:
+    """For registered names of 3+ words: the phone must show part of EVERY word, in order.
+    Words may be joined together; the last one may be cut off (3+ letters). Shorter names pass."""
+    tokens = _norm_name(extracted_name).split()
+    words = _norm_name(real_name).split()
+    if len(words) < 3: return True
+    def go(t, pos, w):
+        if w == len(words): return True
+        if t == len(tokens): return False
+        word, rest = words[w], tokens[t][pos:]
+        if pos == 0 and ("*" in rest or is_masked_name(rest) or _is_initial_of(rest, word)):
+            if (_is_initial_of(rest, word) or _bni_ewallet_word_matches(rest, word)
+                    or masked_word_matches_real(rest.replace("*", "X"), word)) and go(t + 1, 0, w + 1):
+                return True
+        for size in range(1, len(rest) + 1):
+            piece = rest[:size]
+            cut_off = w == len(words) - 1 and size == len(rest) and size >= 3 and word.startswith(piece)
+            if _name_word_eq(piece, word) or cut_off:
+                if go(t + 1, 0, w + 1) if size == len(rest) else go(t, pos + size, w + 1):
+                    return True
+        return pos == 0 and go(t + 1, 0, w)     # an extra word on the phone
+    return go(0, 0, 0)
+
 def name_matches(extracted_name: str, bank_holder_name: str, threshold: float = 0.95) -> bool:
+    return (_loose_name_matches(extracted_name, bank_holder_name, threshold)
+            and _shows_all_words(extracted_name, bank_holder_name))
+
+def _loose_name_matches(extracted_name: str, bank_holder_name: str, threshold: float = 0.95) -> bool:
     """VALID rules: punctuation ignored ('s.arman' == 's arman'), word ORDER must match
     ('santoso budi' != 'budi santoso'), one missing/extra letter per word is OK
     ('arman' ~ 'rman'). Extra words on either side are OK as long as the shorter name's
@@ -1952,6 +1979,11 @@ def name_matches(extracted_name: str, bank_holder_name: str, threshold: float = 
     if not ew or not bw:
         return False
     if "".join(ew) == "".join(bw):                    # s.arman == s arman == sarman
+        return True
+    # Phone name joined and cut off at the end: 'MUHAMMAD RAYHANRIZA' ~ 'muhammad rayhan rizada'.
+    # Every word before the last must be complete, plus at least 3 letters of the last one.
+    joined = "".join(ew)
+    if len(bw) >= 2 and "".join(bw).startswith(joined) and len(joined) >= len("".join(bw[:-1])) + 3:
         return True
     # Single-word name on either side: only an exact match (handled just above) counts.
     if SINGLE_NAME_EXACT_MATCH and (len(ew) == 1 or len(bw) == 1) and not ("*" in extracted_name or is_masked_name(extracted_name)):
@@ -2064,7 +2096,7 @@ def bni_ewallet_name_matches(extracted_masked: str, real_name: str, threshold: f
                     matched += 1; ptr = k + 1; found = True
                     break
             if found: break
-    return (matched / len(masked_words)) >= threshold
+    return (matched / len(masked_words)) >= threshold and _shows_all_words(extracted_masked, real_name)
 
 
 # ── Placeholder-name guard ──
@@ -2931,7 +2963,8 @@ def get_bot_stats(site_id: str = None, summary: bool = False):
             sent_count = len(sent_tickets_global)
 
         ss_err = {k: v for k, v in rej.items() if _is_ss_error_entry(v)}
-        rej = {k: v for k, v in rej.items() if k not in ss_err}
+        no_reply = {k: v for k, v in rej.items() if (v or {}).get("reason") == "no_reply"}
+        rej = {k: v for k, v in rej.items() if k not in ss_err and k not in no_reply}
         with screenshot_lock:
             if site_id:
                 ss_checks = {k: v for k, v in pending_screenshot_checks.items() if _ticket_site_matches(k, site_id)}
@@ -2956,7 +2989,7 @@ def get_bot_stats(site_id: str = None, summary: bool = False):
             "auto_approve_max_amount": cfg.get("auto_approve_max_amount", 1000000),
             "min_amount": cfg.get("min_amount", 2000000),
             "tickets_sent": sent_count, "tickets_approved": len(appr),
-            "tickets_rejected": len(rej), "tickets_ss_errors": len(ss_err), "pending_count": len(pend), "loop_count": loop_count_global,
+            "tickets_rejected": len(rej), "tickets_ss_errors": len(ss_err), "tickets_no_reply": len(no_reply), "pending_count": len(pend), "loop_count": loop_count_global,
             "screenshot_pending_count": sum(1 for x in ss_checks.values() if not x.get("remark_filled")),
             # summary=True: counters only. The UI uses this for background
             # site tabs and the header totals, where the lists are thrown
@@ -2966,6 +2999,7 @@ def get_bot_stats(site_id: str = None, summary: bool = False):
             "approved": [] if summary else list(reversed(list(appr.values())))[:20],
             "rejected": [] if summary else list(reversed(list(rej.values())))[:20],
             "ss_errors": [] if summary else list(reversed(list(ss_err.values())))[:50],
+            "no_reply": [] if summary else list(reversed(list(no_reply.values())))[:50],
             "screenshot_checks": [] if summary else list(reversed(list(ss_checks.values())))[:20],
         }
 
@@ -3185,10 +3219,17 @@ def clear_all_approved(site_id: str = None):
 def clear_all_rejected(site_id: str = None):
     """Clears the Rejected tab only — SS Errors entries are kept (see clear_all_ss_errors)."""
     with state_lock:
-        ids = [tid for tid, v in rejected_tickets_global.items() if not _is_ss_error_entry(v) and (not site_id or _ticket_site_matches(tid, site_id))]
+        ids = [tid for tid, v in rejected_tickets_global.items() if not _is_ss_error_entry(v) and (v or {}).get("reason") != "no_reply" and (not site_id or _ticket_site_matches(tid, site_id))]
         for tid in ids: rejected_tickets_global.pop(tid, None)
         count = len(ids)
     save_rejected(); logger.info(f"🗑️ Cleared rejected tickets ({count} removed)"); return count
+
+def clear_all_no_reply(site_id: str = None):
+    with state_lock:
+        ids = [tid for tid, v in rejected_tickets_global.items() if (v or {}).get("reason") == "no_reply" and (not site_id or _ticket_site_matches(tid, site_id))]
+        for tid in ids: rejected_tickets_global.pop(tid, None)
+        count = len(ids)
+    save_rejected(); logger.info(f"🗑️ Cleared No Reply tickets ({count} removed)"); return count
 
 def clear_all_ss_errors(site_id: str = None):
     with state_lock:
@@ -4379,9 +4420,75 @@ async def _flush_leftover_composer(teams_page, editor, label: str = "") -> bool:
         logger.debug(f"Leftover flush error: {e}")
         return False
 
+# ───────── Second Teams tab: used ONLY for INVALID / NO MATCH screenshot notices ─────────
+NOTIFY_SEND_TIMEOUT_SECS = 120      # one stuck notice may not hold the line longer than this
+NOTIFY_TAB_IDLE_CLOSE_SECS = 600    # close the notice tab after this long with no notice (saves RAM)
+SS_NOTIFY_MAX_TRIES = 3
+_notify_page = None
+_notify_lock = None
+_notify_tasks: dict = {}            # ticket_id -> asyncio.Task (only touched on the Playwright loop)
+_notify_last_used = 0.0
+
+def _reset_notify_tab():
+    global _notify_page, _notify_lock
+    _notify_page, _notify_lock = None, asyncio.Lock()
+    _notify_tasks.clear()
+
+async def _ensure_notify_page(main_page):
+    """Return the notice tab, opening it if it is missing or was closed. Never returns the main Teams tab."""
+    global _notify_page
+    if _notify_page is not None and not _notify_page.is_closed() and _notify_page is not main_page:
+        return _notify_page
+    context = main_page.context
+    key = TEAMS_URL.split("://", 1)[-1].rstrip("/")
+    page = next((p for p in context.pages if p is not main_page and key in (p.url or "")), None)
+    if page is None:
+        page = await context.new_page()
+        await page.goto(TEAMS_URL, timeout=30000)
+        await asyncio.sleep(8)
+        logger.info("🆕 [TeamsNotify] Opened the second Teams tab for screenshot notices.")
+    _notify_page = page
+    return page
+
+async def _run_notice(main_page, ticket_id, gc_name, username, status, ss_file, site_name):
+    """Notices wait here one after another. True = sent, False = failed, None = not needed / site paused."""
+    global _notify_last_used
+    async with _notify_lock:
+        site_id, _ = _split_ticket(ticket_id)
+        with screenshot_lock:
+            wanted = ticket_id in pending_screenshot_checks
+        if not wanted or not is_site_enabled(site_id):
+            return None
+        page = None
+        try:
+            page = await _ensure_notify_page(main_page)
+            sent = await asyncio.wait_for(send_teams_notification(page, gc_name, username, status, ss_file, site_name),
+                                          timeout=NOTIFY_SEND_TIMEOUT_SECS)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.error(f"❌ [TeamsNotify] Notice for {ticket_id} ({username}) crashed: {e}")
+            sent = False
+        if not sent and page is not None and not page.is_closed():
+            try:
+                await page.reload(timeout=20000); await asyncio.sleep(3)   # unstick the notice tab only
+            except Exception as e:
+                logger.warning(f"⚠️ [TeamsNotify] Could not reload the notice tab: {e}")
+        _notify_last_used = time.monotonic()
+        return sent
+
+async def _close_idle_notify_tab():
+    global _notify_page
+    if _notify_page is None or any(not t.done() for t in _notify_tasks.values()):
+        return
+    if time.monotonic() - _notify_last_used > NOTIFY_TAB_IDLE_CLOSE_SECS:
+        page, _notify_page = _notify_page, None
+        if not page.is_closed():
+            await page.close()
+            logger.info("🧹 [RAM] Closed the idle notice tab (it reopens for the next notice).")
+
 async def send_teams_notification(teams_page, gc_name, username, status, screenshot_file, website_name=""):
-    async with teams_page_lock:
-        _teams_lock_taken(f"notify:{username}")
+    if True:   # runs on the notice tab; _run_notice holds its lock, so the main tab is never blocked
         try:
             try:
                 target = teams_page.get_by_text(gc_name, exact=True).first
@@ -4466,12 +4573,19 @@ async def send_teams_notification(teams_page, gc_name, username, status, screens
                     await asyncio.sleep(0.2)
                     await teams_page.keyboard.press("Control+Enter")
             await asyncio.sleep(0.5)
+            if not sent:   # empty the box, so the retry cannot send this message twice
+                await editor.click()
+                await teams_page.keyboard.press("Control+a")
+                await teams_page.keyboard.press("Backspace")
+                await _clear_composer_attachments(teams_page, editor)
             if sent:
                 logger.info(f"✅ Teams notification sent for {username}")
             else:
                 logger.warning(f"⚠️ Teams notification for {username}: could not confirm it was sent (check the chat).")
+            return sent
         except Exception as e:
             logger.error(f"❌ Failed to send Teams notification for {username}: {e}")
+            return False
 
 SS_CHECK_TAGS = ("FIRST WITHDRAWAL", "OPTIONAL BANK", "OBSCURE NOTE", "NOTE HOLD")
 
@@ -4506,11 +4620,16 @@ async def process_screenshot_checks(website_page, teams_page):
     now = datetime.datetime.now()
     with screenshot_lock:
         due_tickets = [tid for tid, info in pending_screenshot_checks.items() if not info.get("remark_filled") and datetime.datetime.fromisoformat(info.get("next_check_time", now.isoformat())) <= now]
+    await _close_idle_notify_tab()
 
     for ticket_id in due_tickets:
         with screenshot_lock:
             info = pending_screenshot_checks.get(ticket_id)
         if not info: continue
+
+        task = _notify_tasks.get(ticket_id)
+        if task is not None and not task.done():
+            continue   # its notice is still waiting / sending on the notice tab
 
         ss_site_id, _ = _split_ticket(ticket_id)
         if not is_site_enabled(ss_site_id):
@@ -4527,7 +4646,7 @@ async def process_screenshot_checks(website_page, teams_page):
             try:
                 created_at = datetime.datetime.fromisoformat(created_at_str)
                 age_secs = (datetime.datetime.now() - created_at).total_seconds()
-                if age_secs > SCREENSHOT_CHECK_HARD_TIMEOUT_SECS and not info.get("remark_filled"):
+                if age_secs > SCREENSHOT_CHECK_HARD_TIMEOUT_SECS and not info.get("remark_filled") and task is None:
                     logger.warning(f"⏱️ Screenshot check timed out after {int(age_secs)}s for {ticket_id} ({username})")
                     with screenshot_lock:
                         info["remark_filled"] = True; info["remark_result"] = "SS ERROR"; info["needs_remark_fill"] = False
@@ -4584,25 +4703,34 @@ async def process_screenshot_checks(website_page, teams_page):
             if _auto_hold:
                 approve_ticket_manual(username, ticket_id, "AUTO HOLD")
 
-        elif result in ("NO MATCH", "NO_MATCH_FOUND"):
-            with screenshot_lock:
-                info["remark_filled"] = True; info["remark_result"] = "NO MATCH"; info["needs_remark_fill"] = False
-            save_screenshot_pending()
+        elif result in ("NO MATCH", "NO_MATCH_FOUND", "INVALID"):
+            status = "INVALID" if result == "INVALID" else "NO MATCH"
             gc_name = info.get("gc_name", ""); ss_file = info.get("screenshot_file", ""); site_name = info.get("website_name", "")
+            # Send first, finish the check only afterwards, so a failed notice is retried.
             if gc_name and teams_page and is_site_enabled(ss_site_id):
-                await send_teams_notification(teams_page, gc_name, username, "NO MATCH", ss_file, site_name)
-            logger.info(f"⏸️ Screenshot NO MATCH for {ticket_id} ({username})")
-            move_to_ss_errors(ticket_id, "NO MATCH", info)
-
-        elif result == "INVALID":
+                task = _notify_tasks.pop(ticket_id, None)
+                if task is None or task.cancelled():
+                    _notify_tasks[ticket_id] = asyncio.create_task(_run_notice(
+                        teams_page, ticket_id, gc_name, username, status, ss_file, site_name))
+                    continue   # do not wait; the result is picked up on a later pass
+                sent_ok = task.result()
+                if sent_ok is None:
+                    continue
+                if not sent_ok:
+                    tries = info.get("notify_tries", 0) + 1
+                    with screenshot_lock:
+                        info["notify_tries"] = tries
+                        info["next_check_time"] = (datetime.datetime.now() + datetime.timedelta(seconds=10)).isoformat()
+                    save_screenshot_pending()
+                    if tries < SS_NOTIFY_MAX_TRIES:
+                        logger.warning(f"🔁 {status} notice for {ticket_id} ({username}) not posted (try {tries}/{SS_NOTIFY_MAX_TRIES}) - retrying in 10s")
+                        continue
+                    logger.error(f"❌ {status} notice for {ticket_id} ({username}) could NOT be posted - moving to SS Errors, tell the team manually.")
             with screenshot_lock:
-                info["remark_filled"] = True; info["remark_result"] = "INVALID"; info["needs_remark_fill"] = False
+                info["remark_filled"] = True; info["remark_result"] = status; info["needs_remark_fill"] = False
             save_screenshot_pending()
-            gc_name = info.get("gc_name", ""); ss_file = info.get("screenshot_file", ""); site_name = info.get("website_name", "")
-            if gc_name and teams_page and is_site_enabled(ss_site_id):
-                await send_teams_notification(teams_page, gc_name, username, "INVALID", ss_file, site_name)
-            logger.info(f"⏸️ Screenshot INVALID for {ticket_id} ({username})")
-            move_to_ss_errors(ticket_id, "INVALID", info)
+            logger.info(f"⏸️ Screenshot {status} for {ticket_id} ({username})")
+            move_to_ss_errors(ticket_id, status, info)
 
         elif result == "SS ERROR":
             with screenshot_lock:
@@ -5294,6 +5422,7 @@ async def check_replies(teams_page, website_page=None):
                     scanned_messages = messages
                     break
             if not scanned_messages: continue
+            _gc_checked_at[gc_name] = datetime.datetime.now()
             
             # For backward compatibility, create scanned_texts list from content
             scanned_texts = [re.sub(r"\s+", " ", msg.get("content", "") if isinstance(msg, dict) else str(msg)) for msg in scanned_messages]
@@ -7136,6 +7265,30 @@ def approve_worker(website_pages, stop_event):
 
         if stop_event.wait(0.3): break
 
+NO_REPLY_EXPIRE_SECS = 3600      # Pending with no reply this long -> "No Reply" list (0 = off)
+_gc_checked_at: dict = {}        # chat name -> when its messages were last read
+
+def expire_no_reply_tickets():
+    """Move unanswered tickets out of Pending. Never clicks Approve / Reject on the website."""
+    if not NO_REPLY_EXPIRE_SECS: return
+    limit = datetime.timedelta(seconds=NO_REPLY_EXPIRE_SECS)
+    now = datetime.datetime.now()
+    with state_lock: snapshot = dict(pending_approvals)
+    for tid, info in snapshot.items():
+        sent = ticket_sent_time.get(tid)
+        gc_name = info.get("gc_name", "")
+        if not sent or now - sent < limit or info.get("reply_approved"): continue
+        if not is_site_enabled(_split_ticket(tid)[0]): continue
+        checked = _gc_checked_at.get(gc_name)
+        if not checked or checked < sent + limit: continue        # read the chat once after the hour first
+        with screenshot_lock:
+            check = pending_screenshot_checks.get(tid)
+            if check is not None and not check.get("remark_filled"): continue
+        with state_lock:
+            if tid not in pending_approvals or pending_approvals[tid].get("reply_approved"): continue
+        reject_ticket(info.get("username", ""), tid, gc_name, "no reply", replied_by="NO REPLY", reason="no_reply")
+        logger.info(f"⌛ [No Reply] {tid} ({info.get('username','')}) moved out of Pending - handle it manually.")
+
 def reply_worker(teams_page, stop_event):
     logger.info("⚡ [Reply] Worker started.")
     while not stop_event.is_set():
@@ -7151,6 +7304,7 @@ def reply_worker(teams_page, stop_event):
         try:
             _heartbeat("Reply")
             run_pw(check_replies(teams_page), timeout=90)
+            expire_no_reply_tickets()
             _heartbeat("Reply")
         except Exception as e:
             if _is_browser_closed_error(e) or stop_event.is_set(): raise
@@ -7301,6 +7455,7 @@ async def _setup_browser():
                 if site_id not in SITE_CHROME_PROFILES: raise
                 logger.error(f"❌ [{site_id}] Could not open its own Chrome ({_e}) — skipping this site; the others keep running.")
     teams_page = await _get_or_new(TEAMS_URL)
+    _reset_notify_tab()
     return website_pages, teams_page
 
 
