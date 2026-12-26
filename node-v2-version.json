@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.5",
-    "released":  "2026-12-25",
-    "notes":  "v2.6.5 - WD agent: non-blocking SS INVALID/NO MATCH notices via second Teams tab (queued/retried) + stricter name matching (all-words check, joined/cutoff end handling).",
+    "version":  "2.6.6",
+    "released":  "2026-12-26",
+    "notes":  "v2.6.6 - WD agent update (full package refresh).",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.5/code-update.zip",
-                 "sha256":  "FDC6CF09F7EDFC8C1E02BDB63CFE42EC006139CA405BD5B5C90FD49CEF06C4B1"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.6/code-update.zip",
+                 "sha256":  "BFCBACE67B9771D10658F5CBBA590953A865FAFA7E5F040E50881975974F0FAA"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.5/superagentv2-full.zip",
-                 "sha256":  "0D0889AEBEE7905BD6F5389A784C42CBD18D07DA7EB9B36B75FC207800E97A9B"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.6/superagentv2-full.zip",
+                 "sha256":  "6166ED03748E905602B0E11B9DE510ACE12B231F80B7293AD1574856F0B8672A"
              }
 }
