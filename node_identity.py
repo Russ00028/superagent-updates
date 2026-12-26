@@ -77,12 +77,21 @@ def _config_file(root: str, name: str) -> str:
     return os.path.join(root, name)
 
 
+def _version_path(root: str, name: str) -> str:
+    """Root version.json is authoritative (updater writes it); config copy is legacy fallback."""
+    root_path = os.path.join(root, name)
+    if os.path.exists(root_path):
+        return root_path
+    return _config_file(root, name)
+
+
 def _module_info(root: str) -> dict:
     cfg = _read_json(_config_file(root, MODULE_FILE), {})
     active = str(cfg.get('active_module') or 'MPOBot')
     modules = cfg.get('modules') if isinstance(cfg.get('modules'), dict) else {}
     mod = modules.get(active) if isinstance(modules.get(active), dict) else {}
-    version = str(mod.get('version') or '') or _app_version(root)
+    # App version is authoritative; stale module_config versions must not override it.
+    version = _app_version(root)
     return {
         'module': active,
         'module_version': version,
@@ -92,7 +101,7 @@ def _module_info(root: str) -> dict:
 
 
 def _app_version(root: str) -> str:
-    v = _read_json(_config_file(root, VERSION_FILE), {})
+    v = _read_json(_version_path(root, VERSION_FILE), {})
     return str(v.get('version') or '1.0.0')
 
 

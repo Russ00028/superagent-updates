@@ -122,7 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
     </div>
 
     <div class="row" style="margin-bottom:12px">
-      <button class="btn" onclick="loadOverview(true)"><span id="refresh-ico">&#8635;</span> Refresh now</button>
+      <button class="btn" onclick="loadOverview(true,true)"><span id="refresh-ico">&#8635;</span> Refresh now</button>
       <button class="btn" id="scan-lan-btn" onclick="scanLan()" style="display:none">Scan LAN</button>
       <button class="btn" id="offline-toggle" onclick="toggleOffline()" style="display:none"></button>
       <button class="btn primary" id="update-all-btn" onclick="updateAllNodes()" style="display:none">&#x2B06; Update all online</button>
@@ -352,7 +352,7 @@ function nodeMatch(n){const q=((document.getElementById('node-q')||{}).value||''
 function nodeCard(n){
   const online=!!n.online,paused=!!n.paused,wd=n.wd_agent||{},wdRun=wd.running||wd.is_running||wd.status==='running',busy=Number(n.processing_now||0)>0||Number(n.active_tasks||0)>0;
   const au=(n.active_users||[]).map(String),id=attr(n.node_id),name=nodeAlias(n),tags=[];
-  const ver=n.module_version||n.version||'';
+  const ver=n.version||n.module_version||'';
   if(n.module||ver)tags.push(`<span class="tag">${esc(n.module||'SuperAgent')}${ver?' v'+esc(ver):''}</span>`);
   if(paused)tags.push('<span class="tag warn">Queue paused</span>');
   if(busy)tags.push('<span class="tag warn">Bot working</span>');else if(n.is_monitoring)tags.push('<span class="tag warn">Monitoring</span>');
@@ -401,13 +401,14 @@ function toggleOffline(){
   loadOverview(false);
 }
 
-async function loadOverview(showSpinner){
+async function loadOverview(showSpinner, force){
   if (REFRESHING) return;
   REFRESHING = true;
+  force = force === undefined ? !!showSpinner : !!force;
   const ico = document.getElementById('refresh-ico');
   if (showSpinner && ico) ico.classList.add('spin');
   try {
-    const j = await api('/api/master/overview');
+    const j = await api('/api/master/overview' + (force ? '?force=1' : ''));
     OVERVIEW = j; pushHist(j); decorate(j);
     try { ssFillNodes(); } catch(e) {}
     const uab = document.getElementById('update-all-btn');
@@ -454,8 +455,8 @@ async function nodeCmd(nodeId, command, extra){
     const body = Object.assign({node_id:nodeId, command:command}, extra || {});
     const j = await post('/api/master/nodes/command', body);
     toast('Command sent: ' + command, 'success');
-    if (j.health) setTimeout(() => loadOverview(false), 400);
-    else setTimeout(() => loadOverview(false), 900);
+    if (j.health) setTimeout(() => loadOverview(false,true), 400);
+    else setTimeout(() => loadOverview(false,true), 900);
   } catch(e) { toast(e.message || 'Command failed', 'error'); }
 }
 
@@ -493,8 +494,8 @@ async function updateNode(nodeId){
     const out = await nodeUpdateCall(nodeId, 'apply', 'full');
     if (!out.success) throw new Error(out.error || 'Update failed');
     toast(name + ': ' + (out.message || 'update installed — restarting'), 'success');
-    setTimeout(() => loadOverview(false), 15000);
-    setTimeout(() => loadOverview(false), 35000);
+    setTimeout(() => loadOverview(false,true), 15000);
+    setTimeout(() => loadOverview(false,true), 35000);
   } catch(e) { toast(name + ': ' + (e.message || 'Update failed'), 'error'); }
 }
 
@@ -525,8 +526,8 @@ async function updateAllNodes(){
   }
   toast('Done \u2014 updated ' + updated + ' \u00b7 up to date ' + current + ' \u00b7 failed ' + failed,
         failed ? 'error' : 'success');
-  setTimeout(() => loadOverview(false), 20000);
-  setTimeout(() => loadOverview(false), 45000);
+  setTimeout(() => loadOverview(false,true), 20000);
+  setTimeout(() => loadOverview(false,true), 45000);
 }
 
 async function scanLan(){
@@ -1160,10 +1161,14 @@ async function init(){
 })();
 
 init();
+document.addEventListener('visibilitychange', () => {
+  const page = document.getElementById('page-nodes');
+  if (!document.hidden && page && !page.classList.contains('hide')) loadOverview(false);
+});
 (function scheduleRefresh(){
   setTimeout(() => {
     const page = document.getElementById('page-nodes');
-    if (page && !page.classList.contains('hide')) loadOverview(false);
+    if (!document.hidden && page && !page.classList.contains('hide')) loadOverview(false);
     scheduleRefresh();
   }, Math.max(2, POLL_SEC) * 1000);
 })();

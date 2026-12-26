@@ -229,6 +229,14 @@ def record_installed_version(manifest):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         os.replace(tmp, path)
+        # Keep legacy config/version.json in sync so stale copies don't misreport version.
+        if not _pending_full:
+            cfg_version = os.path.join(_base_path(), "config", "version.json")
+            if os.path.exists(cfg_version):
+                cfg_tmp = cfg_version + ".tmp"
+                with open(cfg_tmp, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                os.replace(cfg_tmp, cfg_version)
         if (not _pending_full) and isinstance(_last_check, dict) and _last_check:
             _last_check["local_version"] = data["version"] or _last_check.get("local_version", "")
             _last_check["update_available"] = False

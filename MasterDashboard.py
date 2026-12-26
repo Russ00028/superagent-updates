@@ -45,7 +45,7 @@ except Exception:
 from flask import Flask, Response, g, jsonify, redirect, request, send_file
 
 APP_NAME = 'MPOPLAY MASTER'
-APP_VERSION = '2.5.0'
+APP_VERSION = '2.5.9'
 DEFAULT_PORT = 9091
 
 CONFIG_FILE = os.path.join('config', 'master_config.json')
@@ -66,7 +66,9 @@ _DEFAULT_CONFIG = {
 }
 
 _LOCK = threading.RLock()
-_CACHE = {'nodes': [], 'updated_at': '', 'error': ''}
+_POLL_LOCK = threading.RLock()
+_CACHE = {'nodes': [], 'summary': {}, 'updated_at': '', 'updated_ts': 0.0, 'payload': None, 'error': ''}
+_NODE_FAILURES = {}
 
 
 def base_dir() -> str:
@@ -301,8 +303,11 @@ def _poll_node(node: dict, token: str, timeout: float) -> dict:
     if not base:
         out['error'] = 'No Node URL configured'
         return out
+    key = str(out.get('node_id') or out.get('url') or base)
+    fails = int(_NODE_FAILURES.get(key, 0))
+    effective_timeout = min(timeout, 1.5) if fails >= 2 else timeout
     try:
-        health = _http_json(base + '/api/node/health', token=token, timeout=timeout)
+        health = _http_json(base + '/api/node/health', token=token, timeout=effective_timeout)
         if not isinstance(health, dict) or health.get('success') is False:
             raise RuntimeError(str((health or {}).get('error') or 'Node did not answer'))
         out['online'] = True
@@ -349,45 +354,62 @@ def _poll_node(node: dict, token: str, timeout: float) -> dict:
         out['wd_available'] = bool(health.get('wd_available'))
         out['wd_agent'] = health.get('wd_agent') or {}
         out['last_seen'] = _now()
+        _NODE_FAILURES[key] = 0
     except Exception as e:
+        _NODE_FAILURES[key] = fails + 1
         out['error'] = str(e)
     return out
 
 
-def poll_all_nodes() -> dict:
+def poll_all_nodes(force: bool = False) -> dict:
     cfg = load_config()
     token = cfg.get('sync_token', '')
     timeout = cfg.get('request_timeout_sec', 4)
-    nodes = _load_nodes()
-    results = []
-    if nodes:
-        with ThreadPoolExecutor(max_workers=min(32, max(1, len(nodes)))) as ex:
-            futures = {ex.submit(_poll_node, n, token, timeout): n for n in nodes}
-            for fut in as_completed(futures):
-                try:
-                    results.append(fut.result())
-                except Exception as e:
-                    n = dict(futures[fut])
-                    n['online'] = False
-                    n['error'] = str(e)
-                    results.append(n)
-    results.sort(key=lambda n: _node_display_name(n).lower())
-    online = [n for n in results if n.get('online')]
-    summary = {
-        'total': len(results),
-        'online': len(online),
-        'offline': len(results) - len(online),
-        'paused': sum(1 for n in results if n.get('paused')),
-        'queue_size': sum(int(n.get('queue_size') or 0) for n in results),
-        'active_tasks': sum(int(n.get('active_tasks') or 0) for n in results),
-        'total_records': sum(int(n.get('total_records') or 0) for n in results),
-        'updated_at': _now(),
-    }
-    with _LOCK:
-        _CACHE['nodes'] = results
-        _CACHE['updated_at'] = summary['updated_at']
-    return {'success': True, 'summary': summary, 'nodes': results,
-            'poll_interval_sec': cfg.get('poll_interval_sec', 5)}
+    poll_sec = max(2, int(cfg.get('poll_interval_sec', 5) or 5))
+    with _POLL_LOCK:
+        now = time.time()
+        payload = _CACHE.get('payload')
+        updated_ts = float(_CACHE.get('updated_ts') or 0.0)
+        if (not force) and payload and (now - updated_ts) < poll_sec:
+            cached = dict(payload)
+            cached['cached'] = True
+            cached['poll_interval_sec'] = poll_sec
+            return cached
+
+        nodes = _load_nodes()
+        results = []
+        if nodes:
+            with ThreadPoolExecutor(max_workers=min(16, max(1, len(nodes)))) as ex:
+                futures = {ex.submit(_poll_node, n, token, timeout): n for n in nodes}
+                for fut in as_completed(futures):
+                    try:
+                        results.append(fut.result())
+                    except Exception as e:
+                        n = dict(futures[fut])
+                        n['online'] = False
+                        n['error'] = str(e)
+                        results.append(n)
+        results.sort(key=lambda n: _node_display_name(n).lower())
+        online = [n for n in results if n.get('online')]
+        summary = {
+            'total': len(results),
+            'online': len(online),
+            'offline': len(results) - len(online),
+            'paused': sum(1 for n in results if n.get('paused')),
+            'queue_size': sum(int(n.get('queue_size') or 0) for n in results),
+            'active_tasks': sum(int(n.get('active_tasks') or 0) for n in results),
+            'total_records': sum(int(n.get('total_records') or 0) for n in results),
+            'updated_at': _now(),
+        }
+        payload = {'success': True, 'summary': summary, 'nodes': results,
+                   'poll_interval_sec': poll_sec, 'cached': False}
+        with _LOCK:
+            _CACHE['nodes'] = results
+            _CACHE['summary'] = summary
+            _CACHE['updated_at'] = summary['updated_at']
+            _CACHE['updated_ts'] = time.time()
+            _CACHE['payload'] = payload
+        return payload
 
 
 def push_users_to_nodes(payload: dict, node_ids=None) -> dict:
@@ -438,12 +460,12 @@ def discover_nodes() -> dict:
 
     def probe(ip):
         try:
-            with socket.create_connection((ip, 9090), timeout=0.2):
+            with socket.create_connection((ip, 9090), timeout=0.15):
                 pass
         except OSError:
             return None
         try:
-            info = _http_json(f'http://{ip}:9090/api/node/info', timeout=1.0)
+            info = _http_json(f'http://{ip}:9090/api/node/info', timeout=0.8)
         except Exception:
             return None
         if not isinstance(info, dict) or info.get('success') is False:
@@ -455,7 +477,7 @@ def discover_nodes() -> dict:
         return ip, info
 
     found = []
-    with ThreadPoolExecutor(max_workers=64) as ex:
+    with ThreadPoolExecutor(max_workers=16) as ex:
         for result in ex.map(probe, candidates):
             if result:
                 found.append(result)
@@ -516,7 +538,8 @@ def _discovery_loop():
     while True:
         try:
             cfg = load_config()
-            if cfg.get('auto_discover', True):
+            # Scheduled LAN scans are only useful before first registration; manual Scan LAN remains available.
+            if cfg.get('auto_discover', True) and not _load_nodes():
                 result = discover_nodes()
                 if result.get('added'):
                     print(f"Auto-discovered {result['added']} new Node(s)", flush=True)
@@ -1006,7 +1029,8 @@ def master_screenshots_image():
 @app.route('/api/master/overview')
 def master_overview():
     try:
-        return jsonify(poll_all_nodes())
+        force = str(request.args.get('force') or '').lower() in ('1', 'true', 'yes')
+        return jsonify(poll_all_nodes(force=force))
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
