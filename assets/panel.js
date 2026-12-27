@@ -753,6 +753,15 @@ function renderWDApproved(items) {
   tbody.innerHTML = items.map(a => '<tr><td style="color:var(--info);font-family:var(--font-mono);font-size:var(--text-xs);font-weight:600">' + escHtml(a.ticket_id || '') + '</td><td style="font-weight:600">' + wdUsernameCell(a.username, a.ticket_id, window.wdScreenshotChecks, a.screenshot_file) + '</td><td style="color:var(--text-tertiary);font-size:var(--text-xs)">' + escHtml(a.gc_name || '') + '</td><td style="color:var(--text-secondary);font-size:var(--text-xs);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml((a.reply_text || '').slice(0, 40)) + ((a.reply_text || '').length > 40 ? '…' : '') + '</td><td style="color:var(--text-tertiary);font-size:var(--text-xs)">' + escHtml(a.replied_by || '') + '</td><td>' + wdReasonBadge(a.reason) + '</td><td style="color:var(--text-tertiary);font-size:11px;font-family:var(--font-mono)">' + fmtTime(a.timestamp) + '</td></tr>').join('');
 }
 
+function renderWDNoReply(items, total) {
+  const tbody = document.getElementById('wd-noreply-tbody');
+  if (!tbody) return;   // this page has no No Reply tab
+  document.getElementById('badge-noreply').textContent = total || 0;
+  tbody.innerHTML = items.length
+    ? items.map(r => '<tr><td>' + escHtml(r.ticket_id || '') + '</td><td>' + escHtml(r.username || '') + '</td><td>' + escHtml(r.gc_name || '') + '</td><td>' + fmtAmt(r.amount) + '</td><td>' + fmtTime(r.timestamp) + '</td></tr>').join('')
+    : '<tr><td colspan="5" style="text-align:center;padding:50px;color:var(--text-tertiary)">No unanswered tickets</td></tr>';
+}
+
 function renderWDRejected(items) {
   const tbody = document.getElementById('wd-rejected-tbody');
   if (!tbody) return;
@@ -791,7 +800,8 @@ const WD_CLEAR_ENDPOINTS = {
   screenshots: { url: '/api/wd/clear-screenshots', label: 'Screenshot checks' },
   approved: { url: '/api/wd/clear-approved', label: 'Approved' },
   rejected: { url: '/api/wd/clear-rejected', label: 'Rejected' },
-  sserrors: { url: '/api/wd/clear-ss-errors', label: 'SS Errors' }
+  sserrors: { url: '/api/wd/clear-ss-errors', label: 'SS Errors' },
+  noreply: { url: '/api/wd/clear-no-reply', label: 'No Reply' }
 };
 
 async function wdClearAll(kind) {
@@ -3385,6 +3395,7 @@ async function loadWDBotStatus() {
     renderWDScreenshots(j.screenshot_checks || []);
     renderWDApproved(j.approved || []);
     renderWDRejected(j.rejected || []);
+    renderWDNoReply(j.no_reply || [], j.tickets_no_reply);
     renderSSErrors(j.ss_errors || []);
   } catch (e) {
     console.error('AGENT R status error:', e);

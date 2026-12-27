@@ -1,9 +1,13 @@
-{
-    "version":  "2.5.10",
+﻿{
+    "version":  "2.5.11",
     "released":  "2026-12-27",
-    "notes":  "v2.5.10 - Protected Master build: encrypted backend loaded in-memory, full update only.",
+    "notes":  "v2.5.11 - Non-protected full+code release (rebuild), pairs with node v2.6.8.",
+    "code":  {
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.11/MPOMasterv2-code.zip",
+                 "sha256":  "4B421743DC237FFA9288BD4146EEC4BAB86347D6BEA205900D59B1FB83A6921C"
+             },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.10/MPOMasterv2-full.zip",
-                 "sha256":  "7DA632C3CF2D7500BCD627B931868337D7AB5D2E82FF767AF7BBAEF67EC9283D"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.11/MPOMasterv2-full.zip",
+                 "sha256":  "EEB5258188FF3B388EA2B5D4EA47A2FCDFF866BD37B4112689BF78FCFD525E3F"
              }
 }

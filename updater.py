@@ -788,7 +788,7 @@ def apply_full_update(staging, log_fn=None):
         "  timeout /t 1 /nobreak >nul\r\n"
         "  goto waitloop\r\n"
         ")\r\n"
-        f"robocopy \"{staging_abs}\" \"%~dp0\" /E /IS /IT /R:15 /W:2{exclude} /NP /LOG:\"{log_path}\"\r\n"
+        f"robocopy \"{staging_abs}\" \"%~dp0.\" /E /IS /IT /R:15 /W:2{exclude} /NP /LOG:\"{log_path}\"\r\n"
         "set RC=%errorlevel%\r\n"
         f"if %RC% LSS 8 if exist \"{ver_new}\" move /y \"{ver_new}\" \"{ver_path}\" >nul\r\n"
         f"if %RC% GEQ 8 del /f /q \"{ver_new}\" >nul 2>nul\r\n"

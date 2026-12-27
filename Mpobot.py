@@ -4154,6 +4154,15 @@ class AutoWDServer:
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
 
+        @app.route('/api/wd/clear-no-reply', methods=['POST'])
+        def api_wd_clear_no_reply():
+            if not WD_AGENT_AVAILABLE: return jsonify({'success': False, 'error': 'WD Agent not available'}), 503
+            try:
+                count = wd_agent.clear_all_no_reply('mystic')
+                return jsonify({'success': True, 'cleared': count})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @app.route('/api/wd/clear-ss-errors', methods=['POST'])
         def api_wd_clear_ss_errors():
             if not WD_AGENT_AVAILABLE: return jsonify({'success': False, 'error': 'WD Agent not available'}), 503

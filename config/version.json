@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.7",
-    "released":  "2026-12-26",
-    "notes":  "v2.6.7 - Fix node version reporting (prefer root version.json, ignore stale module_config version) and UI prefers app version.",
+    "version":  "2.6.8",
+    "released":  "2026-12-27",
+    "notes":  "v2.6.8 - WD Agent No Reply tab/clear action; updater full-update copy path fix.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.7/code-update.zip",
-                 "sha256":  "FBA49EC36F181609062DE4EB8D02A1AFA408928C4B8A9613FE76FDC8C1E806E8"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.8/code-update.zip",
+                 "sha256":  "BD9F5C27D8CC9223F91212554AC6905A6FD377C9E9022D65E9375426F446BB43"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.7/superagentv2-full.zip",
-                 "sha256":  "9D60772104790660EE7E90E07EC5178BAE591BB864AAA712EFCCA0C16B80D91F"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.8/superagentv2-full.zip",
+                 "sha256":  "FCD8EDF71EACCEAF4BD64179CF95F47672A8399A539CB9343E3322C1BC8221AE"
              }
 }

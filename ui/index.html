@@ -414,6 +414,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),
       <button class="wd-subtab" data-wdtab="wd-screenshots" onclick="switchWDTab('wd-screenshots',this)">📸 Screenshots <span id="wd-ss-badge" style="background:var(--primary-soft);color:var(--primary);border:1px solid rgba(34,211,238,.3);border-radius:99px;font-size:10px;font-weight:700;padding:2px 8px;margin-left:5px">0</span></button>
       <button class="wd-subtab" data-wdtab="wd-approved" onclick="switchWDTab('wd-approved',this)">✅ Approved</button>
       <button class="wd-subtab" data-wdtab="wd-rejected" onclick="switchWDTab('wd-rejected',this)">❌ Rejected</button>
+      <button class="wd-subtab" data-wdtab="wd-noreply" onclick="switchWDTab('wd-noreply',this)">⌛ No Reply <span id="badge-noreply" style="background:var(--danger-soft);color:var(--danger);padding:1px 8px;border-radius:99px;font-size:10px;font-weight:700;margin-left:4px">0</span></button>
       <button class="wd-subtab" data-wdtab="wd-sserrors" onclick="switchWDTab('wd-sserrors',this)">⚠️ SS Errors <span id="badge-sserrors" style="background:var(--danger-soft);color:var(--danger);border:1px solid rgba(248,113,113,0.3);padding:1px 8px;border-radius:99px;font-size:10px;font-weight:700;margin-left:4px">0</span></button>
       <button class="wd-subtab" data-wdtab="wd-config" onclick="switchWDTab('wd-config',this)">⚙️ Config</button>
     </div>
@@ -580,6 +581,22 @@ header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),
                   <div class="empty-state" style="padding:12px"><div class="icon" style="font-size:40px">❌</div><div class="title" style="font-size:var(--text-sm)">No rejected tickets yet</div></div>
                 </td></tr>
               </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WD No Reply -->
+      <div class="wd-subtab-content" id="wd-noreply" style="display:none">
+        <div class="glass-card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-secondary);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;color:var(--text-tertiary);display:flex;align-items:center;justify-content:space-between">
+            ⌛ No Reply for 1 hour (last 50) — handle manually
+            <button class="btn btn-danger" style="font-size:11px;padding:5px 14px" onclick="wdClearAll('noreply')">🗑 Clear All</button>
+          </div>
+          <div class="table-wrap" style="max-height:calc(100vh - 360px);border-radius:0;margin:0">
+            <table style="min-width:700px">
+              <thead><tr><th>Ticket ID</th><th>Username</th><th>GC</th><th>Amount (IDR)</th><th>Moved At</th></tr></thead>
+              <tbody id="wd-noreply-tbody"></tbody>
             </table>
           </div>
         </div>
