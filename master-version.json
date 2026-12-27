@@ -1,13 +1,9 @@
 {
-    "version":  "2.5.9",
-    "released":  "2026-12-26",
-    "notes":  "v2.5.9 - Master dashboard perf fix (cached polling, lighter LAN scan) and node version display fix. Pairs with node v2.6.7.",
-    "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.9/MPOMasterv2-code.zip",
-                 "sha256":  "ED14E0FE3E8F64031A81B5B58E4909B6F7616FC2FBCE6DC8BFD87E3CE4F29C26"
-             },
+    "version":  "2.5.10",
+    "released":  "2026-12-27",
+    "notes":  "v2.5.10 - Protected Master build: encrypted backend loaded in-memory, full update only.",
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.9/MPOMasterv2-full.zip",
-                 "sha256":  "F9324EB56EA264ED63D9F2F73F5083933E005314D2A5E506DA6AC2B900A2E194"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.10/MPOMasterv2-full.zip",
+                 "sha256":  "7DA632C3CF2D7500BCD627B931868337D7AB5D2E82FF767AF7BBAEF67EC9283D"
              }
 }
