@@ -1,13 +1,13 @@
-﻿{
-    "version":  "2.5.11",
-    "released":  "2026-12-27",
-    "notes":  "v2.5.11 - Non-protected full+code release (rebuild), pairs with node v2.6.8.",
+{
+    "version":  "2.5.12",
+    "released":  "2026-12-28",
+    "notes":  "v2.5.12 - Maintenance rebuild (non-protected) with refreshed full+code packages; pairs with node v2.6.9.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.11/MPOMasterv2-code.zip",
-                 "sha256":  "4B421743DC237FFA9288BD4146EEC4BAB86347D6BEA205900D59B1FB83A6921C"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.12/MPOMasterv2-code.zip",
+                 "sha256":  "E61F2686F3FE5C2A0FE81FC8D797EC29EEF481FF870E2C877A631A4B76369BBA"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.11/MPOMasterv2-full.zip",
-                 "sha256":  "EEB5258188FF3B388EA2B5D4EA47A2FCDFF866BD37B4112689BF78FCFD525E3F"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.12/MPOMasterv2-full.zip",
+                 "sha256":  "03915BFAB03BD00F46CBC87F6B73CDB29C895780238A4D0F4CC1FC785D8962DD"
              }
 }

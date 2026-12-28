@@ -1,13 +1,13 @@
 {
-    "version":  "2.6.8",
-    "released":  "2026-12-27",
-    "notes":  "v2.6.8 - WD Agent No Reply tab/clear action; updater full-update copy path fix.",
+    "version":  "2.6.9",
+    "released":  "2026-12-28",
+    "notes":  "v2.6.9 - Maintenance rebuild (non-protected) with refreshed full+code packages; pairs with master v2.5.12.",
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.8/code-update.zip",
-                 "sha256":  "BD9F5C27D8CC9223F91212554AC6905A6FD377C9E9022D65E9375426F446BB43"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.9/code-update.zip",
+                 "sha256":  "92CDCC269B7A5B64919DB43199705BF05EDB6AE0D3576B3C49A36E47244D1063"
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.8/superagentv2-full.zip",
-                 "sha256":  "FCD8EDF71EACCEAF4BD64179CF95F47672A8399A539CB9343E3322C1BC8221AE"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.9/superagentv2-full.zip",
+                 "sha256":  "C6F558780433DF900E7995FA3212E8D647174ADF834B8C995C34C49551EDC41C"
              }
 }
