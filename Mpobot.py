@@ -4130,6 +4130,7 @@ class AutoWDServer:
                     obscure_note_keywords=data.get('obscure_note_keywords'),
                     ask_note_keywords=data.get('ask_note_keywords'),
                     hold_user_reasons=data.get('hold_user_reasons'),
+                    hold_user_dates=data.get('hold_user_dates'),
                     hold_remark=data.get('hold_remark'),
                     url=data.get('url'),
                     list_url=data.get('list_url'),

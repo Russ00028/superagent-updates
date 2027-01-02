@@ -1,13 +1,16 @@
 {
-    "version":  "2.6.4",
-    "released":  "2026-12-21",
-    "notes":  "v2.6.4 - WD agent: strict single-word name match (no partial/extra-letter match for one-word names).",
+    "version":  "2.7.1",
+    "released":  "2027-01-02",
+    "notes":  "v2.7.1 - Checker pauses on Stop and resumes unfinished checks on Start with paused/downtime excluded from timeouts; cold start opens only the selected flow tab; one-click fleet updates with progress, automatic code/full selection, legacy Node bootstrap, and safer restarts. Republished: Hold Users requires a date shown at the bottom of the Teams hold message as DD MMM YYYY and allows reasons up to 120 characters. Pairs with Master v2.5.13.",
+    "full_required":  false,
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.4/code-update.zip",
-                 "sha256":  "4A1CB368AD644572512769C0F835957209680A81578A7C3D949D2556DF7AA7D0"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.7.1/code-update.zip",
+                 "sha256":  "C8182B60146FF673052F5FF3AB172402310D9C018373BFD32B28408D7EF61276",
+                 "size":  49948294
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.6.4/superagentv2-full.zip",
-                 "sha256":  "43F0AC0B7AE3305002009E7177D2FCABDB8291B363A83CB24EE5C4D7CB799F6F"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.7.1/superagentv2-full.zip",
+                 "sha256":  "67407A9F84931B5D25FF4F905FF451E223DA765851168DB22FBA5DB212F8E536",
+                 "size":  199393398
              }
 }

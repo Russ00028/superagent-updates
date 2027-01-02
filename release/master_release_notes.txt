@@ -1,4 +1,5 @@
-﻿v2.5.13 (launcher build, full+code)
+﻿v2.5.13 (republished, launcher build, full+code)
+- Republished alongside updated Node v2.7.1 (Hold Users required date + 120-character reason in Teams)
 - Master.exe now loads loose MasterDashboard.py, auth.py, updater.py and core\ modules so Master code updates take effect without rebuilding the exe
 - Master fleet updates show progress and automatically choose code vs full
 - Legacy Node v2.5.1 bootstrap supported through Master-served LegacyBootstrap.exe

@@ -3524,6 +3524,14 @@ async function loadWDConfig() {
       wdNoteKw.ask = toKwArr(j.config.ask_note_keywords);
       const hu = j.config.hold_user_reasons;
       wdHoldUsers = (hu && typeof hu === 'object' && !Array.isArray(hu)) ? hu : {};
+      const hd = j.config.hold_user_dates;
+      wdHoldUserDates = {};
+      if (hd && typeof hd === 'object' && !Array.isArray(hd)) {
+        Object.keys(hd).forEach(u => {
+          const iso = wdParseHoldDate(hd[u]);
+          if (iso) wdHoldUserDates[u] = iso;
+        });
+      }
       renderWDNoteKw();
       renderWDHoldUsers();
       const holdModeEl = document.getElementById('wd-hold-note-mode');
@@ -3599,6 +3607,7 @@ async function wdSaveConfig() {
         hold_note_keywords: wdNoteKw.hold,
         ask_note_keywords: wdNoteKw.ask,
         hold_user_reasons: wdHoldUsers,
+        hold_user_dates: wdHoldUserDates,
         hold_remark: ((document.getElementById('wd-hold-remark') || {}).value || '').replace(/\s+/g, ' ').trim(),
         hold_note_mode: (document.getElementById('wd-hold-note-mode') || {}).value || 'manual'
       })
@@ -3653,6 +3662,33 @@ function wdRemoveNoteKw(kind, word) {
 
 // ── Hold users: hold a ticket by USERNAME. The reason is editable and is the word shown in the Teams message ──
 let wdHoldUsers = {};
+let wdHoldUserDates = {};
+const WD_HOLD_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function wdParseHoldDate(value) {
+  const s = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  let y, m, d;
+  let mt = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (mt) { y = +mt[1]; m = +mt[2]; d = +mt[3]; }
+  else if ((mt = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/))) { d = +mt[1]; m = +mt[2]; y = +mt[3]; }
+  else if ((mt = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/))) {
+    d = +mt[1]; y = +mt[3];
+    const mi = WD_HOLD_MONTHS.findIndex(x => x.toLowerCase() === mt[2].slice(0, 3).toLowerCase());
+    if (mi < 0) return '';
+    m = mi + 1;
+  } else return '';
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return '';
+  return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+
+function wdFormatHoldDate(value) {
+  const iso = wdParseHoldDate(value);
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return d + ' ' + WD_HOLD_MONTHS[+m - 1] + ' ' + y;
+}
 
 function renderWDHoldUsers() {
   const list = document.getElementById('wd-hold-user-list');
@@ -3665,24 +3701,33 @@ function renderWDHoldUsers() {
   }
   names.forEach(user => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%';
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap';
     const pill = document.createElement('div');
     pill.style.cssText = 'padding:5px 12px;border-radius:99px;font-size:var(--text-xs);font-weight:600;border:1px solid var(--border-secondary);background:var(--bg-tertiary);color:var(--text-primary);min-width:110px';
     pill.textContent = user;
     const reason = document.createElement('input');
     reason.type = 'text';
-    reason.maxLength = 40;
+    reason.maxLength = 120;
     reason.value = wdHoldUsers[user] || '';
-    reason.placeholder = 'reason';
-    reason.title = 'Reason shown in the Teams message (press Enter or click away to save)';
-    reason.style.cssText = 'flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:6px 10px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none';
+    reason.placeholder = 'reason (up to 120 chars)';
+    reason.title = 'Reason shown in the Teams message (up to 120 chars; press Enter or click away to save)';
+    reason.style.cssText = 'flex:2;min-width:220px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:6px 10px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none';
     reason.onkeypress = e => { if (e.key === 'Enter') reason.blur(); };
-    reason.onchange = () => wdEditHoldUserReason(user, reason.value);
+    const dateEl = document.createElement('input');
+    dateEl.type = 'text';
+    dateEl.maxLength = 11;
+    dateEl.value = wdFormatHoldDate(wdHoldUserDates[user] || '');
+    dateEl.placeholder = 'Date (e.g. 02 Jan 2027)';
+    dateEl.title = 'Required date shown in Teams (DD MMM YYYY; press Enter or click away to save)';
+    dateEl.style.cssText = 'flex:1;min-width:140px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:6px 10px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none';
+    dateEl.onkeypress = e => { if (e.key === 'Enter') dateEl.blur(); };
+    reason.onchange = () => wdEditHoldUserReason(user, reason.value, dateEl.value);
+    dateEl.onchange = () => wdEditHoldUserReason(user, reason.value, dateEl.value);
     const removeBtn = document.createElement('span');
     removeBtn.textContent = '✕';
     removeBtn.style.cssText = 'cursor:pointer;color:var(--danger);font-weight:700;font-size:12px;padding:0 4px';
     removeBtn.onclick = () => wdRemoveHoldUser(user);
-    row.appendChild(pill); row.appendChild(reason); row.appendChild(removeBtn);
+    row.appendChild(pill); row.appendChild(reason); row.appendChild(dateEl); row.appendChild(removeBtn);
     list.appendChild(row);
   });
 }
@@ -3690,26 +3735,35 @@ function renderWDHoldUsers() {
 function wdAddHoldUser() {
   const uEl = document.getElementById('wd-add-hold-user');
   const rEl = document.getElementById('wd-add-hold-user-reason');
+  const dEl = document.getElementById('wd-add-hold-user-date');
+  const isoDate = wdParseHoldDate((dEl && dEl.value) || '');
   const user = (uEl.value || '').trim();   // exactly as typed
   const reason = (rEl.value || '').replace(/\s+/g, ' ').trim();
   if (!user) { toast('⚠️ Enter a username', 'warning'); return; }
   if (!reason) { toast('⚠️ Enter the reason that Teams will show', 'warning'); return; }
   if (wdHoldUsers[user] !== undefined) { toast('⚠️ "' + user + '" already added - edit its reason in the list', 'warning'); return; }
+  if (!isoDate) { toast('Enter a valid date (DD MMM YYYY, e.g. 02 Jan 2027)', 'warning'); return; }
   wdHoldUsers[user] = reason;
-  uEl.value = ''; rEl.value = '';
+  wdHoldUserDates[user] = isoDate;
+  uEl.value = ''; rEl.value = ''; if (dEl) dEl.value = '';
   renderWDHoldUsers();
   wdSaveConfig();   // save right away
 }
 
-function wdEditHoldUserReason(user, value) {
+function wdEditHoldUserReason(user, value, dateValue) {
   const reason = String(value || '').replace(/\s+/g, ' ').trim();
   if (!reason) { toast('⚠️ Reason cannot be empty', 'warning'); renderWDHoldUsers(); return; }
+  const isoDate = wdParseHoldDate(dateValue);
+  if (!isoDate) { toast('Enter a valid date (DD MMM YYYY, e.g. 02 Jan 2027)', 'warning'); renderWDHoldUsers(); return; }
   wdHoldUsers[user] = reason;
+  wdHoldUserDates[user] = isoDate;
+  renderWDHoldUsers();
   wdSaveConfig();   // save right away
 }
 
 function wdRemoveHoldUser(user) {
   delete wdHoldUsers[user];
+  delete wdHoldUserDates[user];
   renderWDHoldUsers();
   wdSaveConfig();   // save right away
 }

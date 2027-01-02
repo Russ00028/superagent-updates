@@ -1,4 +1,7 @@
-﻿v2.7.1
+﻿v2.7.1 (republished)
+- Hold Users now requires a date and shows it at the bottom of the Teams hold message as `date : DD MMM YYYY #tag`
+- Hold Users reason limit increased from 40 to 120 characters
+- Existing Hold Users entries without a date keep the legacy Teams layout until edited
 - Checker pauses on Stop and automatically resumes unfinished screenshot checks on Start
 - Screenshot check timeout clock excludes paused and app-downtime intervals
 - Normal Stop pauses only the selected site; last-site Stop keeps Chrome alive and checker waiting for Start

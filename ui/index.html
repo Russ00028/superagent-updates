@@ -737,9 +737,10 @@ header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),
               <div style="font-size:11px;color:var(--text-tertiary);margin:5px 0 4px">Leave blank = MANUAL. Do not use MANUAL BOT: Mpobot pays every MANUAL BOT ticket, so it is blocked.</div>
               <label style="margin-top:14px">Hold users — hold the ticket when the USERNAME is in this list (works like Hold notes)</label>
               <div id="wd-hold-user-list" style="display:flex;flex-wrap:wrap;gap:7px;min-height:44px;padding:12px;background:var(--bg-elevated);border:1px solid var(--border-secondary);border-radius:var(--radius-sm);margin-bottom:12px;align-content:flex-start"></div>
-              <div style="display:flex;gap:9px;margin-bottom:6px">
-                <input type="text" id="wd-add-hold-user" placeholder="Username (e.g. jiung18)" style="flex:1;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddHoldUser()">
-                <input type="text" id="wd-add-hold-user-reason" placeholder="Reason shown in Teams (e.g. maintenance)" maxlength="40" style="flex:1.4;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddHoldUser()">
+              <div style="display:flex;gap:9px;margin-bottom:6px;flex-wrap:wrap">
+                <input type="text" id="wd-add-hold-user" placeholder="Username (e.g. jiung18)" style="flex:1;min-width:160px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddHoldUser()">
+                <input type="text" id="wd-add-hold-user-reason" placeholder="Reason shown in Teams (up to 120 chars)" maxlength="120" style="flex:2;min-width:220px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddHoldUser()">
+                <input type="text" id="wd-add-hold-user-date" placeholder="Date (e.g. 02 Jan 2027)" maxlength="11" style="flex:1;min-width:140px;background:var(--bg-elevated);border:1px solid var(--border-secondary);color:var(--text-primary);border-radius:8px;padding:9px 14px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none" onkeypress="if(event.key==='Enter')wdAddHoldUser()">
                 <button class="btn btn-warning" style="padding:9px 18px" onclick="wdAddHoldUser()">Add</button>
               </div>
               <label style="margin-top:14px">Ask notes — ask Teams when Notes contain (after a reply it is approved with the Bank Payment Method)</label>
@@ -1739,7 +1740,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
-<script src="assets/panel.js?v=10"></script>
+<script src="assets/panel.js?v=11"></script>
 <script src="assets/updater_ui.js?v=1"></script>
 <script src="assets/devices-pro.js?v=1"></script>
 <!-- NAME VERIFICATION MODAL -->

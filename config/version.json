@@ -1,16 +1,16 @@
 {
     "version":  "2.7.1",
     "released":  "2027-01-02",
-    "notes":  "v2.7.1 - Checker pauses on Stop and resumes unfinished checks on Start with paused/downtime excluded from timeouts; cold start opens only the selected flow tab; one-click fleet updates with progress, automatic code/full selection, legacy Node bootstrap, and safer restarts. Pairs with Master v2.5.13.",
+    "notes":  "v2.7.1 - Checker pauses on Stop and resumes unfinished checks on Start with paused/downtime excluded from timeouts; cold start opens only the selected flow tab; one-click fleet updates with progress, automatic code/full selection, legacy Node bootstrap, and safer restarts. Republished: Hold Users requires a date shown at the bottom of the Teams hold message as DD MMM YYYY and allows reasons up to 120 characters. Pairs with Master v2.5.13.",
     "full_required":  false,
     "code":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.7.1/code-update.zip",
-                 "sha256":  "A1942E266BB5E7C0A8333E1B105FADCB761620624B752F53C626431ED2725A7F",
-                 "size":  49946754
+                 "sha256":  "C8182B60146FF673052F5FF3AB172402310D9C018373BFD32B28408D7EF61276",
+                 "size":  49948294
              },
     "full":  {
                  "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.7.1/superagentv2-full.zip",
-                 "sha256":  "68579B03918346CEAFFD3383AF5CDF2CAC5D8B4A5752DF4BE38949DD2B50E062",
-                 "size":  199392150
+                 "sha256":  "67407A9F84931B5D25FF4F905FF451E223DA765851168DB22FBA5DB212F8E536",
+                 "size":  199393398
              }
 }

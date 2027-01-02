@@ -335,10 +335,13 @@ def _resolve_hold_remark(ticket_id, remark):
 # Teams text for HOLD / OBSCURE / ASK tickets:  "HELP CHECK THIS <word> IF CAN WD #<last 4 of ticket id>"
 # <word> = the user's editable reason (Hold users) or the Notes word that matched (Hold notes / Ask notes).
 HELP_CHECK_TEMPLATE = "HELP CHECK THIS {word} IF CAN WD"
-HELP_WORD_MAX = 40                  # max characters of the word / reason shown in the message
+HELP_WORD_MAX = 120                 # max characters of the word / reason shown in the message
 ASK_NOTE_SITES = ("mystic",)        # "Ask notes" are only active on these sites
 HOLD_USER_SITES = ("mystic",)       # "Hold users" are only active on these sites
 HOLD_USER_DEFAULT_REASON = "ACCOUNT"
+_HOLD_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_HOLD_MONTH_MAP = {name.lower(): i + 1 for i, name in enumerate(_HOLD_MONTHS)}
 _remark_override = {}          # ticket_id -> remark forced for the website click
 _bank_method_override = {}     # ticket_id -> bank method override (used for hold notes to force "manual")
 
@@ -368,6 +371,51 @@ def _clean_user_reasons(v) -> dict:
         out[u] = re.sub(r"\s+", " ", str(r or "")).strip()[:HELP_WORD_MAX]
     return out
 
+def _parse_hold_user_date(value):
+    """Accept YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY or DD MMM YYYY and return datetime.date (or None)."""
+    s = re.sub(r"\s+", " ", str(value or "")).strip()
+    if not s:
+        return None
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+            return datetime.date.fromisoformat(s)
+        m = re.fullmatch(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", s)
+        if m:
+            return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})", s)
+        if m:
+            month = _HOLD_MONTH_MAP.get(m.group(2)[:3].lower())
+            if month:
+                return datetime.date(int(m.group(3)), month, int(m.group(1)))
+    except ValueError:
+        pass
+    return None
+
+def _clean_hold_user_date(value) -> str:
+    d = _parse_hold_user_date(value)
+    return d.isoformat() if d else ""
+
+def _format_hold_user_date(value) -> str:
+    d = _parse_hold_user_date(value)
+    if not d:
+        return ""
+    return f"{d.day:02d} {_HOLD_MONTHS[d.month - 1]} {d.year:04d}"
+
+def _clean_user_dates(v, allowed_users=None) -> dict:
+    """{username (exactly as typed): YYYY-MM-DD}. Blank/invalid dates are ignored."""
+    if not isinstance(v, dict):
+        return {}
+    allowed = set(allowed_users) if allowed_users is not None else None
+    out = {}
+    for u, d in v.items():
+        u = str(u or "").strip()
+        if not u or (allowed is not None and u not in allowed):
+            continue
+        iso = _clean_hold_user_date(d)
+        if iso:
+            out[u] = iso
+    return out
+
 def _user_hold_reason(site_id, username):
     """Reason text when this USERNAME is on the site's 'Hold users' list, else None."""
     if site_id not in HOLD_USER_SITES:
@@ -381,16 +429,32 @@ def _user_hold_reason(site_id, username):
         pass
     return None
 
-def _help_check_message(ticket_id: str, username: str, word: str, website_name: str = "") -> str:
-    """ticket id / user / 'HELP CHECK THIS <WORD> IF CAN WD' + '#tag'. The #tag (last 4 of the ticket id) keeps
-    every ticket's message unique, so a returning user's reply never matches an older ticket."""
+def _user_hold_date(site_id, username) -> str:
+    """Formatted date ('DD MMM YYYY') for a Hold Users username, else ''."""
+    if site_id not in HOLD_USER_SITES:
+        return ""
+    try:
+        m = site_cfg(site_id).get("hold_user_dates") or {}
+        u = str(username or "").strip()   # exact match - no lowercasing
+        if u and u in m:
+            return _format_hold_user_date(m[u])
+    except Exception:
+        pass
+    return ""
+
+def _help_check_message(ticket_id: str, username: str, word: str, website_name: str = "",
+                        hold_date: str = "") -> str:
+    """ticket id / user / 'HELP CHECK THIS <WORD> IF CAN WD' + optional date line + '#tag'.
+    The #tag (last 4 of the ticket id) keeps every ticket's message unique, so a returning
+    user's reply never matches an older ticket."""
     try:
         raw_id = _split_ticket(str(ticket_id))[1] or str(ticket_id)
     except Exception:
         raw_id = str(ticket_id)
     word = re.sub(r"\s+", " ", str(word or "")).strip()[:HELP_WORD_MAX].upper() or "OBSCURE"
     site_line = f"website : {website_name}\n" if website_name else ""   # only passed when the Teams group is shared
-    base = f"ticket id : {raw_id}\nuser {username}\n{site_line}{HELP_CHECK_TEMPLATE.format(word=word)}"
+    date_line = f"\ndate : {hold_date}" if hold_date else ""
+    base = f"ticket id : {raw_id}\nuser {username}\n{site_line}{HELP_CHECK_TEMPLATE.format(word=word)}{date_line}"
     return _with_ticket_tag(base, ticket_id)
 
 def _obscure_note_message(ticket_id: str, username: str, website_name: str = "", notes: str = "", reason: str = "") -> str:
@@ -409,7 +473,8 @@ def _obscure_note_message(ticket_id: str, username: str, website_name: str = "",
         except Exception:
             kws = _clean_keywords(DEFAULT_OBSCURE_NOTE_KEYWORDS)
         word = _first_kw_in(notes, kws)
-    return _help_check_message(ticket_id, username, word or "OBSCURE", website_name)
+    return _help_check_message(ticket_id, username, word or "OBSCURE", website_name,
+                               hold_date=_user_hold_date(site_id, username))
 
 def _ask_note_message(ticket_id: str, username: str, website_name: str = "", notes: str = "") -> str:
     """ASK tickets: same format, the word is the 'Ask notes' word found in the Notes."""
@@ -549,6 +614,7 @@ SITE_DEFAULTS = {
         "manual_banks": ["linkaja"],  # Banks that require manual bot processing
         "ask_note_keywords": [],      # ASK notes: ask Teams, then approve with the normal Bank Payment Method
         "hold_user_reasons": {},      # HOLD users: {username: reason shown in the Teams message}
+        "hold_user_dates": {},        # HOLD users: {username: YYYY-MM-DD shown in the Teams message}
         "bank_method_map": {
             "bca": "mpay", "bni": "mpay", "bri": "mpay", "bsi": "mpay",
             "cimb": "mpay", "dana": "mpay", "gopay": "mpay", "jago": "mpay",
@@ -2574,7 +2640,7 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
                         big_for_optional=None, big_for_manual=None,
                         auto_approve_min_amount=None, auto_approve_max_amount=None,
                         manual_note_keywords=None, hold_note_keywords=None, hold_note_mode=None, obscure_note_keywords=None,
-                        ask_note_keywords=None, hold_user_reasons=None, hold_remark=None):
+                        ask_note_keywords=None, hold_user_reasons=None, hold_user_dates=None, hold_remark=None):
     if site_id not in SITE_IDS and site_id not in CONTROL_SITES:
         return False
     cfg = site_cfg(site_id)
@@ -2609,6 +2675,8 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
     if obscure_note_keywords is not None: cfg["obscure_note_keywords"] = _clean_keywords(obscure_note_keywords)
     if ask_note_keywords is not None: cfg["ask_note_keywords"] = _clean_keywords(ask_note_keywords)
     if hold_user_reasons is not None: cfg["hold_user_reasons"] = _clean_user_reasons(hold_user_reasons)
+    if hold_user_dates is not None:
+        cfg["hold_user_dates"] = _clean_user_dates(hold_user_dates, cfg.get("hold_user_reasons", {}))
     if hold_remark is not None: cfg["hold_remark"] = _clean_hold_remark(hold_remark)
     if hold_note_mode is not None: cfg["hold_note_mode"] = "auto" if str(hold_note_mode).lower() == "auto" else "manual"
     if auto_approve_enabled is not None: cfg["auto_approve_enabled"] = bool(auto_approve_enabled)
@@ -4938,7 +5006,7 @@ def clean_teams_dom_text(raw_text: str) -> str:
 
 # The bot's OWN help line contains "help" / "check". Remove it first, otherwise a reply that quotes the
 # bot's message is mistaken for chit-chat and ignored.
-_HELP_FORMAT_RE = re.compile(r"\bHELP CHECK THIS .{1,80}? IF CAN WD\b|\bHELP DOUBLE CHECK THIS ID PO THANKS\b", re.IGNORECASE)
+_HELP_FORMAT_RE = re.compile(r"\bHELP CHECK THIS .{1,140}? IF CAN WD\b|\bHELP DOUBLE CHECK THIS ID PO THANKS\b", re.IGNORECASE)
 
 def is_conversational_message(text: str) -> bool:
     lower = _HELP_FORMAT_RE.sub(" ", text.lower())
@@ -5380,7 +5448,7 @@ _BOT_FORMAT_RE = re.compile(
     r"\bcan withdraw\s*\?"
     r"|\b[\w.\-']+\s+can manual\s+#[0-9a-z]{3,4}\b"
     r"|\bHELP DOUBLE CHECK THIS ID PO THANKS\b"
-    r"|\bHELP CHECK THIS .{1,80}? IF CAN WD\b",
+    r"|\bHELP CHECK THIS .{1,140}? IF CAN WD\b",
     re.IGNORECASE)
 
 _NOTE_TICKET_TAGS = ("NOTE HOLD", "OBSCURE NOTE")
