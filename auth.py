@@ -95,6 +95,7 @@ OPEN_PREFIXES = (
     '/markisa/assets/',
     '/qqdewa/assets/',
     '/sepuh/assets/',
+    '/api/master/legacy/bootstrap/',
 )
 
 # Paths whose request body is never written to the audit log (password/hash).
@@ -523,10 +524,10 @@ def required_permission(method: str, path: str) -> str:
     if path.startswith('/api/admin/') or path.startswith('/api/updater'):
         return 'admin'
     # Update endpoints: allow operators and viewers to check/apply updates
-    if path == '/api/update/status' or path == '/api/update/check':
-        return 'view'  # Everyone can check for updates
-    if path == '/api/update/apply':
-        return 'operate'  # Operators and admins can apply updates
+    if path in ('/api/update/status', '/api/update/check', '/api/update/progress'):
+        return 'view'  # Everyone can check for updates and watch progress
+    if path in ('/api/update/apply', '/api/update/start', '/api/restart'):
+        return 'operate'  # Operators and admins can apply/restart
     if path == '/api/update/settings':
         return 'admin'  # Only admins can change update settings
     if path.startswith('/api/remote-config'):
@@ -571,7 +572,7 @@ def _master_token_ok() -> bool:
 # in its synced user list and opens a normal session - no second login.
 # The sync token itself never leaves the servers.
 # =============================================================================
-SSO_TTL_SECONDS = 90
+SSO_TTL_SECONDS = 300
 _sso_used: dict = {}
 _sso_lock = threading.Lock()
 

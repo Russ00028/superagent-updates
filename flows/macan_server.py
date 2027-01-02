@@ -2463,6 +2463,45 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
+    @bp.route('/api/update/start', methods=['POST', 'OPTIONS'])
+    def api_update_start():
+        if request.method == 'OPTIONS': return '', 204
+        u = _get_updater()
+        if u is None: return _update_unavailable()
+        try:
+            data = request.get_json(force=True, silent=True) or {}
+            kind = str(data.get('kind') or 'auto').strip().lower()
+            res = u.start_update_job(kind=kind, force=bool(data.get('force')), log_fn=_update_log)
+            code = 202 if res.get('success') else (409 if res.get('busy') else 400)
+            return jsonify(res), code
+        except Exception as e:
+            macan_srv.log_message(f"❌ Could not start update: {e}", "error")
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    @bp.route('/api/update/progress', methods=['GET'])
+    def api_update_progress():
+        u = _get_updater()
+        if u is None: return _update_unavailable()
+        try:
+            job_id = (request.args.get('job_id') or request.args.get('id') or '').strip() or None
+            job = u.get_update_job(job_id)
+            if job_id and not job:
+                return jsonify({'success': False, 'error': 'Update job not found'}), 404
+            return jsonify({'success': True, 'job': job})
+        except Exception as e:
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    @bp.route('/api/restart', methods=['POST', 'OPTIONS'])
+    def api_restart():
+        if request.method == 'OPTIONS': return '', 204
+        u = _get_updater()
+        if u is None: return _update_unavailable()
+        try:
+            res = u.restart_app()
+            return jsonify(res), (200 if res.get('success') else 400)
+        except Exception as e:
+            return jsonify({'success': False, 'error': str(e)}), 500
+
     @bp.route('/api/update/apply', methods=['POST', 'OPTIONS'])
     def api_update_apply():
         if request.method == 'OPTIONS': return '', 204
@@ -2484,7 +2523,7 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
             info = u.download_update(kind, manifest=check.get('manifest'), log_fn=_update_log)
             if kind == 'full':
                 u.apply_full_update(info['staging'], log_fn=_update_log)
-                u.record_installed_version(check.get('manifest', {}))
+                u.record_installed_version(check.get('manifest', {}), full_applied=True)
                 threading.Timer(2.0, lambda: os._exit(0)).start()
                 return jsonify({
                     'success': True, 'result': check,
@@ -2492,6 +2531,15 @@ def create_macan_blueprint(macan_srv: MacanWDServer, base_dir: str) -> Blueprint
                 })
             applied = u.apply_code_update(info['staging'], log_fn=_update_log)
             u.record_installed_version(check.get('manifest', {}))
+            if not applied:
+                warning = (' A full package is still required for this release.'
+                           if check.get('full_required') else '')
+                return jsonify({
+                    'success': True, 'result': check, 'applied': [],
+                    'already_current': True, 'restart_recommended': False,
+                    'restarting': False,
+                    'message': 'Code files were already current.' + warning,
+                })
             reload_msgs = []
             return jsonify({
                 'success': True,

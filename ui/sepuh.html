@@ -1212,14 +1212,15 @@ header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),
     <div id="upd-up-to-date-note" style="display:none;border-radius:10px;padding:10px 14px;font-size:var(--text-sm);font-weight:600"></div>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-info" onclick="updCheck(true)" style="padding:9px 22px;font-weight:700" title="Check GitHub for a newer version">&#x1F50E; Check for Updates</button>
-      <button class="btn btn-primary" onclick="updUpdateNow()" style="padding:9px 22px;font-weight:700" title="Checks for and installs the latest code update (fast, recommended)">&#x1F680; Update Now</button>
-      <button class="btn btn-danger" id="upd-full-btn" onclick="updApply('full')" style="padding:9px 18px" title="Downloads the complete package, replaces all program files and restarts">&#x267B;&#xFE0F; Install Full Update</button>
+      <button class="btn btn-info" id="upd-check-btn" onclick="updCheck(true)" style="padding:9px 22px;font-weight:700" title="Check GitHub for a newer version">&#x1F50E; Check for Updates</button>
+      <button class="btn btn-primary" id="upd-now-btn" onclick="updUpdateNow()" style="padding:9px 22px;font-weight:700" title="Automatically installs the right update and restarts if needed">&#x1F680; Update Now</button>
+      <button class="btn btn-danger" id="upd-full-btn" onclick="updApply('full')" style="padding:9px 18px;display:none" title="Downloads the complete package, replaces all program files and restarts">&#x267B;&#xFE0F; Install Full Update</button>
+      <button class="btn" id="upd-restart-btn" onclick="updRestart()" style="padding:9px 18px" title="Restart the app">&#x267B;&#xFE0F; Restart App</button>
       <span id="upd-msg" style="font-size:12px;color:var(--text-tertiary)"></span>
     </div>
 
     <div style="font-size:11px;color:var(--text-muted);line-height:1.7">
-      <strong>How it works:</strong> updates are manual only &mdash; nothing runs in the background. Press <strong>Check for Updates</strong> to compare this PC with GitHub, <strong>Update Now</strong> to download and install the newest code update, or <strong>Install Full Update</strong> to download the complete package, replace all program files and restart automatically.
+      <strong>How it works:</strong> updates are manual only &mdash; nothing runs in the background. Press <strong>Check for Updates</strong> to compare this PC with GitHub, or <strong>Update Now</strong> to automatically choose the right update (code first, full when required), download, install and restart the app when needed. <strong>Install Full Update</strong> forces the complete package, and <strong>Restart App</strong> restarts without updating.
       <strong>Your passwords, settings, screenshots and logs are never overwritten.</strong>
     </div>
   </div>
@@ -1360,6 +1361,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--primary-solid),
 window.PANEL = { apiPrefix: '/sepuh', storagePrefix: 'mpoplay', deviceNames: false, maintenance: false, settingsApiPrefix: '/sepuh', agentR: true, agentLinks: false };
 </script>
 <script src="assets/panel.js?v=5"></script>
+<script src="assets/updater_ui.js?v=1"></script>
 <script src="assets/devices-pro.js?v=1"></script>
 <!-- NAME VERIFICATION MODAL -->
 <div id="nameVerifyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(4px);">

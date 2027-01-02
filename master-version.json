@@ -1,13 +1,16 @@
 {
-    "version":  "2.5.12",
-    "released":  "2026-12-28",
-    "notes":  "v2.5.12 - Maintenance rebuild (non-protected) with refreshed full+code packages; pairs with node v2.6.9.",
+    "version":  "2.5.13",
+    "released":  "2027-01-02",
+    "notes":  "v2.5.13 - Launcher-based loose Master updates, one-click fleet update progress, legacy Node bootstrap, remote Cloudflare Open Node links, and safer restarts. Pairs with Node v2.7.1.",
+    "full_required":  true,
     "code":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.12/MPOMasterv2-code.zip",
-                 "sha256":  "E61F2686F3FE5C2A0FE81FC8D797EC29EEF481FF870E2C877A631A4B76369BBA"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.13/MPOMasterv2-code.zip",
+                 "sha256":  "89A1FA1D87EA599D2FB1CCE61D6DE58CEDE28916901C0ED309E7AA58E7CC5D27",
+                 "size":  16252270
              },
     "full":  {
-                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.12/MPOMasterv2-full.zip",
-                 "sha256":  "03915BFAB03BD00F46CBC87F6B73CDB29C895780238A4D0F4CC1FC785D8962DD"
+                 "url":  "https://github.com/Russ00028/superagent-updates/releases/download/v2.5.13/MPOMasterv2-full.zip",
+                 "sha256":  "51AE8DA7E61CC779F2EF35098C159ABD8AEFD221B43BC793219402954BD6B1F1",
+                 "size":  50313764
              }
 }

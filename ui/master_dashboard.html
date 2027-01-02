@@ -250,7 +250,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row">
         <div>
           <h3>Master update</h3>
-          <p class="sub" style="margin-bottom:0">Check GitHub for a newer Master build. Update Master installs code files; Full update replaces the program and restarts it.</p>
+          <p class="sub" style="margin-bottom:0">Check GitHub for a newer Master build. Update Master automatically picks code or full, installs it and restarts; Full update forces the complete package.</p>
         </div>
         <span class="grow"></span>
         <span class="tag" id="master-upd-version">v-</span>
@@ -259,6 +259,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
         <button class="btn" id="master-upd-check" onclick="checkMasterUpdate(true)">Check for updates</button>
         <button class="btn primary" id="master-upd-code" onclick="updateMasterCode()">Update Master</button>
         <button class="btn warn" id="master-upd-full" onclick="updateMasterFull()" style="display:none">Full update</button>
+        <button class="btn" id="master-upd-restart" onclick="restartMaster()">Restart Master</button>
         <span class="muted" id="master-upd-msg">Not checked yet</span>
       </div>
       <div id="master-upd-note" style="display:none;margin-top:10px;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600"></div>
@@ -352,8 +353,13 @@ function nodeMatch(n){const q=((document.getElementById('node-q')||{}).value||''
 function nodeCard(n){
   const online=!!n.online,paused=!!n.paused,wd=n.wd_agent||{},wdRun=wd.running||wd.is_running||wd.status==='running',busy=Number(n.processing_now||0)>0||Number(n.active_tasks||0)>0;
   const au=(n.active_users||[]).map(String),id=attr(n.node_id),name=nodeAlias(n),tags=[];
-  const ver=n.version||n.module_version||'';
-  if(n.module||ver)tags.push(`<span class="tag">${esc(n.module||'SuperAgent')}${ver?' v'+esc(ver):''}</span>`);
+  const diskVer=n.disk_version||'';
+  const runVer=n.health_version||n.runtime_version||n.version||n.module_version||'';
+  const ver=diskVer||runVer;
+  if(n.module||ver)tags.push(`<span class="tag" title="${attr(diskVer?('On disk v'+diskVer):'')}">${esc(n.module||'SuperAgent')}${ver?' v'+esc(ver):''}</span>`);
+  if(diskVer&&runVer&&diskVer!==runVer)tags.push(`<span class="tag warn" title="Running process still reports another version; restart to load the update">runtime v${esc(runVer)}</span>`);
+  if(n.update_job&&['queued','checking','downloading','extracting','applying'].includes(n.update_job.state))tags.push(`<span class="tag warn">Updating ${Number(n.update_job.progress||0)}%</span>`);
+  if(n.restart_pending)tags.push('<span class="tag warn">Restarting</span>');
   if(paused)tags.push('<span class="tag warn">Queue paused</span>');
   if(busy)tags.push('<span class="tag warn">Bot working</span>');else if(n.is_monitoring)tags.push('<span class="tag warn">Monitoring</span>');
   tags.push(n.wd_available?`<span class="tag ${wdRun?'ok':''}">WD ${wdRun?'running':'idle'}</span>`:'<span class="tag bad">WD n/a</span>');
@@ -460,16 +466,85 @@ async function nodeCmd(nodeId, command, extra){
   } catch(e) { toast(e.message || 'Command failed', 'error'); }
 }
 
-async function nodeUpdateCall(nodeId, action, kind){
+async function nodeUpdateCall(nodeId, action, kind, jobId){
+  const body = {node_id:nodeId, action:action, kind:kind || 'auto'};
+  if (jobId) body.job_id = jobId;
   const r = await fetch(API + '/api/master/nodes/update', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({node_id:nodeId, action:action, kind:kind || 'full'})
+    body: JSON.stringify(body)
   });
   if (r.status === 401) { location.href = '/login'; throw new Error('Not logged in'); }
   let j = {};
   try { j = await r.json(); } catch(e) {}
   if (!r.ok && !(j && j.success === false && j.error)) throw new Error('HTTP ' + r.status);
   return j || {};
+}
+const nodeSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function nodeWaitUpdateJob(nodeId, name, jobId, firstJob){
+  let job = firstJob || null;
+  let failures = 0;
+  let lastPhase = '';
+  for (let i = 0; i < 3600; i++) {
+    if (i > 0 || !job) await nodeSleep(800);
+    if (!job) {
+      try {
+        const p = await nodeUpdateCall(nodeId, 'progress', 'auto', jobId);
+        if (p && p.success && p.job) {
+          failures = 0;
+          job = p.job;
+        } else {
+          failures++;
+          if (failures >= 4) return {state:'restarting', restarting:true, message:'Node is restarting…'};
+          continue;
+        }
+      } catch(e) {
+        failures++;
+        if (failures >= 4) return {state:'restarting', restarting:true, message:'Node is restarting…'};
+        continue;
+      }
+    }
+    const phase = job.phase || job.state || '';
+    if (phase && phase !== lastPhase) {
+      lastPhase = phase;
+      if (job.message) toast(name + ': ' + job.message, 'info');
+    }
+    if (job.state === 'error') throw new Error(job.error || job.message || 'Update failed');
+    if (job.state === 'restarting' || (job.state === 'done' && job.restarting)) return job;
+    if (job.state === 'done') return job;
+    job = null;
+  }
+  throw new Error('Update timed out');
+}
+async function nodeStartAndWait(nodeId, name, kind){
+  const out = await nodeUpdateCall(nodeId, 'start', kind);
+  if (!out.success) throw new Error(out.error || 'Could not start update');
+  let job = out.job || null;
+  const jobId = out.job_id || (job && job.job_id);
+  const terminal = job && ['done','error','restarting'].includes(job.state);
+  if (!job || !terminal) {
+    if (!jobId) throw new Error('Node did not return an update job id');
+    job = await nodeWaitUpdateJob(nodeId, name, jobId, null);
+  }
+  if (job.state === 'error') throw new Error(job.error || job.message || 'Update failed');
+  return job;
+}
+function nodeFinishUpdate(name, job){
+  if (job.state === 'restarting' || job.restarting) {
+    toast(name + ': ' + (job.message || 'update installed') + ' — restarting', 'success');
+    setTimeout(() => loadOverview(false,true), 12000);
+    setTimeout(() => loadOverview(false,true), 30000);
+    return true;
+  }
+  if (job.already_current) {
+    toast(name + ' is already up to date', 'success');
+  } else {
+    toast(name + ': ' + (job.message || 'update installed'), 'success');
+  }
+  if (job.restart_required || job.restart_recommended) {
+    toast(name + ': restart the Node to finish loading the new code', 'info');
+  }
+  setTimeout(() => loadOverview(false,true), 1500);
+  return false;
 }
 
 async function updateNode(nodeId){
@@ -486,16 +561,17 @@ async function updateNode(nodeId){
       toast(name + ' is already up to date (v' + (res.local_version || '?') + ')', 'success');
       return;
     }
-    const ok = confirm(name + ': v' + (res.local_version || '?') + ' \u2192 v' + (res.remote_version || '?')
-      + '\n\nInstall the FULL update now?'
-      + '\n\n' + name + ' will restart (offline for roughly 15\u201360 seconds).');
-    if (!ok) return;
-    toast('Installing update on ' + name + '… do not close this page', 'info');
-    const out = await nodeUpdateCall(nodeId, 'apply', 'full');
-    if (!out.success) throw new Error(out.error || 'Update failed');
-    toast(name + ': ' + (out.message || 'update installed — restarting'), 'success');
-    setTimeout(() => loadOverview(false,true), 15000);
-    setTimeout(() => loadOverview(false,true), 35000);
+    const isFull = !!(res.full_pending || res.full_required) || res.recommended_kind === 'full';
+    let q = name + ': v' + (res.local_version || '?') + ' \u2192 v' + (res.remote_version || '?') + '\n\n';
+    q += isFull
+      ? 'Install the required FULL update now?'
+      : 'Install the automatic update now (code first, full if needed)?';
+    q += '\n\n' + name + ' will restart automatically (offline for roughly 15\u201360 seconds).';
+    q += '\nSettings, users, screenshots and logs are preserved.';
+    if (!confirm(q)) return;
+    toast(name + ': starting update… do not close this page', 'info');
+    const job = await nodeStartAndWait(nodeId, name, 'auto');
+    nodeFinishUpdate(name, job);
   } catch(e) { toast(name + ': ' + (e.message || 'Update failed'), 'error'); }
 }
 
@@ -503,8 +579,9 @@ async function updateAllNodes(){
   if (!isAdmin()) { toast('Admins only', 'error'); return; }
   const online = (OVERVIEW.nodes || []).filter(n => n.online);
   if (!online.length) { toast('No online Nodes to update', 'error'); return; }
-  const ok = confirm('Check and fully update ' + online.length + ' online Node(s)?\n\n'
-    + 'Each PC restarts after installing. This can take a minute per Node.');
+  const ok = confirm('Update ' + online.length + ' online Node(s)?\n\n'
+    + 'Each Node automatically gets the code update, falls back to full when required, '
+    + 'and restarts if needed. Settings and data are preserved.');
   if (!ok) return;
   let updated = 0, current = 0, failed = 0;
   for (const n of online) {
@@ -515,10 +592,9 @@ async function updateAllNodes(){
       if (!chk.success) throw new Error(chk.error || res.error || 'check failed');
       if (!res.update_available) { current++; toast(name + ' is already up to date', 'info'); continue; }
       toast(name + ': v' + (res.local_version || '?') + ' \u2192 v' + (res.remote_version || '?') + ' installing…', 'info');
-      const out = await nodeUpdateCall(n.node_id, 'apply', 'full');
-      if (!out.success) throw new Error(out.error || 'apply failed');
+      const job = await nodeStartAndWait(n.node_id, name, 'auto');
+      nodeFinishUpdate(name, job);
       updated++;
-      toast(name + ': updated — restarting', 'success');
     } catch(e) {
       failed++;
       toast(name + ': ' + (e.message || 'update failed'), 'error');
@@ -847,7 +923,7 @@ function masterUpdNote(text, ok){
 }
 function masterUpdSetBusy(busy){
   MASTER_UPD_BUSY = !!busy;
-  ['master-upd-check','master-upd-code','master-upd-full'].forEach(id => {
+  ['master-upd-check','master-upd-code','master-upd-full','master-upd-restart'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = MASTER_UPD_BUSY;
   });
@@ -862,19 +938,26 @@ async function loadMasterUpdateStatus(){
     const badge = document.getElementById('master-upd-version');
     if (badge) badge.textContent = 'v' + local;
     const full = document.getElementById('master-upd-full');
-    if (full) full.style.display = MASTER_UPD.frozen ? '' : 'none';
+    if (full) full.style.display = (MASTER_UPD.frozen && MASTER_UPD.capabilities && MASTER_UPD.capabilities.full_required !== false) ? '' : 'none';
     const lc = MASTER_UPD.last_check || {};
+    const job = MASTER_UPD.job || null;
     if (msg) {
-      if (lc.checked_at) {
+      if (MASTER_UPD.restart_pending) {
+        msg.textContent = 'Restarting…';
+      } else if (job && ['queued','checking','downloading','extracting','applying'].includes(job.state)) {
+        msg.textContent = job.message || ('Updating… ' + (job.progress || 0) + '%');
+      } else if (lc.checked_at) {
         msg.textContent = lc.update_available
-          ? ('v' + (lc.remote_version || '?') + ' available')
+          ? ('v' + (lc.remote_version || '?') + ' available' + ((lc.full_pending || lc.full_required) ? ' (full update required)' : ''))
           : ('✓ Already up to date (checked ' + lc.checked_at + ')');
       } else {
         msg.textContent = 'Not checked yet';
       }
     }
     if (lc.checked_at && lc.update_available) {
-      masterUpdNote('⬆ New version v' + (lc.remote_version || '?') + ' is available. Press Update Master to install it.', false);
+      const req = lc.full_pending || lc.full_required;
+      masterUpdNote('⬆ New version v' + (lc.remote_version || '?') + ' is available' +
+        (req ? ' — a full update is required.' : '.') + ' Press Update Master to install it.', false);
     } else if (lc.checked_at) {
       masterUpdNote('✓ Already up to date — this Master is running v' + local + '.', true);
     } else {
@@ -895,16 +978,127 @@ async function masterUpdateCall(path, body){
   if (!r.ok && !(j && j.success === false && j.error)) throw new Error('HTTP ' + r.status);
   return j || {};
 }
+async function masterUpdateGet(path){
+  const r = await fetch(API + path, { cache: 'no-store' });
+  if (r.status === 401) { location.href = '/login'; throw new Error('Not logged in'); }
+  let j = {};
+  try { j = await r.json(); } catch(e) {}
+  if (!r.ok && !(j && j.success === false && j.error)) throw new Error('HTTP ' + r.status);
+  return j || {};
+}
 function masterUpdateLines(res){
   const lines = [];
   lines.push('Checked: ' + (res.checked_at || new Date().toLocaleString()));
   lines.push('This Master: v' + (res.local_version || '?'));
   if (res.remote_version) lines.push('Latest: v' + res.remote_version);
-  if (res.update_available) lines.push('A newer version is available.');
-  else if (res.success) lines.push('This Master is up to date.');
+  if (res.update_available) {
+    lines.push((res.full_pending || res.full_required) ? 'A full update is required for this release.' : 'A newer version is available.');
+  } else if (res.success) lines.push('This Master is up to date.');
   if (res.notes) lines.push('', res.notes);
   if (res.error) lines.push('Error: ' + res.error);
   return lines.join('\n');
+}
+function masterJobLines(job, header){
+  const lines = (header || []).slice();
+  if (job.effective_kind) lines.push('Kind: ' + (job.effective_kind === 'full' ? 'full update (auto-restart)' : 'code update'));
+  if (job.message) lines.push(job.message);
+  if (job.fallback_reason) lines.push('Fallback: ' + job.fallback_reason);
+  if (job.state === 'downloading' && job.total) {
+    lines.push('Progress: ' + (job.progress || 0) + '%  (' +
+      Math.round((job.downloaded || 0) / 1024) + ' / ' + Math.round(job.total / 1024) + ' KB)');
+  } else if (job.progress && job.state !== 'done' && job.state !== 'error') {
+    lines.push('Progress: ' + job.progress + '%');
+  }
+  return lines.join('\n');
+}
+const masterSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function masterWaitReconnect(job, header){
+  const msg = document.getElementById('master-upd-msg');
+  masterUpdShow((header && header.length ? header.join('\n') + '\n' : '') +
+    '♻️ ' + ((job && job.message) || 'Restarting…') +
+    '\nWaiting for the Master to come back — this page reloads automatically.', 'var(--info)');
+  if (msg) msg.textContent = 'Restarting…';
+  let sawDown = false;
+  for (let i = 0; i < 120; i++) {
+    await masterSleep(i === 0 ? 2500 : 1500);
+    try {
+      const r = await fetch(API + '/api/update/status', { cache: 'no-store' });
+      if (!r.ok) { sawDown = true; continue; }
+      const j = await r.json();
+      const pending = !!(j && j.success && j.status && j.status.restart_pending);
+      if (sawDown || !pending) { location.reload(); return; }
+    } catch(e) { sawDown = true; }
+  }
+  throw new Error('Master did not reconnect in time');
+}
+async function masterWatchJob(jobId, header){
+  const msg = document.getElementById('master-upd-msg');
+  let failures = 0;
+  for (let i = 0; i < 3600; i++) {
+    await masterSleep(700);
+    let job = null;
+    try {
+      const j = await masterUpdateGet('/api/update/progress?job_id=' + encodeURIComponent(jobId));
+      if (j && j.success && j.job) job = j.job;
+      else failures++;
+    } catch(e) { failures++; }
+    if (!job) {
+      if (failures >= 5) throw new Error('Lost contact with the Master updater');
+      continue;
+    }
+    failures = 0;
+    masterUpdShow(masterJobLines(job, header), job.state === 'error' ? 'var(--danger)' : 'var(--info)');
+    if (msg) msg.textContent = job.message || ('Updating… ' + (job.progress || 0) + '%');
+    if (job.state === 'error') throw new Error(job.error || job.message || 'Update failed');
+    if (job.state === 'restarting' || (job.state === 'done' && job.restarting)) {
+      await masterWaitReconnect(job, header);
+      return job;
+    }
+    if (job.state === 'done') {
+      const lines = (header || []).slice();
+      lines.push('✅ ' + (job.message || 'Update complete.'));
+      if (job.applied && job.applied.length) lines.push('', 'Updated files:', '  ' + job.applied.join('\n  '));
+      if (job.restart_required || job.restart_recommended) lines.push('', '⚠️ Restart the Master app to finish loading the new code.');
+      masterUpdShow(lines.join('\n'), 'var(--success)');
+      masterUpdNote(job.already_current
+        ? '✓ Already up to date.'
+        : '✓ Updated — this Master is now running the new version.', true);
+      if (msg) msg.textContent = job.already_current ? 'Up to date' : 'Installed';
+      toast(job.already_current ? 'Master is already up to date' : 'Master update installed', 'success');
+      await loadMasterUpdateStatus();
+      return job;
+    }
+  }
+  throw new Error('Update timed out');
+}
+async function masterStartJob(kind, header){
+  const msg = document.getElementById('master-upd-msg');
+  if (msg) msg.textContent = 'Starting...';
+  const headerText = (header && header.length) ? header.join('\n') + '\n' : '';
+  masterUpdShow(headerText + 'Starting update…', 'var(--info)');
+  const out = await masterUpdateCall('/api/update/start', { kind: kind || 'auto' });
+  if (!out.success) throw new Error(out.error || 'Could not start update');
+  const jobId = out.job_id || (out.job && out.job.job_id);
+  if (!jobId) throw new Error('Master updater did not return a job id');
+  if (out.job) masterUpdShow(masterJobLines(out.job, header), 'var(--info)');
+  return await masterWatchJob(jobId, header);
+}
+async function restartMaster(){
+  if (!isAdmin()) { toast('Admins only', 'error'); return; }
+  if (MASTER_UPD_BUSY) return;
+  if (!confirm('Restart the Master app now?')) return;
+  masterUpdSetBusy(true);
+  try {
+    const out = await masterUpdateCall('/api/restart', {});
+    if (!out.success) throw new Error(out.error || 'Restart failed');
+    await masterWaitReconnect({ message: 'Restarting…' }, []);
+  } catch(e) {
+    masterUpdShow('Restart failed: ' + (e.message || 'unknown error'), 'var(--danger)');
+    toast(e.message || 'Restart failed', 'error');
+  } finally {
+    MASTER_UPD_BUSY = false;
+    masterUpdSetBusy(false);
+  }
 }
 async function checkMasterUpdate(showToast){
   if (!isAdmin()) { toast('Admins only', 'error'); return null; }
@@ -940,10 +1134,9 @@ async function checkMasterUpdate(showToast){
 async function updateMasterCode(){
   if (!isAdmin()) { toast('Admins only', 'error'); return; }
   if (MASTER_UPD_BUSY) return;
-  if (!confirm('Install the latest Master code update now?')) return;
   masterUpdSetBusy(true);
   const msg = document.getElementById('master-upd-msg');
-  if (msg) msg.textContent = 'Installing...';
+  if (msg) msg.textContent = 'Checking...';
   masterUpdShow('Checking for the newest Master version...');
   try {
     const chk = await masterUpdateCall('/api/update/check', {});
@@ -957,49 +1150,44 @@ async function updateMasterCode(){
       await loadMasterUpdateStatus();
       return;
     }
-    masterUpdShow('Installing v' + (res.remote_version || '?') + ' code update...\nPlease wait, do not close this page.');
-    const out = await masterUpdateCall('/api/update/apply', {kind:'code'});
-    if (!out.success) throw new Error(out.error || 'Update failed');
-    const lines = [out.message || 'Update installed.'];
-    if (out.applied && out.applied.length) lines.push('', 'Updated files:', '  ' + out.applied.join('\n  '));
-    if (out.restart_recommended) lines.push('', 'Restart the Master app to finish applying auth.py/updater.py changes.');
-    masterUpdShow(lines.join('\n'), 'var(--success)');
-    if (msg) msg.textContent = 'Installed';
-    masterUpdNote('✓ Updated — this Master is now running v' + (res.remote_version || '?') + '.', true);
-    toast('Master update installed', 'success');
-    await loadMasterUpdateStatus();
+    const local = res.local_version || '?';
+    const remote = res.remote_version || '?';
+    const kind = res.recommended_kind || ((res.full_pending || res.full_required) ? 'full' : 'code');
+    const isFull = kind === 'full';
+    let q = 'Install the ' + (isFull ? 'full ' : 'code ') + 'Master update v' + local + ' → v' + remote + '?';
+    q += isFull
+      ? '\n\nA full update is required for this release. The Master will restart automatically.'
+      : '\n\nThe Master will restart automatically to load the new code.';
+    q += '\nYour settings, users and nodes are preserved.';
+    if (!confirm(q)) {
+      masterUpdShow('Update cancelled.');
+      if (msg) msg.textContent = 'Cancelled';
+      return;
+    }
+    await masterStartJob('auto', ['🆕 v' + local + ' → v' + remote]);
   } catch(e) {
     masterUpdShow('Update failed: ' + (e.message || 'unknown error'), 'var(--danger)');
     if (msg) msg.textContent = 'Update failed';
     toast(e.message || 'Update failed', 'error');
   } finally {
-    masterUpdSetBusy(false);
+    if (MASTER_UPD_BUSY) masterUpdSetBusy(false);
   }
 }
 async function updateMasterFull(){
   if (!isAdmin()) { toast('Admins only', 'error'); return; }
   if (MASTER_UPD_BUSY) return;
-  if (!confirm('Full update will replace the Master program and restart it.\n\nContinue?')) return;
+  if (!confirm('Full update will download the complete Master package, replace the program files and restart the Master.\n\nYour settings, users and nodes are preserved.\n\nContinue?')) return;
   masterUpdSetBusy(true);
-  const msg = document.getElementById('master-upd-msg');
-  if (msg) msg.textContent = 'Installing...';
-  masterUpdShow('Downloading and installing the full Master update...\nThe Master will restart. Do not close this page.');
+  const local = (MASTER_UPD && MASTER_UPD.local && MASTER_UPD.local.version) || '?';
   try {
-    const out = await masterUpdateCall('/api/update/apply', {kind:'full'});
-    if (!out.success) throw new Error(out.error || 'Update failed');
-    masterUpdShow(out.message || 'Full update installed. Restarting...', 'var(--success)');
-    if (msg) msg.textContent = 'Restarting...';
-    toast('Master full update installed - restarting', 'success');
-    setTimeout(() => {
-      masterUpdShow('Restarting... this page will reconnect in a few seconds.', 'var(--info)');
-      setTimeout(() => location.reload(), 8000);
-    }, 2000);
+    await masterStartJob('full', ['🆕 Full package for Master v' + local]);
   } catch(e) {
     masterUpdShow('Full update failed: ' + (e.message || 'unknown error'), 'var(--danger)');
+    const msg = document.getElementById('master-upd-msg');
     if (msg) msg.textContent = 'Update failed';
     toast(e.message || 'Full update failed', 'error');
   } finally {
-    masterUpdSetBusy(false);
+    if (MASTER_UPD_BUSY) masterUpdSetBusy(false);
   }
 }
 

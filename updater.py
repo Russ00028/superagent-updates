@@ -23,6 +23,7 @@ This module is loaded from disk (not frozen into the exe) so it can update
 itself. It is written to keep working even when the network is down.
 """
 
+import copy
 import hashlib
 import json
 import os
@@ -70,6 +71,15 @@ _last_check = {}
 _last_apply = {}
 _pending_full = False
 _started = False
+_last_error = ""
+
+_job_lock = threading.RLock()
+_jobs = {}
+_latest_job = {}
+_active_job_id = ""
+_job_seq = 0
+_restart_pending = False
+_ACTIVE_JOB_STATES = {"queued", "checking", "downloading", "extracting", "applying", "restarting"}
 
 # ── Editable defaults ────────────────────────────────────────────────────────
 # The public update repo is baked in, so Nodes never need to be configured
@@ -214,21 +224,36 @@ def get_local_version():
     return {"version": "0.0.0", "notes": "", "released": ""}
 
 
-def record_installed_version(manifest):
-    """Write the remote manifest version locally so we don't update repeatedly."""
+def record_installed_version(manifest, full_applied=False):
+    """Write the remote manifest version locally so we don't update repeatedly.
+
+    Extra metadata such as full_version is preserved across code updates and is
+    updated only after a full package was actually installed.
+    """
     try:
-        data = {
-            "version": str(manifest.get("version", "") or ""),
+        remote_version = str(manifest.get("version", "") or "")
+        path = os.path.join(_base_path(), _local_version_file())
+        existing = {}
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                old = json.load(f)
+            if isinstance(old, dict):
+                existing = old
+        except Exception:
+            existing = {}
+        data = dict(existing)
+        data.update({
+            "version": remote_version,
             "released": manifest.get("released", ""),
             "notes": manifest.get("notes", ""),
-        }
-        path = os.path.join(_base_path(), _local_version_file())
-        if _pending_full:
-            path += ".new"   # promoted by the restart script only after the files were really copied
-        tmp = path + ".tmp"
+        })
+        if full_applied:
+            data["full_version"] = remote_version
+        out_path = path + ".new" if _pending_full else path
+        tmp = out_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
-        os.replace(tmp, path)
+        os.replace(tmp, out_path)
         # Keep legacy config/version.json in sync so stale copies don't misreport version.
         if not _pending_full:
             cfg_version = os.path.join(_base_path(), "config", "version.json")
@@ -315,6 +340,44 @@ def _url_filename(url):
     return str(url or "").split("?")[0].split("#")[0].rstrip("/").rsplit("/", 1)[-1]
 
 
+def _as_bool(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _manifest_full_required(manifest):
+    if not isinstance(manifest, dict):
+        return False
+    if _as_bool(manifest.get("full_required")):
+        return True
+    entry = manifest.get("full")
+    if isinstance(entry, dict):
+        return _as_bool(entry.get("required")) or _as_bool(entry.get("full_required"))
+    return False
+
+
+def _manifest_size(manifest, kind):
+    entry = manifest.get(kind) if isinstance(manifest, dict) else None
+    if isinstance(entry, dict):
+        for key in ("size", "bytes", "size_bytes"):
+            try:
+                value = int(entry.get(key) or 0)
+            except Exception:
+                value = 0
+            if value > 0:
+                return value
+    return 0
+
+
+def _manifest_full_version(local_data):
+    if not isinstance(local_data, dict):
+        return ""
+    return str(local_data.get("full_version") or "").strip()
+
+
 # ── Network ─────────────────────────────────────────────────────────────────
 def _open(url, token="", timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": f"{APP_NAME}-updater/1.0"})
@@ -356,10 +419,15 @@ def _fetch_json(url, token=""):
 def check_for_update(log_fn=None):
     global _last_check
     settings = load_settings()
-    local_version = str(get_local_version().get("version", "0.0.0"))
+    local_data = get_local_version()
+    local_version = str(local_data.get("version", "0.0.0"))
     result = {
         "success": False,
         "update_available": False,
+        "version_update_available": False,
+        "full_required": False,
+        "full_pending": False,
+        "recommended_kind": "",
         "local_version": local_version,
         "remote_version": "",
         "notes": "",
@@ -369,6 +437,8 @@ def check_for_update(log_fn=None):
         "full_url": "",
         "code_available": False,
         "full_available": False,
+        "code_size": 0,
+        "full_size": 0,
         "checked_at": _now(),
         "error": "",
     }
@@ -405,19 +475,42 @@ def check_for_update(log_fn=None):
                         f"({filename}). Fix master-v2-version.json so it uses "
                         f"{MASTER_CODE_ASSET} / {MASTER_FULL_ASSET}."
                     )
+        version_update = is_newer(remote_version, local_version)
+        full_required = _manifest_full_required(manifest)
+        full_version = _manifest_full_version(local_data)
+        full_pending = (
+            full_required
+            and _version_tuple(remote_version) >= _version_tuple(local_version)
+            and full_version != remote_version
+        )
+        update_available = version_update or full_pending
+        if full_pending:
+            recommended_kind = "full"
+        elif update_available:
+            recommended_kind = "code"
+        else:
+            recommended_kind = ""
         result.update({
             "success": True,
             "manifest": manifest,
             "remote_version": remote_version,
             "notes": manifest.get("notes", ""),
             "released": manifest.get("released", ""),
-            "update_available": is_newer(remote_version, local_version),
+            "version_update_available": version_update,
+            "full_required": full_required,
+            "full_pending": full_pending,
+            "recommended_kind": recommended_kind,
+            "update_available": update_available,
             "code_url": code_url,
             "full_url": full_url,
             "code_available": bool(code_url),
             "full_available": bool(full_url),
+            "code_size": _manifest_size(manifest, "code"),
+            "full_size": _manifest_size(manifest, "full"),
         })
-        if result["update_available"]:
+        if full_pending:
+            _log(log_fn, f"🧩 Full package needed: {local_version} → {remote_version} (installed full: {full_version or 'unknown'})")
+        elif update_available:
             _log(log_fn, f"🆕 Update available: {local_version} → {remote_version}")
         else:
             _log(log_fn, f"✅ Already up to date ({local_version})")
@@ -470,7 +563,7 @@ def _cleanup_updates(keep=2):
         shutil.rmtree(path, ignore_errors=True)
 
 
-def download_update(kind, manifest=None, log_fn=None):
+def download_update(kind, manifest=None, log_fn=None, progress_cb=None):
     kind = (kind or "code").lower()
     if kind not in ("code", "full"):
         raise ValueError(f"Unknown update kind: {kind}")
@@ -530,6 +623,17 @@ def download_update(kind, manifest=None, log_fn=None):
         raise RuntimeError(f"Could not download the {kind} update (HTTP {e.code}: {e.reason})") from e
     except urllib.error.URLError as e:
         raise RuntimeError(f"Could not reach the update server: {e.reason}") from e
+    total = 0
+    try:
+        total = int(resp.headers.get("Content-Length") or 0)
+    except Exception:
+        total = 0
+    downloaded = 0
+    if progress_cb:
+        try:
+            progress_cb(0, total)
+        except Exception:
+            pass
     with resp, open(zip_path, "wb") as out:
         while True:
             chunk = resp.read(262144)
@@ -537,6 +641,17 @@ def download_update(kind, manifest=None, log_fn=None):
                 break
             out.write(chunk)
             hasher.update(chunk)
+            downloaded += len(chunk)
+            if progress_cb:
+                try:
+                    progress_cb(downloaded, total)
+                except Exception:
+                    pass
+    if progress_cb:
+        try:
+            progress_cb(downloaded, total or downloaded)
+        except Exception:
+            pass
     actual_sha = hasher.hexdigest()
 
     if expected_sha and actual_sha.lower() != expected_sha.lower():
@@ -659,10 +774,21 @@ def apply_code_update(staging, log_fn=None):
         if not same:
             changed.append((src, rel))
     if not changed:
-        raise RuntimeError(
-            f"The update was downloaded but none of its {len(files)} file(s) differ from what is already "
-            "installed. The release zip is identical to your current files — upload the NEW code-update.zip "
-            "(and check its folder layout: it must mirror the install folders, e.g. wd_agent.py, assets/, ui/).")
+        _log(log_fn, f"✅ Code package already current ({len(files)} identical files)")
+        _last_apply = {
+            "at": _now(),
+            "install_dir": base,
+            "changed": [],
+            "identical": len(files),
+            "pages_refreshed": [],
+            "already_current": True,
+        }
+        try:
+            with open(os.path.join(_updates_dir(), "last_apply.json"), "w", encoding="utf-8") as f:
+                json.dump(_last_apply, f, indent=2)
+        except Exception:
+            pass
+        return []
 
     backup_root = os.path.join(_updates_dir(), "backup-" + time.strftime("%Y%m%d-%H%M%S"))
     done, tmp = [], None
@@ -707,7 +833,7 @@ def apply_code_update(staging, log_fn=None):
     _prune_backups()
     _last_apply = {"at": _now(), "install_dir": base, "changed": applied,
                    "identical": len(files) - len(applied), "pages_refreshed": refreshed,
-                   "backup": backup_root}
+                   "backup": backup_root, "already_current": False}
     try:
         with open(os.path.join(_updates_dir(), "last_apply.json"), "w", encoding="utf-8") as f:
             json.dump(_last_apply, f, indent=2)
@@ -772,9 +898,11 @@ def apply_full_update(staging, log_fn=None):
 
     protected_files = [n for n in sorted(PROTECTED_NAMES) if "." in n and not n.startswith(".")]
     protected_dirs = [n for n in sorted(PROTECTED_NAMES) if "." not in n]
+    version_files = [VERSION_FILE, MASTER_VERSION_FILE, _local_version_file()]
+    exclude_files = sorted(set(protected_files + version_files))
     exclude = ""
-    if protected_files:
-        exclude += " /XF " + " ".join(protected_files) + " *.log"
+    if exclude_files:
+        exclude += " /XF " + " ".join(exclude_files) + " *.log"
     if protected_dirs:
         exclude += " /XD " + " ".join(protected_dirs)
 
@@ -859,13 +987,395 @@ def start_background(log_fn=None, stop_event=None):
     return None
 
 
+def _active_job_locked():
+    if not _active_job_id:
+        return None
+    job = _jobs.get(_active_job_id)
+    if job and job.get("state") in ("queued", "checking", "downloading", "extracting", "applying"):
+        return job
+    return None
+
+
+def get_update_job(job_id=None):
+    with _job_lock:
+        if job_id:
+            return copy.deepcopy(_jobs.get(job_id))
+        return copy.deepcopy(_latest_job)
+
+
+def _job_set(job_id, **fields):
+    with _job_lock:
+        job = _jobs.get(job_id)
+        if not job:
+            return None
+        job.update(fields)
+        job["updated_at"] = _now()
+        if job.get("state") in ("done", "error") and not job.get("finished_at"):
+            job["finished_at"] = _now()
+        return copy.deepcopy(job)
+
+
+def _job_download(job_id, kind, manifest, log_fn):
+    _job_set(job_id, state="downloading", phase="downloading", progress=10,
+             message=f"Downloading {kind} update…")
+
+    def _progress(done, total):
+        done = int(done or 0)
+        total = int(total or 0)
+        if total > 0:
+            ratio = max(0.0, min(1.0, done / float(total)))
+            pct = 10 + int(ratio * 60)
+            msg = f"Downloading {kind} update… {done // 1024:,} / {total // 1024:,} KB"
+        else:
+            pct = 10
+            msg = f"Downloading {kind} update… {done // 1024:,} KB"
+        _job_set(job_id, downloaded=done, total=total, progress=pct, message=msg)
+
+    info = download_update(kind, manifest=manifest, log_fn=log_fn, progress_cb=_progress)
+    _job_set(job_id, state="extracting", phase="extracting", progress=74,
+             message="Extracting update package…",
+             downloaded=info.get("size", 0), total=info.get("size", 0))
+    return info
+
+
+def _schedule_exit(code, delay=2.0):
+    def _do_exit():
+        os._exit(int(code))
+    timer = threading.Timer(delay, _do_exit)
+    timer.daemon = True
+    timer.start()
+
+
+def _app_is_node():
+    return _app_name() in NODE_APP_NAMES
+
+
+def _restart_disabled():
+    return os.environ.get("SUPERAGENT_NO_RESTART") == "1"
+
+
+def _write_relaunch_bat():
+    exe = sys.executable
+    pid = os.getpid()
+    bat_path = os.path.join(_base_path(), "_restart_app.bat")
+    content = (
+        "@echo off\r\n"
+        "setlocal\r\n"
+        "cd /d \"%~dp0\"\r\n"
+        ":waitloop\r\n"
+        f"tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul\r\n"
+        "if not errorlevel 1 (\r\n"
+        "  timeout /t 1 /nobreak >nul\r\n"
+        "  goto waitloop\r\n"
+        ")\r\n"
+        f"start \"\" \"{exe}\"\r\n"
+        "del /f /q \"%~f0\"\r\n"
+        "endlocal\r\n"
+    )
+    with open(bat_path, "w", encoding="utf-8", newline="") as f:
+        f.write(content)
+    return bat_path
+
+
+def _schedule_restart(mode):
+    global _restart_pending
+    if _restart_disabled() or not getattr(sys, "frozen", False):
+        return {
+            "scheduled": False,
+            "mode": "disabled" if _restart_disabled() else "dev",
+            "message": "Restart skipped outside the packaged app.",
+        }
+    if mode == "full":
+        code = 4 if (_app_is_node() and os.environ.get("SUPERVISOR_PROTOCOL") == "2") else 0
+        _restart_pending = True
+        _schedule_exit(code)
+        return {
+            "scheduled": True,
+            "mode": "supervisor_full" if code == 4 else "replace_exe",
+            "exit_code": code,
+        }
+    if _app_is_node():
+        if os.environ.get("SUPERVISOR_PROTOCOL") != "2":
+            return {
+                "scheduled": False,
+                "mode": "no_supervisor",
+                "message": "Restart required: this Node was not started by the supervisor.",
+            }
+        _restart_pending = True
+        _schedule_exit(3)
+        return {"scheduled": True, "mode": "supervisor_restart", "exit_code": 3}
+    try:
+        bat_path = _write_relaunch_bat()
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=flags, close_fds=True)
+    except Exception as e:
+        return {"scheduled": False, "mode": "relaunch_error", "error": str(e)}
+    _restart_pending = True
+    _schedule_exit(0)
+    return {"scheduled": True, "mode": "relaunch_bat", "exit_code": 0}
+
+
+def restart_app():
+    global _restart_pending, _last_error
+    if not getattr(sys, "frozen", False):
+        return {"success": False, "error": "Restart is only available in the packaged app."}
+    if _restart_pending:
+        return {"success": False, "error": "An update or restart is already in progress."}
+    with _job_lock:
+        active = _active_job_locked()
+        if active:
+            return {"success": False, "error": "An update is currently running.", "job": copy.deepcopy(active)}
+    if _app_is_node():
+        if os.environ.get("SUPERVISOR_PROTOCOL") != "2":
+            return {"success": False, "error": "Restart requires the Node supervisor (SUPERVISOR_PROTOCOL=2)."}
+        _restart_pending = True
+        _schedule_exit(3)
+        return {"success": True, "scheduled": True, "mode": "supervisor_restart",
+                "exit_code": 3, "message": "Restarting…"}
+    try:
+        bat_path = _write_relaunch_bat()
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=flags, close_fds=True)
+    except Exception as e:
+        _last_error = str(e)
+        return {"success": False, "error": str(e)}
+    _restart_pending = True
+    _schedule_exit(0)
+    return {"success": True, "scheduled": True, "mode": "relaunch_bat",
+            "exit_code": 0, "message": "Restarting…"}
+
+
+def _perform_code_job(job_id, checked, manifest, log_fn):
+    info = _job_download(job_id, "code", manifest, log_fn)
+    _job_set(job_id, state="applying", phase="applying", progress=84,
+             message="Installing code update…")
+    applied = apply_code_update(info["staging"], log_fn=log_fn)
+    if not applied:
+        record_installed_version(manifest)
+        still_full = bool(checked.get("full_required"))
+        msg = "Files were already current."
+        msg += " A full package is still required." if still_full else " Version metadata synced."
+        _job_set(job_id, state="done", phase="done", progress=100, message=msg,
+                 applied=[], already_current=True, result=checked, restarting=False,
+                 finished_at=_now())
+        return get_update_job(job_id)
+    record_installed_version(manifest)
+    restart = _schedule_restart("code")
+    restarting = bool(restart.get("scheduled"))
+    msg = ("Update installed. Restarting to load the new code…" if restarting
+           else "Update installed. Restart the app to load the new code.")
+    if checked.get("full_required"):
+        msg += " A full package is still required for this release."
+    _job_set(
+        job_id,
+        state="restarting" if restarting else "done",
+        phase="restarting" if restarting else "done",
+        progress=100,
+        message=msg,
+        applied=applied,
+        restarting=restarting,
+        restart_mode=restart.get("mode", ""),
+        restart_required=not restarting,
+        result=checked,
+        finished_at=None if restarting else _now(),
+    )
+    return get_update_job(job_id)
+
+
+def _perform_full_job(job_id, checked, manifest, log_fn):
+    info = _job_download(job_id, "full", manifest, log_fn)
+    _job_set(job_id, state="applying", phase="applying", progress=86,
+             message="Installing full update…")
+    apply_full_update(info["staging"], log_fn=log_fn)
+    record_installed_version(manifest, full_applied=True)
+    restart = _schedule_restart("full")
+    restarting = bool(restart.get("scheduled"))
+    msg = ("Full update installed. Restarting now…" if restarting
+           else "Full update prepared. Restart the app to finish.")
+    _job_set(
+        job_id,
+        state="restarting" if restarting else "done",
+        phase="restarting" if restarting else "done",
+        progress=100,
+        message=msg,
+        restarting=restarting,
+        restart_mode=restart.get("mode", ""),
+        restart_required=not restarting,
+        result=checked,
+        finished_at=None if restarting else _now(),
+    )
+    return get_update_job(job_id)
+
+
+def _run_update_job(job_id, requested_kind, force, log_fn):
+    global _active_job_id, _last_error
+    try:
+        _job_set(job_id, state="checking", phase="checking", progress=4,
+                 message="Checking for updates…")
+        checked = check_for_update(log_fn)
+        if not checked.get("success"):
+            raise RuntimeError(checked.get("error") or "Update check failed")
+        _job_set(
+            job_id,
+            local_version=checked.get("local_version", ""),
+            target_version=checked.get("remote_version", ""),
+            update_available=bool(checked.get("update_available")),
+            version_update_available=bool(checked.get("version_update_available")),
+            full_required=bool(checked.get("full_required")),
+            full_pending=bool(checked.get("full_pending")),
+            recommended_kind=checked.get("recommended_kind", ""),
+            code_size=checked.get("code_size", 0),
+            full_size=checked.get("full_size", 0),
+            message=("Update available: %s → %s" % (
+                checked.get("local_version", ""), checked.get("remote_version", "")))
+            if checked.get("update_available") else "Already up to date.",
+        )
+        if requested_kind == "auto":
+            if not checked.get("update_available"):
+                _job_set(job_id, state="done", phase="up_to_date", progress=100,
+                         message="Already up to date.", already_current=True,
+                         result=checked, restarting=False, finished_at=_now(),
+                         effective_kind="")
+                return
+            effective = "full" if (checked.get("full_pending") or checked.get("full_required")) else "code"
+        elif requested_kind == "code":
+            if not checked.get("update_available") and not force:
+                _job_set(job_id, state="done", phase="up_to_date", progress=100,
+                         message="Already up to date.", already_current=True,
+                         result=checked, restarting=False, finished_at=_now(),
+                         effective_kind="")
+                return
+            effective = "code"
+        else:
+            effective = "full"
+        if effective == "full" and not checked.get("full_available"):
+            raise RuntimeError(
+                "A full update package is required but this release does not include one.")
+        if effective == "code" and not checked.get("code_available"):
+            raise RuntimeError("This release does not include a code update package.")
+        _job_set(job_id, effective_kind=effective)
+        manifest = checked.get("manifest") or {}
+        if effective == "code":
+            try:
+                _perform_code_job(job_id, checked, manifest, log_fn)
+                return
+            except Exception as e:
+                if requested_kind != "auto" or not checked.get("full_available"):
+                    raise
+                _job_set(job_id, effective_kind="full", fallback_reason=str(e),
+                         message="Code update failed; switching to the full package…")
+                _log(log_fn, f"⚠️ Code update failed ({e}); trying the full package")
+                _perform_full_job(job_id, checked, manifest, log_fn)
+                return
+        _perform_full_job(job_id, checked, manifest, log_fn)
+    except Exception as e:
+        _last_error = str(e)
+        _job_set(job_id, state="error", phase="error", progress=100,
+                 message="Update failed", error=str(e), restarting=False,
+                 finished_at=_now())
+        _log(log_fn, f"❌ Update failed: {e}")
+    finally:
+        with _job_lock:
+            if _active_job_id == job_id:
+                _active_job_id = ""
+
+
+def start_update_job(kind="auto", force=False, log_fn=None):
+    global _job_seq, _latest_job, _active_job_id, _last_error
+    kind = str(kind or "auto").strip().lower()
+    if kind not in ("auto", "code", "full"):
+        return {"success": False, "error": "kind must be 'auto', 'code' or 'full'"}
+    with _job_lock:
+        if _restart_pending:
+            return {
+                "success": False,
+                "busy": True,
+                "error": "The app is already restarting for an update.",
+                "job": copy.deepcopy(_latest_job),
+            }
+        active = _active_job_locked()
+        if active:
+            return {
+                "success": False,
+                "busy": True,
+                "error": "An update is already running.",
+                "job": copy.deepcopy(active),
+            }
+        _job_seq += 1
+        job_id = f"upd-{int(time.time())}-{_job_seq}"
+        now = _now()
+        job = {
+            "id": job_id,
+            "kind": kind,
+            "requested_kind": kind,
+            "effective_kind": "",
+            "force": bool(force),
+            "state": "queued",
+            "phase": "queued",
+            "progress": 0,
+            "message": "Starting update…",
+            "local_version": "",
+            "target_version": "",
+            "update_available": False,
+            "version_update_available": False,
+            "full_required": False,
+            "full_pending": False,
+            "recommended_kind": "",
+            "code_size": 0,
+            "full_size": 0,
+            "downloaded": 0,
+            "total": 0,
+            "applied": [],
+            "already_current": False,
+            "restarting": False,
+            "restart_required": False,
+            "restart_mode": "",
+            "fallback_reason": "",
+            "error": "",
+            "result": None,
+            "started_at": now,
+            "updated_at": now,
+            "finished_at": "",
+        }
+        _jobs[job_id] = job
+        _latest_job = job
+        _active_job_id = job_id
+        _last_error = ""
+        while len(_jobs) > 20:
+            oldest = next(iter(_jobs))
+            if oldest == _active_job_id:
+                break
+            _jobs.pop(oldest, None)
+        snapshot = copy.deepcopy(job)
+    threading.Thread(
+        target=_run_update_job,
+        args=(job_id, kind, bool(force), log_fn),
+        daemon=True,
+        name="update-job",
+    ).start()
+    return {"success": True, "job": snapshot, "job_id": job_id}
+
+
 def get_status():
+    with _job_lock:
+        job = copy.deepcopy(_latest_job)
     return {
         "local": get_local_version(),
         "settings": public_settings(),
         "last_check": _last_check,
         "last_apply": _last_apply,
+        "last_error": _last_error,
+        "job": job,
+        "restart_pending": _restart_pending,
         "frozen": bool(getattr(sys, "frozen", False)),
         "install_dir": _base_path(),
         "background_started": _started,
+        "capabilities": {
+            "async": True,
+            "progress": True,
+            "auto": True,
+            "restart": True,
+            "full_required": True,
+            "job_api": 1,
+        },
     }

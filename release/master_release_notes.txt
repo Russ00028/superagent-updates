@@ -1,0 +1,9 @@
+﻿v2.5.13 (launcher build, full+code)
+- Master.exe now loads loose MasterDashboard.py, auth.py, updater.py and core\ modules so Master code updates take effect without rebuilding the exe
+- Master fleet updates show progress and automatically choose code vs full
+- Legacy Node v2.5.1 bootstrap supported through Master-served LegacyBootstrap.exe
+- Remote Master > Open Node uses the Node's Cloudflare tunnel public URL when opened from the internet
+- Pairs with Node v2.7.1
+- IMPORTANT: install MPOMasterv2-full.zip ONCE for v2.5.12 -> v2.5.13. Older builds load bundled MasterDashboard.py and cannot use loose Master code updates alone. Back up master_data and master_config.json first.
+
+Assets: MPOMasterv2-code.zip, MPOMasterv2-full.zip, master-v2-version.json, master-version.json

@@ -1797,14 +1797,9 @@ class AutoWDServer:
             self.log_message("ℹ️ Port 9222 already in use. Chrome is running — skipping launch.", "info")
             return True
 
-        # ✅ ALL SITES IN ONE CHROME INSTANCE
+        # Cold start: open only the selected flow's own tab, never other flows.
         URLS = [
-            "https://mystic-river.launchframer.com/transactions/withdraw/list",
-            "http://127.0.0.1:9090/",           # Mystic (main tab)
-            "http://127.0.0.1:9090/macan",      # Macan
-            "http://127.0.0.1:9090/qqdewa",     # QQDewa
-            "http://127.0.0.1:9090/markisa",    # Markisa
-            "http://127.0.0.1:9090/sepuh",      # Sepuh
+            getattr(self, "target_url", "") or "https://mystic-river.launchframer.com/transactions/withdraw/list",
         ]
 
         profile_dir = os.path.join(
@@ -1819,14 +1814,14 @@ class AutoWDServer:
 
         cmd = [chrome_path, "--remote-debugging-port=9222", f"--user-data-dir={profile_dir}"] + URLS
 
-        self.log_message("🚀 Launching Chrome (single instance with 6 tabs)...", "info")
+        self.log_message("🚀 Launching Chrome (single selected-flow tab)...", "info")
         for i, url in enumerate(URLS, 1):
             self.log_message(f"   Tab {i}: {url}", "info")
         try:
             creation_flag = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
             subprocess.Popen(cmd, creationflags=creation_flag)
             time.sleep(5)
-            self.log_message("✅ Chrome launched with all sites! Use 'Switch Flow' to navigate between tabs.", "success")
+            self.log_message("✅ Chrome launched with the selected flow tab.", "success")
             return True
         except Exception as e:
             self.log_message(f"❌ Failed to launch Chrome: {e}", "error")
@@ -3155,6 +3150,49 @@ class AutoWDServer:
             except Exception as e:
                 return jsonify({'success': False, 'error': str(e)}), 500
 
+        @app.route('/api/update/start', methods=['POST', 'OPTIONS'])
+        def api_update_start():
+            if request.method == 'OPTIONS': return '', 204
+            if not UPDATER_AVAILABLE:
+                return _update_unavailable()
+            try:
+                data = request.get_json(force=True, silent=True) or {}
+                kind = str(data.get('kind') or 'auto').strip().lower()
+                res = updater.start_update_job(
+                    kind=kind,
+                    force=bool(data.get('force')),
+                    log_fn=_update_log,
+                )
+                code = 202 if res.get('success') else (409 if res.get('busy') else 400)
+                return jsonify(res), code
+            except Exception as e:
+                self.log_message(f"❌ Could not start update: {e}", "error")
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @app.route('/api/update/progress', methods=['GET'])
+        def api_update_progress():
+            if not UPDATER_AVAILABLE:
+                return _update_unavailable()
+            try:
+                job_id = (request.args.get('job_id') or request.args.get('id') or '').strip() or None
+                job = updater.get_update_job(job_id)
+                if job_id and not job:
+                    return jsonify({'success': False, 'error': 'Update job not found'}), 404
+                return jsonify({'success': True, 'job': job})
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
+        @app.route('/api/restart', methods=['POST', 'OPTIONS'])
+        def api_restart():
+            if request.method == 'OPTIONS': return '', 204
+            if not UPDATER_AVAILABLE:
+                return _update_unavailable()
+            try:
+                res = updater.restart_app()
+                return jsonify(res), (200 if res.get('success') else 400)
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+
         @app.route('/api/update/apply', methods=['POST', 'OPTIONS'])
         def api_update_apply():
             if request.method == 'OPTIONS': return '', 204
@@ -3179,7 +3217,7 @@ class AutoWDServer:
 
                 if kind == 'full':
                     updater.apply_full_update(info['staging'], log_fn=_update_log)
-                    updater.record_installed_version(check.get('manifest', {}))
+                    updater.record_installed_version(check.get('manifest', {}), full_applied=True)
                     # Exit codes: new supervisor listens for 4, old supervisors treat anything
                     # other than 0/3 as a crash, so old installs must keep exiting with 0.
                     full_exit_code = 4 if os.environ.get('SUPERVISOR_PROTOCOL') == '2' else 0
@@ -3191,6 +3229,15 @@ class AutoWDServer:
 
                 applied = updater.apply_code_update(info['staging'], log_fn=_update_log)
                 updater.record_installed_version(check.get('manifest', {}))
+                if not applied:
+                    warning = (' A full package is still required for this release.'
+                               if check.get('full_required') else '')
+                    return jsonify({
+                        'success': True, 'result': check, 'applied': [],
+                        'already_current': True, 'restart_recommended': False,
+                        'restarting': False,
+                        'message': 'Code files were already current.' + warning,
+                    })
 
                 reload_msgs = []
                 try:

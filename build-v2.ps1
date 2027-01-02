@@ -3,6 +3,21 @@ $name = "SuperAgent"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $root
 
+function New-ZipArchive {
+    param([string]$SourceDir, [string]$ZipPath)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force -ErrorAction SilentlyContinue }
+        try {
+            [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceDir, $ZipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+            return
+        } catch {
+            if ($attempt -eq 5) { throw "Could not create $ZipPath after 5 attempts: $_" }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 Write-Host "������������������������������������������������������������" -ForegroundColor Cyan
 Write-Host "  Building Superagent v2 - Optimized Performance Edition" -ForegroundColor Cyan
 Write-Host "������������������������������������������������������������" -ForegroundColor Cyan
@@ -306,6 +321,8 @@ Write-Host "[5/5] Creating release packages..." -ForegroundColor Yellow
 # Build release packages
 $release = "release"
 New-Item -ItemType Directory -Force $release | Out-Null
+$staleNodeManifest = Join-Path $release "node-v2-version.json"
+if (Test-Path $staleNodeManifest) { Remove-Item $staleNodeManifest -Force }
 
 # Read version manifest early so release URLs always use the correct tag.
 $versionSource = $null
@@ -368,8 +385,8 @@ if (Test-Path "tools") {
 }
 
 $codeZip = "$release\code-update.zip"
-if (Test-Path $codeZip) { Remove-Item $codeZip -Force }
-Compress-Archive -Path "$stage\*" -DestinationPath $codeZip -Force
+$ErrorActionPreference = "Stop"
+New-ZipArchive -SourceDir (Join-Path $root $stage) -ZipPath (Join-Path $root $codeZip)
 Write-Host "  � Code update package created" -ForegroundColor Green
 
 # Full package
@@ -433,35 +450,49 @@ if (Test-Path "$dist\node_config.json") {
 # Fresh installs need a local version.json. Keep it minimal (version/released/notes only)
 # because the full zip cannot contain a manifest that hashes itself.
 if ($versionManifest) {
-    $localVersion = [ordered]@{
+    $localVersionData = [ordered]@{
         version = [string]$versionManifest.version
         released = [string]$versionManifest.released
         notes = [string]$versionManifest.notes
-    } | ConvertTo-Json -Depth 5
+        full_version = [string]$versionManifest.version
+    }
+    $localVersion = $localVersionData | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText((Join-Path $fullStage "version.json"), $localVersion, (New-Object System.Text.UTF8Encoding($false)))
+    if (Test-Path (Join-Path $fullStage "config")) {
+        [System.IO.File]::WriteAllText((Join-Path $fullStage "config\version.json"), $localVersion, (New-Object System.Text.UTF8Encoding($false)))
+    }
 }
 
 $fullZip = "$release\superagentv2-full.zip"
-if (Test-Path $fullZip) { Remove-Item $fullZip -Force }
-Compress-Archive -Path "$fullStage\*" -DestinationPath $fullZip -Force
+$ErrorActionPreference = "Stop"
+New-ZipArchive -SourceDir (Join-Path $root $fullStage) -ZipPath (Join-Path $root $fullZip)
 Write-Host "  ? Full package created" -ForegroundColor Green
 
 # Update version.json with both code + full entries and hashes
 $codeHash = (Get-FileHash $codeZip -Algorithm SHA256).Hash
 $fullHash = (Get-FileHash $fullZip -Algorithm SHA256).Hash
+$codeSize = (Get-Item $codeZip).Length
+$fullSize = (Get-Item $fullZip).Length
 
 if ($versionManifest) {
+    $fullRequired = $false
+    if ($null -ne $versionManifest.PSObject.Properties['full_required']) {
+        $fullRequired = [bool]$versionManifest.full_required
+    }
     $outManifest = [ordered]@{
         version = [string]$versionManifest.version
         released = [string]$versionManifest.released
         notes = [string]$versionManifest.notes
+        full_required = $fullRequired
         code = [ordered]@{
             url = "$releaseBaseUrl/code-update.zip"
             sha256 = $codeHash
+            size = $codeSize
         }
         full = [ordered]@{
             url = "$releaseBaseUrl/superagentv2-full.zip"
             sha256 = $fullHash
+            size = $fullSize
         }
     }
     $json = $outManifest | ConvertTo-Json -Depth 10
@@ -471,7 +502,12 @@ if ($versionManifest) {
         [System.IO.File]::WriteAllText((Join-Path $configVersionDir "version.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
     }
     [System.IO.File]::WriteAllText((Join-Path $release "version.json"), $json, (New-Object System.Text.UTF8Encoding($false)))
-    Copy-Item (Join-Path $root "version.json") (Join-Path $dist "version.json") -Force
+    if ($localVersion) {
+        [System.IO.File]::WriteAllText((Join-Path $dist "version.json"), $localVersion, (New-Object System.Text.UTF8Encoding($false)))
+        if (Test-Path (Join-Path $dist "config")) {
+            [System.IO.File]::WriteAllText((Join-Path $dist "config\version.json"), $localVersion, (New-Object System.Text.UTF8Encoding($false)))
+        }
+    }
 }
 
 Write-Host "`n������������������������������������������������������������" -ForegroundColor Green

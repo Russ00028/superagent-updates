@@ -1,0 +1,12 @@
+﻿v2.7.1
+- Checker pauses on Stop and automatically resumes unfinished screenshot checks on Start
+- Screenshot check timeout clock excludes paused and app-downtime intervals
+- Normal Stop pauses only the selected site; last-site Stop keeps Chrome alive and checker waiting for Start
+- Cold start opens only the selected flow's Chrome tab instead of all flows
+- One-click Master fleet updates with live progress and automatic code/full selection
+- Legacy Node v2.5.1 bootstrap support (served by Master v2.5.13)
+- Zero-diff code updates finish without an unnecessary restart
+- Protected config, users, screenshots, logs and databases are preserved
+- Pairs with Master v2.5.13
+
+Assets: code-update.zip, superagentv2-full.zip, version.json, node-v2-version.json

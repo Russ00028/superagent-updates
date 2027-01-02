@@ -104,7 +104,7 @@ class BCAADBLogin:
         self.transaction_count = 0
         self.login_count = 0
         self.d = manager.device
-        self.TIMEOUT = 12
+        self.TIMEOUT = 30
 
         try:
             info = self.d.info
@@ -187,12 +187,14 @@ class BCAADBLogin:
             raise Exception("Login button not found after app start")
         self.check_stop()
 
+        self.manager.log_message("BCA: Login button found, tapping")
         self.d(text="Login").click()
         if not self.d(className="android.widget.EditText").wait(timeout=self.TIMEOUT):
             raise Exception("Password field not found")
         self.check_stop()
 
         pwd_field = self.d(className="android.widget.EditText")
+        self.manager.log_message("BCA: password field found, typing")
         pwd_field.click()
         pwd_field.set_text(pwd)
         time.sleep(0.8)
@@ -204,6 +206,7 @@ class BCAADBLogin:
         if not self.d(text="Transfer").wait(timeout=self.TIMEOUT * 2.5):
             raise Exception("Transfer menu not reached — login failed")
 
+        self.manager.log_message("BCA: Transfer menu found")
         self.d(text="Transfer").click()
         self.is_logged_in = True
         self.login_count += 1
@@ -1478,7 +1481,9 @@ def process_check_job(job_data: dict, log_callback=None) -> dict:
             )
             result["engine"] = "bca"
             return result
-        except Exception as e: return {"success": False, "error": str(e), "engine": "bca"}
+        except Exception as e:
+            _log(f"❌ BCA error: {type(e).__name__}: {e}")
+            return {"success": False, "error": str(e), "engine": "bca"}
 
     elif app_to_use == "bni":
         manager = _get_or_create_bni_manager(device_ip, password, _log)

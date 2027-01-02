@@ -1018,6 +1018,31 @@ _checker_retry_tracker: dict = {}
 _checker_worker_threads: dict = {}
 # Per-device live state shown in the Global tab (one entry per phone).
 _checker_device_info: dict = {}
+# Ticket ids currently queued, being checked, or waiting as a result. Prevents a
+# resume/reconcile pass from enqueueing the same screenshot check twice.
+_checker_job_lock: threading.Lock = threading.Lock()
+_checker_active_ticket_ids: set = set()
+
+def _checker_enqueue_job(job: dict) -> bool:
+    tid = job.get("ticket_id")
+    if not tid:
+        return False
+    with _checker_job_lock:
+        if tid in _checker_active_ticket_ids:
+            return False
+        _checker_active_ticket_ids.add(tid)
+    checker_job_queue.put(job)
+    return True
+
+def _checker_active_discard(ticket_id: str) -> None:
+    if not ticket_id:
+        return
+    with _checker_job_lock:
+        _checker_active_ticket_ids.discard(ticket_id)
+
+def _requeue_checker_job(job: dict) -> None:
+    checker_job_queue.put(job)
+    checker_job_queue.task_done()
 
 def _cdev_update(device_ip, **kw):
     with checker_lock:
@@ -1420,6 +1445,7 @@ def update_checker_config(cfg):
     checker_config.update(_normalize_checker_config({**checker_config, **(cfg or {})}))
     save_checker_config()
     logger.info(f"Checker config updated: enabled={checker_config.get('enabled')} devices={_checker_devices()}")
+    _requeue_unfinished_screenshot_checks("checker config updated")
 def is_checker_busy(): return bool(checker_busy_devices)
 def get_checker_device_states():
     with checker_lock: busy = set(checker_busy_devices)
@@ -2552,6 +2578,7 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
     if site_id not in SITE_IDS and site_id not in CONTROL_SITES:
         return False
     cfg = site_cfg(site_id)
+    was_active = is_site_enabled(site_id)
     new_wcfg = None            # validated BEFORE anything is changed, so a bad value changes nothing
     if site_id in WEBSITE_CFG_SITES and (website_configs is not None or allowed_websites is not None):
         _allowed_now = allowed_websites if allowed_websites is not None else cfg.get("allowed_websites")
@@ -2601,9 +2628,13 @@ def update_site_config(site_id, enabled=None, min_amount=None, auto_approve_enab
     if channel_amount_ranges is not None:
         # {"HSPAY": {"min": 0, "max": 500000}, "LNPAY": {...}, "CSPAY": {...}}
         cfg["channel_amount_ranges"] = channel_amount_ranges
-    was_enabled = bool(site_cfg(site_id).get("enabled", False)) if enabled is None else None
     save_config()
     logger.info(f"⚙️ Site config updated: {site_id} -> enabled={cfg.get('enabled')}")
+    now_active = is_site_enabled(site_id)
+    if was_active and not now_active:
+        _checker_pause_clock(site_id)
+    elif not was_active and now_active:
+        _checker_resume_clock(site_id)
 
     if enabled is not None:
         if cfg["enabled"]:
@@ -2677,7 +2708,13 @@ def load_screenshot_pending():
     global pending_screenshot_checks
     if os.path.exists(SCREENSHOT_PENDING_FILE):
         try:
-            with open(SCREENSHOT_PENDING_FILE, "r", encoding="utf-8") as f: pending_screenshot_checks = json.load(f)
+            saved_at = datetime.datetime.fromtimestamp(os.path.getmtime(SCREENSHOT_PENDING_FILE)).isoformat()
+            with open(SCREENSHOT_PENDING_FILE, "r", encoding="utf-8") as f: loaded = json.load(f)
+            pending_screenshot_checks = loaded if isinstance(loaded, dict) else {}
+            # Downtime between app runs must not count toward the checker hard timeout.
+            for info in pending_screenshot_checks.values():
+                if isinstance(info, dict) and not info.get("remark_filled") and not info.get("paused_at"):
+                    info["paused_at"] = saved_at
         except Exception: pass
 
 def save_screenshot_pending():
@@ -2806,6 +2843,15 @@ def _any_active_site() -> bool:
 def _paused_site_ids() -> list:
     return [sid for sid in SITE_IDS if not is_site_enabled(sid)]
 
+def _ensure_agent_supervisors():
+    for name, target in (("CheckerSupervisor", checker_supervisor),
+                         ("MaintenanceWorker", lambda: _maintenance_worker(threading.Event()))):
+        t = _supervisor_threads.get(name)
+        if t is None or not t.is_alive():
+            t = threading.Thread(target=target, daemon=True, name=name)
+            _supervisor_threads[name] = t
+            t.start()
+
 def init_agent_state():
     global _agent_state_loaded, sent_tickets_global
     if _agent_state_loaded:
@@ -2821,19 +2867,19 @@ def init_agent_state():
     load_rejected()
     load_screenshot_pending()
     _reconcile_screenshot_gates()
+    for sid in SITE_IDS:
+        if is_site_enabled(sid):
+            _checker_resume_clock(sid)
+        else:
+            _checker_pause_clock(sid)
+    _requeue_unfinished_screenshot_checks("agent startup")
 
 def start_agent(server_ref=None):
     global server_instance
     server_instance = server_ref
     _ensure_playwright_loop_running()
     init_agent_state()
-    for name, target in (("CheckerSupervisor", checker_supervisor),
-                         ("MaintenanceWorker", lambda: _maintenance_worker(threading.Event()))):
-        t = _supervisor_threads.get(name)
-        if t is None or not t.is_alive():
-            t = threading.Thread(target=target, daemon=True, name=name)
-            _supervisor_threads[name] = t
-            t.start()
+    _ensure_agent_supervisors()
     if _any_active_site():
         start_bot()
     else:
@@ -2845,17 +2891,15 @@ def start_site(site_id: str):
     if site_id not in SITE_IDS:
         return False
     update_site_config(site_id, enabled=True, agent_paused=False, team_paused=False)
-    start_bot()
-    return True
+    return start_bot()
 
 def stop_site(site_id: str):
     if site_id not in SITE_IDS:
         return False
     update_site_config(site_id, agent_paused=True, team_paused=True)
     if not _any_active_site():
-        # Nothing left to run: stop the workers for real (not just pause). Chrome stays open so
-        # logins survive; use hard_stop_bot() to close Chrome as well.
-        hard_stop_bot(kill_browser=False)
+        # Pause only: bot thread/browser stay alive, checker waits and resumes on Start.
+        stop_bot()
     return True
 
 def agent_settings():
@@ -3012,17 +3056,25 @@ def start_bot():
     if not _any_active_site():
         logger.info("⏸️ Start requested but every site is paused — bot thread stays idle.")
         return False
+    _ensure_agent_supervisors()
+    for sid in SITE_IDS:
+        if is_site_enabled(sid):
+            _checker_resume_clock(sid)
+    _requeue_unfinished_screenshot_checks("bot start")
     if bot_thread is None or not bot_thread.is_alive():
         logger.info("▶️ Bot thread not running. Starting fresh...")
         bot_stop_event.clear(); _worker_heartbeats.clear()
         bot_thread = threading.Thread(target=run_bot, daemon=True, name="WDBot"); bot_thread.start()
     else:
+        bot_stop_event.clear()
         logger.info("▶️ Bot RESUMED — workers unpaused, browser connection intact.")
     return True
 
 def stop_bot():
     config["running"] = False; save_config()
-    logger.info("⏸️ Bot PAUSED — workers idling, browser alive.")
+    for sid in SITE_IDS:
+        _checker_pause_clock(sid)
+    logger.info("⏸️ Bot PAUSED — workers idling, browser alive, checker waiting for Start.")
     return True
 
 def hard_stop_bot(kill_browser=True):
@@ -3034,7 +3086,10 @@ def hard_stop_bot(kill_browser=True):
         cfg = site_cfg(sid)
         cfg["agent_paused"] = True
         cfg["team_paused"] = True
-    config["running"] = False; save_config(); bot_stop_event.set()
+    config["running"] = False; save_config()
+    for sid in SITE_IDS:
+        _checker_pause_clock(sid)
+    bot_stop_event.set()
     ev = _active_session_stop_event
     if ev is not None:
         try: ev.set()
@@ -3072,6 +3127,8 @@ def update_bot_config(auto_check_reply_enabled=None, auto_screenshot_enabled=Non
     if auto_screenshot_enabled is not None: config["auto_screenshot_enabled"] = bool(auto_screenshot_enabled)
     if auto_reject_enabled is not None: config["auto_reject_enabled"] = bool(auto_reject_enabled)
     save_config()
+    if auto_screenshot_enabled:
+        _requeue_unfinished_screenshot_checks("auto screenshot enabled")
     return True
 
 def approve_ticket_manual(username, ticket_id, gc_name="Manual UI"):
@@ -4597,8 +4654,8 @@ def _enqueue_ss_check(ticket, site_id):
         ticket["bank_holder_name"], ticket["tags"], ticket["bank_str"], ticket["amount"],
         ticket.get("account_number", ""), ticket.get("website_name", ""), ticket.get("gc_name") or "")
     bank = _extract_bank_name_for_site(site_id, ticket["bank_str"])
-    if config.get("auto_screenshot_enabled", True) and checker_config.get("enabled") and checker_config.get("device_ip"):
-        checker_job_queue.put({"ticket_id": ticket["ticket_id"], "ticket_uuid": ticket["ticket_uuid"],
+    if config.get("auto_screenshot_enabled", True) and checker_config.get("enabled") and _checker_devices():
+        _checker_enqueue_job({"ticket_id": ticket["ticket_id"], "ticket_uuid": ticket["ticket_uuid"],
             "username": ticket["username"], "account_number": ticket.get("account_number", ""),
             "bank": bank, "website": ticket.get("website_name", ""),
             "bank_holder_name": ticket["bank_holder_name"]})
@@ -4607,19 +4664,88 @@ def _enqueue_ss_check(ticket, site_id):
 
 def queue_screenshot_check(ticket_id, ticket_uuid, username, bank_holder_name, tags, bank_str="", amount=0, account_number="", website_name="", gc_name=""):
     if not _needs_ss_check(tags): return
-    if not checker_config.get("enabled") or not checker_config.get("device_ip"):
+    if not checker_config.get("enabled") or not _checker_devices():
         logger.warning(f"⚠️ Checker not enabled/configured — {ticket_id} ({username}) will be BLOCKED from approval until a screenshot device is configured.")
     with screenshot_lock:
-        pending_screenshot_checks[ticket_id] = {"ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username, "bank_holder_name": bank_holder_name, "bank_str": bank_str, "tags": tags, "retries": 0, "error_retries": 0, "next_check_time": datetime.datetime.now().isoformat(), "created_at": datetime.datetime.now().isoformat(), "remark_filled": False, "amount": amount, "account_number": account_number, "website_name": website_name, "screenshot_file": "", "extracted_name": "", "needs_remark_fill": False, "remark_result": "", "gc_name": gc_name}
+        pending_screenshot_checks[ticket_id] = {"ticket_id": ticket_id, "ticket_uuid": ticket_uuid, "username": username, "bank_holder_name": bank_holder_name, "bank_str": bank_str, "tags": tags, "retries": 0, "error_retries": 0, "next_check_time": datetime.datetime.now().isoformat(), "created_at": datetime.datetime.now().isoformat(), "paused_at": None, "remark_filled": False, "amount": amount, "account_number": account_number, "website_name": website_name, "screenshot_file": "", "extracted_name": "", "needs_remark_fill": False, "remark_result": "", "gc_name": gc_name}
     save_screenshot_pending()
     logger.info(f"📋 Queued screenshot check: {username} (Ticket: {ticket_id})")
+
+def _checker_pause_clock(site_id: str) -> bool:
+    changed = False
+    stamp = datetime.datetime.now().isoformat()
+    with screenshot_lock:
+        for tid, info in pending_screenshot_checks.items():
+            if not isinstance(info, dict) or info.get("remark_filled"):
+                continue
+            if _split_ticket(tid)[0] != site_id:
+                continue
+            if not info.get("paused_at"):
+                info["paused_at"] = stamp
+                changed = True
+    if changed:
+        save_screenshot_pending()
+    return changed
+
+def _checker_resume_clock(site_id: str) -> bool:
+    changed = False
+    now = datetime.datetime.now()
+    with screenshot_lock:
+        for tid, info in pending_screenshot_checks.items():
+            if not isinstance(info, dict) or info.get("remark_filled"):
+                continue
+            if _split_ticket(tid)[0] != site_id:
+                continue
+            paused_at = info.get("paused_at")
+            if not paused_at:
+                continue
+            try:
+                paused_dt = datetime.datetime.fromisoformat(paused_at)
+                delta = (now - paused_dt).total_seconds()
+                if delta > 0:
+                    created_at = info.get("created_at")
+                    if created_at:
+                        info["created_at"] = (datetime.datetime.fromisoformat(created_at) + datetime.timedelta(seconds=delta)).isoformat()
+                    else:
+                        info["created_at"] = now.isoformat()
+            except Exception:
+                pass
+            info["paused_at"] = None
+            info["next_check_time"] = now.isoformat()
+            changed = True
+    if changed:
+        save_screenshot_pending()
+    return changed
+
+def _checker_job_for_pending(ticket_id: str, info: dict) -> dict:
+    site_id, _ = _split_ticket(ticket_id)
+    return {"ticket_id": ticket_id, "ticket_uuid": info.get("ticket_uuid", ""),
+            "username": info.get("username", ""), "account_number": info.get("account_number", ""),
+            "bank": _extract_bank_name_for_site(site_id, info.get("bank_str", "")),
+            "website": info.get("website_name", ""),
+            "bank_holder_name": info.get("bank_holder_name", "")}
+
+def _requeue_unfinished_screenshot_checks(reason: str = "") -> int:
+    if not (config.get("auto_screenshot_enabled", True) and checker_config.get("enabled") and _checker_devices()):
+        return 0
+    with screenshot_lock:
+        pending = [(tid, dict(info)) for tid, info in pending_screenshot_checks.items() if isinstance(info, dict)]
+    queued = 0
+    for tid, info in pending:
+        if info.get("remark_filled") or info.get("remark_result") or info.get("needs_remark_fill"):
+            continue
+        if _checker_enqueue_job(_checker_job_for_pending(tid, info)):
+            queued += 1
+    if queued:
+        logger.info(f"🔁 [Checker] Re-queued {queued} unfinished screenshot check(s){' (' + reason + ')' if reason else ''}.")
+    return queued
 
 async def process_screenshot_checks(website_page, teams_page):
     """Lock is only held while snapshotting due_tickets; the per-ticket loop
     below re-acquires it briefly and never nests acquisitions."""
     now = datetime.datetime.now()
     with screenshot_lock:
-        due_tickets = [tid for tid, info in pending_screenshot_checks.items() if not info.get("remark_filled") and datetime.datetime.fromisoformat(info.get("next_check_time", now.isoformat())) <= now]
+        due_tickets = [tid for tid, info in pending_screenshot_checks.items() if not info.get("remark_filled") and not info.get("paused_at") and datetime.datetime.fromisoformat(info.get("next_check_time", now.isoformat())) <= now]
     await _close_idle_notify_tab()
 
     for ticket_id in due_tickets:
@@ -4646,7 +4772,7 @@ async def process_screenshot_checks(website_page, teams_page):
             try:
                 created_at = datetime.datetime.fromisoformat(created_at_str)
                 age_secs = (datetime.datetime.now() - created_at).total_seconds()
-                if age_secs > SCREENSHOT_CHECK_HARD_TIMEOUT_SECS and not info.get("remark_filled") and task is None:
+                if age_secs > SCREENSHOT_CHECK_HARD_TIMEOUT_SECS and not info.get("remark_filled") and not info.get("paused_at") and task is None:
                     logger.warning(f"⏱️ Screenshot check timed out after {int(age_secs)}s for {ticket_id} ({username})")
                     with screenshot_lock:
                         info["remark_filled"] = True; info["remark_result"] = "SS ERROR"; info["needs_remark_fill"] = False
@@ -6191,30 +6317,39 @@ def _resolve_checker_screenshot_rel(raw_file: str) -> str:
     except Exception:
         return os.path.basename(raw_file)
 
+def _checker_should_pause() -> bool:
+    return (bot_stop_event.is_set() or _is_paused() or not _any_active_site()
+            or not config.get("auto_screenshot_enabled", True)
+            or not checker_config.get("enabled", False) or not _checker_devices())
+
 def checker_supervisor():
-    """Keeps one checker_worker alive per configured device. Adding a device in
-    the UI takes effect within a few seconds, no restart needed."""
-    while not bot_stop_event.is_set():
+    """Keeps one checker_worker alive per configured device. Never exits on normal
+    Stop: workers simply wait while paused and resume automatically on Start."""
+    logger.info("📱 [Checker] Supervisor started (pause/resume aware).")
+    while True:
         try:
-            for ip in _checker_devices():
-                t = _checker_worker_threads.get(ip)
-                if t is None or not t.is_alive():
-                    t = threading.Thread(target=checker_worker, args=(ip,), daemon=True, name=f"CheckerWorker-{ip}")
-                    _checker_worker_threads[ip] = t
-                    t.start()
+            if not _checker_should_pause():
+                for ip in _checker_devices():
+                    t = _checker_worker_threads.get(ip)
+                    if t is None or not t.is_alive():
+                        t = threading.Thread(target=checker_worker, args=(ip,), daemon=True, name=f"CheckerWorker-{ip}")
+                        _checker_worker_threads[ip] = t
+                        t.start()
         except Exception as e:
             logger.warning(f"⚠️ [Checker] Supervisor error: {e}")
-        bot_stop_event.wait(3)
+        time.sleep(3)
 
 def checker_worker(device_ip):
     logger.info(f"📱 [Checker/{device_ip}] Worker started.")
     retry_tracker = _checker_retry_tracker
     _online_ok, _online_checked_at, _offline_logged = False, 0.0, False
 
-    while not bot_stop_event.is_set():
+    while True:
         if device_ip not in _checker_devices():
             logger.info(f"📱 [Checker/{device_ip}] Device removed from config — worker exiting.")
             return
+        if _checker_should_pause():
+            time.sleep(1); continue
         # PARALLEL FIX: only take a job when THIS device is free and online.
         # Before, a worker grabbed a job first and then sat on it waiting for its
         # own (busy/offline) device while the other phones were idle.
@@ -6237,44 +6372,57 @@ def checker_worker(device_ip):
         except queue.Empty:
             continue
 
-        if not config.get("auto_screenshot_enabled", True):
-            checker_job_queue.task_done()
+        if bot_stop_event.is_set() or not config.get("auto_screenshot_enabled", True):
+            _requeue_checker_job(job)
+            time.sleep(1)
             continue
 
         ticket_id = job.get("ticket_id")
         if ticket_id in retry_tracker:
             if time.time() < retry_tracker[ticket_id]:
-                checker_job_queue.put(job)
-                checker_job_queue.task_done()
+                _requeue_checker_job(job)
                 time.sleep(1)
                 continue
             else:
                 retry_tracker.pop(ticket_id, None)
 
         if not checker_config.get("enabled") or not _checker_devices():
-            checker_job_queue.task_done()
+            _requeue_checker_job(job)
+            time.sleep(1)
             continue
 
         with screenshot_lock:
-            still_needed = ticket_id in pending_screenshot_checks
-            if not still_needed:
-                logger.info(f"⏭️ [Checker] Skipping {ticket_id} — dismissed before device check.")
-                checker_job_queue.task_done()
-                continue
+            ss_info = pending_screenshot_checks.get(ticket_id)
+            still_needed = ss_info is not None and not ss_info.get("remark_filled")
+        if not still_needed:
+            logger.info(f"⏭️ [Checker] Skipping {ticket_id} — dismissed before device check.")
+            _checker_active_discard(ticket_id)
+            checker_job_queue.task_done()
+            continue
 
         checker_site_id, _ = _split_ticket(ticket_id)
-        if not is_site_enabled(checker_site_id):
-            checker_job_queue.put(job)
-            checker_job_queue.task_done()
+        if _checker_should_pause() or not is_site_enabled(checker_site_id):
+            _requeue_checker_job(job)
             time.sleep(1)
             continue
 
         mark_checker_waiting(device_ip)
         timed_out = False
+        requeue_wait = False
+        dismissed = False
         wait_count = 0
 
         try:
             while not check_device_available(device_ip):
+                if _checker_should_pause() or not is_site_enabled(checker_site_id):
+                    requeue_wait = True
+                    break
+                with screenshot_lock:
+                    ss_info = pending_screenshot_checks.get(ticket_id)
+                    still_needed = ss_info is not None and not ss_info.get("remark_filled")
+                if not still_needed:
+                    dismissed = True
+                    break
                 time.sleep(2)
                 wait_count += 1
                 if wait_count > 150:
@@ -6282,23 +6430,25 @@ def checker_worker(device_ip):
                     checker_result_queue.put({"ticket_id": ticket_id, "status": "SS ERROR", "extracted_name": "", "screenshot_file": ""})
                     timed_out = True
                     break
-                if bot_stop_event.is_set():
-                    timed_out = True
-                    break
-                with screenshot_lock:
-                    still_needed = ticket_id in pending_screenshot_checks and not pending_screenshot_checks[ticket_id].get("remark_filled")
-                    if not still_needed:
-                        timed_out = True
-                        break
         finally:
             clear_checker_waiting(device_ip)
 
-        if not timed_out:
-            mark_device_busy(device_ip, "screenshot_check")
-
+        if requeue_wait:
+            _requeue_checker_job(job)
+            continue
+        if dismissed:
+            _checker_active_discard(ticket_id)
+            checker_job_queue.task_done()
+            continue
         if timed_out:
             checker_job_queue.task_done()
             continue
+
+        if _checker_should_pause() or not is_site_enabled(checker_site_id):
+            _requeue_checker_job(job)
+            continue
+
+        mark_device_busy(device_ip, "screenshot_check")
 
         if not _is_device_actually_online(device_ip):
             release_device_lock(device_ip)
@@ -6309,8 +6459,7 @@ def checker_worker(device_ip):
                 checker_job_queue.task_done()
                 continue
             job["adb_offline_retries"] = adb_offline_retries
-            checker_job_queue.put(job)
-            checker_job_queue.task_done()
+            _requeue_checker_job(job)
             time.sleep(3)
             continue
 
@@ -6402,11 +6551,15 @@ def checker_worker(device_ip):
                 logger.warning(f"⚠️ Checker module not available. Marking {ticket_id} as SS ERROR")
                 checker_result_queue.put({"ticket_id": ticket_id, "status": "SS ERROR", "extracted_name": "", "screenshot_file": ""})
         except Exception as e:
-            logger.error(f"📱 [Checker/{device_ip}] Worker error: {e}", exc_info=True)
-            _job_failed = True
-            _cdev_update(device_ip, last_status="ERROR", last_ticket=ticket_id, last_at=time.time())
-            _cdev_bump(device_ip, "errors")
-            checker_result_queue.put({"ticket_id": ticket_id, "status": "SS ERROR", "extracted_name": "", "screenshot_file": ""})
+            if _checker_should_pause() or not is_site_enabled(checker_site_id):
+                logger.warning(f"⏸️ [Checker/{device_ip}] Worker interrupted by pause during {ticket_id} — requeued for resume: {e}")
+                checker_job_queue.put(job)
+            else:
+                logger.error(f"📱 [Checker/{device_ip}] Worker error: {e}", exc_info=True)
+                _job_failed = True
+                _cdev_update(device_ip, last_status="ERROR", last_ticket=ticket_id, last_at=time.time())
+                _cdev_bump(device_ip, "errors")
+                checker_result_queue.put({"ticket_id": ticket_id, "status": "SS ERROR", "extracted_name": "", "screenshot_file": ""})
         finally:
             _hb_stop.set()
             _hb_thread.join(timeout=2)
@@ -6612,6 +6765,7 @@ def screenshot_worker(website_pages, teams_page, stop_event):
         while not checker_result_queue.empty():
             try:
                 res = checker_result_queue.get_nowait(); tid = res["ticket_id"]
+                _checker_active_discard(tid)
                 with screenshot_lock:
                     if tid in pending_screenshot_checks:
                         info = pending_screenshot_checks[tid]
@@ -7715,13 +7869,7 @@ def start_bot_background(server_ref=None):
     _ensure_playwright_loop_running()
     logger.info("🚀 Starting WD Bot in background...")
     init_agent_state()
-    for name, target in (("CheckerSupervisor", checker_supervisor),
-                         ("MaintenanceWorker", lambda: _maintenance_worker(threading.Event()))):
-        t = _supervisor_threads.get(name)
-        if t is None or not t.is_alive():
-            t = threading.Thread(target=target, daemon=True, name=name)
-            _supervisor_threads[name] = t
-            t.start()
+    _ensure_agent_supervisors()
     if _any_active_site():
         start_bot()
         logger.info("✅ WD Bot & Checker started successfully")
